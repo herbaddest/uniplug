@@ -30,13 +30,16 @@ export default function ContactSellerModal({
 
   const seller: Profile = product.seller || {
     id: product.seller_id,
-    full_name: 'Campus Student',
-    email: 'student@uonbi.ac.ke',
+    full_name: 'Verified Seller',
+    email: 'seller@campus.ac.ke',
     allow_whatsapp: true,
     allow_phone_calls: true,
     phone_number: '0712345678',
     whatsapp_number: '0712345678',
+    is_verified_seller: true,
     is_verified_student: true,
+    rating: 4.9,
+    reviews_count: 18,
     is_suspended: false,
     is_admin: false,
     created_at: '',

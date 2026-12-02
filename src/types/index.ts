@@ -23,10 +23,10 @@ export interface Profile {
   bio?: string | null;
   university_id?: string | null;
   campus_location?: string | null;
-  is_verified_seller: boolean;
+  is_verified_seller?: boolean;
   is_verified_student?: boolean;
-  rating: number; // 1.0 to 5.0
-  reviews_count: number;
+  rating?: number; // 1.0 to 5.0
+  reviews_count?: number;
   is_suspended: boolean;
   is_admin: boolean;
   created_at: string;
