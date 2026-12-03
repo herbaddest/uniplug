@@ -4,7 +4,6 @@ import { AuthProvider } from '@/context/auth-context';
 import { WishlistProvider } from '@/context/wishlist-context';
 import { NotificationProvider } from '@/context/notification-context';
 import Navbar from '@/components/layout/Navbar';
-import CategoryNav from '@/components/layout/CategoryNav';
 import Footer from '@/components/layout/Footer';
 import MobileNav from '@/components/layout/MobileNav';
 
@@ -26,8 +25,7 @@ export default function RootLayout({
           <WishlistProvider>
             <NotificationProvider>
               <Navbar />
-              <CategoryNav />
-              <main className="flex-1 pb-16 sm:pb-0">{children}</main>
+              <main className="flex-1 pb-20 sm:pb-8">{children}</main>
               <Footer />
               <MobileNav />
             </NotificationProvider>

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
   Search,
-  Heart,
   MessageSquare,
   User,
   PlusCircle,
@@ -13,39 +12,30 @@ import {
   ShieldCheck,
   ChevronDown,
   LogOut,
-  LayoutDashboard,
   Package,
   Settings,
   ShieldAlert,
   ArrowLeft,
   Store,
+  Heart,
+  Shield,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
-import { useWishlist } from '@/context/wishlist-context';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, isAuthenticated, isAdmin, logout, switchUser, availableUsers } = useAuth();
-  const { wishlistCount } = useWishlist();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
-
   const menuRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
 
-  // Close menus on outside click
+  // Close menu on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsUserMenuOpen(false);
-      }
-      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setIsSuggestionsOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -54,60 +44,40 @@ export default function Navbar() {
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSuggestionsOpen(false);
-    const params = new URLSearchParams();
-    if (searchQuery.trim()) params.set('q', searchQuery.trim());
-    if (selectedCategory) params.set('category', selectedCategory);
-    router.push(`/search?${params.toString()}`);
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    } else {
+      router.push('/search');
+    }
   };
 
-  const sampleSuggestions = [
-    'HP EliteBook',
-    'Casio FX-991EX Calculator',
-    'High density mattress',
-    'Campus Hoodie',
-    'iPhone 12',
-    'Ramtons kettle',
-    'Study desk',
-    'JBL Bluetooth speaker',
-  ].filter((item) =>
-    searchQuery.trim() ? item.toLowerCase().includes(searchQuery.toLowerCase()) : true
-  );
-
-  // 1. DEDICATED ADMIN HEADER (Completely separates Admin experience)
+  // 1. DEDICATED ADMIN HEADER
   if (pathname.startsWith('/admin')) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-[#242B32] text-white border-b border-stone-800 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-sm">
-                UP
-              </div>
-              <span className="font-bold text-base text-white tracking-tight">
-                UniPlug <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin Portal</span>
-              </span>
-            </Link>
-          </div>
+      <header className="sticky top-0 z-40 w-full bg-[#242B32] text-white border-b border-stone-800 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="w-8 h-8 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-sm">
+              UP
+            </div>
+            <span className="font-bold text-sm sm:text-base text-white tracking-tight">
+              UniPlug <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin Portal</span>
+            </span>
+          </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <Link
               href="/"
               className="flex items-center gap-1.5 text-xs text-stone-300 hover:text-white px-3 py-1.5 rounded-lg border border-stone-700 hover:border-stone-500 transition-colors"
             >
               <Store className="w-3.5 h-3.5 text-[#D97745]" />
-              <span>Back to Marketplace</span>
+              <span>Exit to Marketplace</span>
             </Link>
 
             {user && (
-              <div className="flex items-center gap-2 pl-2 border-l border-stone-700 text-xs">
-                <img
-                  src={user.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80'}
-                  alt={user.full_name}
-                  className="w-7 h-7 rounded-full object-cover border border-stone-500"
-                />
-                <span className="font-bold text-white hidden sm:inline">{user.full_name.split(' ')[0]} (Admin)</span>
-              </div>
+              <span className="text-xs font-semibold text-stone-400 hidden sm:inline border-l border-stone-700 pl-3">
+                {user.full_name}
+              </span>
             )}
           </div>
         </div>
@@ -115,60 +85,127 @@ export default function Navbar() {
     );
   }
 
-  // 2. DEDICATED USER DASHBOARD TOPBAR (Separates Dashboard experience)
-  if (pathname.startsWith('/dashboard')) {
+  // 2. DEDICATED MESSAGING HEADER
+  if (pathname.startsWith('/messages')) {
     return (
       <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2 group">
-              <div className="w-8 h-8 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-sm shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
+              title="Back to Marketplace"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <Link href="/" className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
                 UP
               </div>
-              <span className="font-bold text-base text-[#242B32] tracking-tight">
+              <span className="font-bold text-sm text-[#242B32]">
                 Uni<span className="text-[#D97745]">Plug</span>
-                <span className="text-stone-400 font-medium text-xs ml-2">/ Dashboard</span>
+                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Messages</span>
               </span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] px-3 py-1.5 rounded-lg border border-stone-200 hover:border-[#D97745] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Marketplace</span>
-            </Link>
-
-            <Link
-              href="/sell"
-              className="bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Post an Item</span>
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1.5 rounded-lg border border-stone-200 transition-colors"
+          >
+            Marketplace
+          </Link>
         </div>
       </header>
     );
   }
 
-  // 3. PUBLIC MARKETPLACE HEADER (Default for visitors and shoppers)
+  // 3. DEDICATED ACCOUNT / DASHBOARD TOPBAR
+  if (pathname.startsWith('/dashboard')) {
+    return (
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
+              title="Back to Marketplace"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <Link href="/" className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
+                UP
+              </div>
+              <span className="font-bold text-sm text-[#242B32]">
+                Uni<span className="text-[#D97745]">Plug</span>
+                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Account</span>
+              </span>
+            </Link>
+          </div>
+
+          <Link
+            href="/"
+            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-3 py-1.5 rounded-lg border border-stone-200 hover:border-[#D97745] transition-colors"
+          >
+            Browse Marketplace
+          </Link>
+        </div>
+      </header>
+    );
+  }
+
+  // 4. DEDICATED POST AN ITEM TOPBAR (`/sell`)
+  if (pathname.startsWith('/sell')) {
+    return (
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
+              title="Go back"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <Link href="/" className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
+                UP
+              </div>
+              <span className="font-bold text-sm text-[#242B32]">
+                Uni<span className="text-[#D97745]">Plug</span>
+                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Post an Item</span>
+              </span>
+            </Link>
+          </div>
+
+          <Link
+            href="/"
+            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-3 py-1.5 rounded-lg border border-stone-200 transition-colors"
+          >
+            Cancel
+          </Link>
+        </div>
+      </header>
+    );
+  }
+
+  // 5. PUBLIC MARKETPLACE HEADER (Default for shoppers)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-xs border-b border-[#E3DAC9]">
-      {/* Top Utility Bar */}
-      <div className="bg-[#242B32] text-xs text-stone-200 py-1.5 px-4">
+      {/* Top Campus Community Bar */}
+      <div className="bg-[#242B32] text-xs text-stone-300 py-1.5 px-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#E5B94B]" />
             <span className="font-semibold text-white">Campus:</span>
-            <span className="text-stone-300">University of Nairobi (Main Campus & Chiromo)</span>
+            <span className="text-stone-300 text-[11px] sm:text-xs">University of Nairobi & Surrounding Hostels</span>
           </div>
-          <div className="hidden sm:flex items-center gap-5 text-stone-300">
+          <div className="hidden sm:flex items-center gap-4 text-stone-300 text-xs">
             <span className="flex items-center gap-1.5 text-stone-200">
               <ShieldCheck className="w-3.5 h-3.5 text-[#E5B94B]" />
-              Safe Community & Campus Trading
+              Verified Community Sellers
             </span>
             <Link href="/safety" className="hover:text-white transition-colors">
               Safety Guidelines
@@ -177,8 +214,8 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Main Header */}
-      <div className="max-w-7xl mx-auto px-4 py-3 sm:py-3.5">
+      {/* Main Header Row */}
+      <div className="max-w-7xl mx-auto px-4 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
@@ -195,94 +232,36 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Search Bar with Category Selector */}
-          <div ref={searchRef} className="relative flex-1 max-w-2xl hidden md:block">
+          {/* Search Bar */}
+          <div className="relative flex-1 max-w-xl hidden md:block">
             <form
               onSubmit={handleSearchSubmit}
               className="flex items-center border border-[#D97745] rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D97745]/20 shadow-xs"
             >
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-stone-50 text-xs font-medium text-[#242B32] py-2 px-3 border-r border-stone-200 focus:outline-none cursor-pointer hover:bg-stone-100"
-              >
-                <option value="">All Categories</option>
-                {INITIAL_CATEGORIES.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder="Search textbooks, laptops, phones, furniture, mattresses..."
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setIsSuggestionsOpen(true);
-                  }}
-                  onFocus={() => setIsSuggestionsOpen(true)}
-                  className="w-full py-2 px-3 text-xs sm:text-sm text-[#242B32] placeholder-stone-400 focus:outline-none"
-                />
-              </div>
-
+              <input
+                type="text"
+                placeholder="Search textbooks, laptops, phones, furniture, room gear..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full py-2 px-3 text-xs sm:text-sm text-[#242B32] placeholder-stone-400 focus:outline-none"
+              />
               <button
                 type="submit"
-                className="bg-[#D97745] hover:bg-[#C26332] text-white px-5 py-2 font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors shrink-0"
+                className="bg-[#D97745] hover:bg-[#C26332] text-white px-4 py-2 font-semibold text-xs flex items-center gap-1.5 transition-colors shrink-0"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-3.5 h-3.5" />
                 <span>Search</span>
               </button>
             </form>
-
-            {/* Live Search Suggestions Dropdown */}
-            {isSuggestionsOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-stone-200 rounded-lg shadow-lg py-2 z-50">
-                <div className="px-3 py-1 text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
-                  Popular Searches Near Campus
-                </div>
-                {sampleSuggestions.slice(0, 5).map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery(item);
-                      setIsSuggestionsOpen(false);
-                      router.push(`/search?q=${encodeURIComponent(item)}`);
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-[#242B32] hover:bg-[#F6F1E8] flex items-center gap-2"
-                  >
-                    <Search className="w-3.5 h-3.5 text-stone-400" />
-                    <span>{item}</span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
-          {/* Action Icons & Universal Account Button */}
+          {/* Header Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Wishlist Shortcut */}
-            <Link
-              href="/wishlist"
-              className="relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
-              title="Saved Items"
-            >
-              <Heart className="w-5 h-5" />
-              {wishlistCount > 0 && (
-                <span className="absolute top-1 right-1 bg-[#D97745] text-white text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
-                  {wishlistCount}
-                </span>
-              )}
-            </Link>
-
-            {/* Messages Shortcut */}
+            {/* Messages Shortcut (Desktop only; on mobile it's in bottom nav) */}
             <Link
               href="/messages"
-              className="relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
-              title="Campus Messages"
+              className="hidden sm:flex relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
+              title="Messages"
             >
               <MessageSquare className="w-5 h-5" />
               <span className="absolute top-1 right-1 bg-[#E5B94B] text-[#242B32] text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
@@ -290,13 +269,13 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Universal User Profile / Account Menu */}
+            {/* Account Menu (Dropdown compliant with strict requirements) */}
             <div ref={menuRef} className="relative">
               {isAuthenticated && user ? (
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-2 p-1 rounded-lg hover:bg-stone-100 transition-colors border border-stone-200"
+                  className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-stone-100 transition-colors border border-stone-200"
                 >
                   <img
                     src={
@@ -306,13 +285,10 @@ export default function Navbar() {
                     alt={user.full_name}
                     className="w-7 h-7 rounded-full object-cover border border-stone-300"
                   />
-                  <div className="hidden lg:flex flex-col text-left">
-                    <span className="text-xs font-bold text-[#242B32] leading-tight">
-                      {user.full_name.split(' ')[0]}
-                    </span>
-                    <span className="text-[10px] text-stone-500">Account</span>
-                  </div>
-                  <ChevronDown className="w-3 h-3 text-stone-500 hidden sm:block" />
+                  <span className="text-xs font-bold text-[#242B32] hidden lg:inline max-w-[90px] truncate">
+                    {user.full_name.split(' ')[0]}
+                  </span>
+                  <ChevronDown className="w-3 h-3 text-stone-500" />
                 </button>
               ) : (
                 <Link
@@ -320,87 +296,70 @@ export default function Navbar() {
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#242B32] hover:text-[#D97745] border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors"
                 >
                   <User className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign In</span>
+                  <span>Sign In</span>
                 </Link>
               )}
 
-              {/* Account Dropdown */}
+              {/* Exact Account Menu Structure: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout */}
               {isUserMenuOpen && user && (
-                <div className="absolute right-0 mt-2 w-64 bg-white border border-stone-200 rounded-xl shadow-xl py-2 z-50">
-                  <div className="px-4 py-2.5 border-b border-stone-100">
-                    <p className="text-xs font-bold text-[#242B32]">{user.full_name}</p>
-                    <p className="text-[11px] text-stone-500 truncate">{user.email}</p>
-                    <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                      <ShieldCheck className="w-3 h-3" />
-                      Verified Seller Account
-                    </div>
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-xl py-2 z-50 text-xs">
+                  <div className="px-4 py-2 border-b border-stone-100">
+                    <p className="font-bold text-[#242B32] truncate">{user.full_name}</p>
+                    <p className="text-[11px] text-stone-400 truncate">{user.email}</p>
                   </div>
 
-                  <div className="py-1 text-xs">
+                  <div className="py-1">
                     <Link
-                      href="/dashboard"
+                      href="/dashboard?tab=profile"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8] font-medium"
+                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
                     >
-                      <LayoutDashboard className="w-4 h-4 text-stone-500" />
-                      Dashboard Overview
+                      <User className="w-4 h-4 text-stone-400" />
+                      <span>Profile</span>
                     </Link>
                     <Link
                       href="/dashboard?tab=listings"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8] font-medium"
+                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
                     >
-                      <Package className="w-4 h-4 text-stone-500" />
-                      My Listings
+                      <Package className="w-4 h-4 text-stone-400" />
+                      <span>My Listings</span>
+                    </Link>
+                    <Link
+                      href="/dashboard?tab=saved"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                    >
+                      <Heart className="w-4 h-4 text-stone-400" />
+                      <span>Saved Items</span>
                     </Link>
                     <Link
                       href="/dashboard?tab=settings"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8] font-medium"
+                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
                     >
-                      <Settings className="w-4 h-4 text-stone-500" />
-                      Profile & Contact Settings
+                      <Settings className="w-4 h-4 text-stone-400" />
+                      <span>Settings</span>
+                    </Link>
+                    <Link
+                      href="/dashboard?tab=security"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                    >
+                      <Shield className="w-4 h-4 text-stone-400" />
+                      <span>Privacy & Security</span>
                     </Link>
 
-                    {/* ONLY visible if current user is an authorized admin */}
                     {isAdmin && (
                       <Link
                         href="/admin"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-[#D97745] font-bold hover:bg-[#F6F1E8]"
+                        className="flex items-center gap-2 px-4 py-2 text-[#D97745] font-bold hover:bg-[#F6F1E8] border-t border-stone-100"
                       >
                         <ShieldAlert className="w-4 h-4" />
-                        Admin Dashboard
+                        <span>Admin Console</span>
                       </Link>
                     )}
-                  </div>
-
-                  {/* Switch Demo Student Profile (Fast Testing) */}
-                  <div className="border-t border-stone-100 px-4 py-2 bg-stone-50">
-                    <p className="text-[10px] font-semibold uppercase text-stone-400 mb-1">
-                      Switch Demo Persona
-                    </p>
-                    <div className="space-y-1">
-                      {availableUsers.map((u) => (
-                        <button
-                          key={u.id}
-                          onClick={() => {
-                            switchUser(u.id);
-                            setIsUserMenuOpen(false);
-                          }}
-                          className={`w-full text-left text-[11px] px-2 py-1 rounded flex items-center justify-between ${
-                            user.id === u.id
-                              ? 'bg-[#D97745] text-white font-semibold'
-                              : 'text-stone-700 hover:bg-stone-200'
-                          }`}
-                        >
-                          <span className="truncate">{u.full_name}</span>
-                          <span className="text-[9px] opacity-75">
-                            {u.is_admin ? 'Admin' : 'Student'}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="border-t border-stone-100 pt-1">
@@ -410,20 +369,20 @@ export default function Navbar() {
                         logout();
                         setIsUserMenuOpen(false);
                       }}
-                      className="w-full text-left flex items-center gap-2 px-4 py-2 text-xs text-red-600 hover:bg-red-50"
+                      className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      Sign Out
+                      <span>Logout</span>
                     </button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Clear "Sell an item" Action */}
+            {/* Desktop Sell Button Only (On mobile, Sell is exclusively in bottom navigation) */}
             <Link
               href="/sell"
-              className="bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-lg flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 shrink-0"
+              className="hidden md:flex bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-3.5 py-2 rounded-lg items-center gap-1.5 shadow-xs transition-colors shrink-0"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Sell an Item</span>
@@ -431,7 +390,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Mobile Search Bar (Compact & accessible) */}
+        {/* Compact Mobile Search Bar */}
         <div className="mt-2 md:hidden">
           <form onSubmit={handleSearchSubmit} className="flex items-center">
             <div className="relative flex-1">
@@ -446,7 +405,7 @@ export default function Navbar() {
             </div>
             <button
               type="submit"
-              className="ml-2 bg-[#D97745] text-white text-xs font-semibold px-3 py-1.5 rounded-lg"
+              className="ml-2 bg-[#D97745] text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0"
             >
               Search
             </button>
