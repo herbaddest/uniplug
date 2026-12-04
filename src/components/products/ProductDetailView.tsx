@@ -161,7 +161,7 @@ export default function ProductDetailView({
       </div>
 
       {/* Two-Column Layout (Desktop) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start bg-white border border-[#E3DAC9] rounded-2xl p-4 sm:p-6 shadow-2xs">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* Left Column: Gallery (5 cols) */}
         <div className="lg:col-span-5">
           <ProductGallery images={product.images} title={product.title} />
@@ -204,7 +204,7 @@ export default function ProductDetailView({
             )}
           </div>
 
-          {/* Attributes Row: Plain text with subtle styling (No neon badge clutter!) */}
+          {/* Attributes Row: Plain text with subtle styling */}
           <div className="grid grid-cols-2 gap-2 text-xs py-1">
             {!isService ? (
               <div className="text-stone-600">
@@ -228,7 +228,7 @@ export default function ProductDetailView({
           </div>
 
           {/* Compact Seller / Provider Info Row */}
-          <div className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+          <div className="flex items-center justify-between py-2 border-y border-stone-100 text-xs">
             <div className="flex items-center gap-2">
               <img
                 src={
@@ -355,7 +355,7 @@ export default function ProductDetailView({
       </div>
 
       {/* Seller Reviews & Ratings */}
-      <div className="bg-white border border-[#E3DAC9] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="space-y-3 pt-6 border-t border-stone-200">
         <div className="flex items-center justify-between pb-2 border-b border-stone-100">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-bold text-[#242B32]">
@@ -382,7 +382,7 @@ export default function ProductDetailView({
             {reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="p-2.5 rounded-xl border border-stone-200 text-xs space-y-1 bg-stone-50/50"
+                className="p-2.5 rounded-lg border border-stone-100 text-xs space-y-1 bg-white"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-[#242B32]">{rev.reviewer_name}</span>

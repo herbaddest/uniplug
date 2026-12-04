@@ -327,9 +327,9 @@ export default function SellPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="bg-white border border-[#E3DAC9] rounded-2xl p-4 sm:p-5 space-y-4 shadow-2xs">
         {/* Section 1: Images */}
-        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-[#242B32]">
               {listingType === 'service' ? 'Portfolio / Work Photos (Up to 5)' : 'Product Photos (Up to 5)'}
@@ -373,7 +373,7 @@ export default function SellPage() {
         </div>
 
         {/* Section 2: Core Details */}
-        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-3.5">
+        <div className="pt-3 border-t border-stone-100 space-y-3">
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
               {listingType === 'service' ? 'Service Name *' : 'Item Title *'}
@@ -554,7 +554,7 @@ export default function SellPage() {
         </div>
 
         {/* Section 3: Location & Coverage */}
-        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-3">
+        <div className="pt-3 border-t border-stone-100 space-y-2">
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
               {listingType === 'service' ? 'Service Location / Coverage Area *' : 'Pickup Location *'}
