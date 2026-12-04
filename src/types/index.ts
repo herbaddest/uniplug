@@ -86,6 +86,8 @@ export interface Product {
   original_price?: number; // optional crossed-out deal price in KSh
   condition?: ProductCondition; // applicable for products
   availability: ProductAvailability;
+  area?: string;
+  county?: string;
   pickup_location: string; // for services: coverage area / service location
   brand?: string | null;
   keywords: string[];

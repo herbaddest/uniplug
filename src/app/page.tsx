@@ -38,7 +38,6 @@ export default async function HomePage() {
       {/* 3. Featured Products & Services */}
       <ProductGrid
         title="Featured Listings"
-        subtitle="Handpicked quality goods and verified services"
         viewAllLink="/search"
         products={featuredListings}
       />

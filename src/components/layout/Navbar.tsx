@@ -208,7 +208,7 @@ export default function Navbar() {
                 Uni<span className="text-[#D97745]">Plug</span>
               </span>
               <span className="text-[10px] font-medium text-stone-600 mt-0.5">
-                Buy, sell & book near you
+                The Campus Plug
               </span>
             </div>
           </Link>
@@ -221,10 +221,10 @@ export default function Navbar() {
             >
               <input
                 type="text"
-                placeholder="Search textbooks, laptops, phones, furniture, room gear..."
+                placeholder="Search goods and services"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full py-2 px-3 text-xs sm:text-sm text-[#242B32] placeholder-stone-400 focus:outline-none"
+                className="w-full py-2 px-3 text-xs sm:text-sm text-[#242B32] placeholder-stone-500 focus:outline-none"
               />
               <button
                 type="submit"
@@ -377,12 +377,12 @@ export default function Navbar() {
             <div className="relative flex-1">
               <input
                 type="text"
-                placeholder="Search campus marketplace..."
+                placeholder="Search goods and services"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full py-1.5 pl-8 pr-3 text-xs bg-stone-100 border border-stone-200 rounded-lg text-[#242B32] focus:bg-white focus:outline-none focus:border-[#D97745]"
+                className="w-full py-1.5 pl-8 pr-3 text-xs bg-stone-100 border border-stone-200 rounded-lg text-[#242B32] placeholder-stone-500 focus:bg-white focus:outline-none focus:border-[#D97745]"
               />
-              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
             </div>
             <button
               type="submit"

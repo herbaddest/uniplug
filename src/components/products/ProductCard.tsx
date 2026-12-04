@@ -22,11 +22,15 @@ export default function ProductCard({ product }: ProductCardProps) {
       : null;
 
   const isSold = product.availability === 'sold';
+  const locationText =
+    product.area && product.county
+      ? `${product.area}, ${product.county}`
+      : product.pickup_location;
 
   return (
-    <div className="group flex flex-col h-full bg-white transition-all">
-      {/* 1. Rounded Photo Surface */}
-      <div className="relative aspect-4/3 w-full bg-[#F6F1E8]/60 rounded-lg overflow-hidden shrink-0">
+    <div className="group w-full text-left">
+      {/* 1:1 Square Rounded Photo Surface */}
+      <div className="relative aspect-square w-full bg-[#F6F1E8] rounded-lg overflow-hidden shrink-0">
         <Link href={`/listings/${product.id}`} className="block w-full h-full">
           {primaryImage ? (
             <img
@@ -37,9 +41,9 @@ export default function ProductCard({ product }: ProductCardProps) {
               loading="lazy"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 gap-1">
-              <ImageOff className="w-5 h-5 stroke-1" />
-              <span className="text-[10px] text-stone-500">No photo</span>
+            <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 gap-1 bg-stone-100">
+              <ImageOff className="w-6 h-6 stroke-1 text-stone-400" />
+              <span className="text-[11px] text-stone-500 font-medium">No photo</span>
             </div>
           )}
         </Link>
@@ -52,7 +56,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             e.stopPropagation();
             toggleWishlist(product.id);
           }}
-          className={`absolute top-1.5 right-1.5 p-1 rounded-full shadow-2xs transition-colors z-10 ${
+          className={`absolute top-1.5 right-1.5 p-1.5 rounded-full shadow-2xs transition-colors z-10 ${
             saved
               ? 'bg-[#D97745] text-white'
               : 'bg-white/90 text-stone-600 hover:text-[#D97745]'
@@ -65,42 +69,40 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Show "Sold" ONLY when relevant */}
         {isSold && (
           <div className="absolute inset-0 bg-[#242B32]/70 backdrop-blur-2xs flex items-center justify-center z-10">
-            <span className="text-white text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 bg-stone-900/90 rounded border border-white/20">
+            <span className="text-white text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-stone-900/90 rounded border border-white/20">
               Sold
             </span>
           </div>
         )}
       </div>
 
-      {/* 2. Plain Text Info (Title, Price, Area/County, Plain Condition) */}
-      <div className="pt-2 flex flex-col flex-1">
-        {/* Title */}
+      {/* Details directly under photo with tight spacing */}
+      <div className="pt-1.5 space-y-0.5">
+        {/* Title (max 2 lines) */}
         <Link
           href={`/listings/${product.id}`}
-          className="text-xs sm:text-sm font-semibold text-[#242B32] group-hover:text-[#D97745] transition-colors line-clamp-2 leading-snug mb-1"
+          className="text-xs sm:text-sm font-semibold text-[#242B32] group-hover:text-[#D97745] transition-colors line-clamp-2 leading-snug block"
           title={product.title}
         >
           {product.title}
         </Link>
 
         {/* Price in KSh */}
-        <div className="flex items-baseline gap-1 mt-auto">
+        <p className="text-xs sm:text-sm font-black text-[#D97745] leading-tight">
           {product.listing_type === 'service' && (
-            <span className="text-[11px] text-stone-500">From</span>
+            <span className="text-[11px] font-normal text-stone-600 mr-1">From</span>
           )}
-          <span className="text-sm sm:text-base font-black text-[#D97745] leading-tight">
-            {formatCurrency(product.price)}
-          </span>
-        </div>
+          {formatCurrency(product.price)}
+        </p>
 
-        {/* Location (Area, County) as plain text */}
-        <p className="text-[11px] text-stone-600 truncate mt-0.5">
-          {product.pickup_location}
+        {/* Area, County as plain text */}
+        <p className="text-[11px] text-stone-600 truncate leading-tight">
+          {locationText}
         </p>
 
         {/* Condition as plain text (Products only) */}
         {product.condition && product.listing_type !== 'service' && (
-          <p className="text-[11px] text-stone-500 mt-0.5">
+          <p className="text-[11px] text-stone-500 leading-tight">
             {product.condition}
           </p>
         )}

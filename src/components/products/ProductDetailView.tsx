@@ -386,7 +386,7 @@ export default function ProductDetailView({
           <h3 className="text-sm font-bold text-[#242B32]">
             More from {seller.full_name}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
             {sellerOtherProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -400,7 +400,7 @@ export default function ProductDetailView({
           <h3 className="text-sm font-bold text-[#242B32]">
             Similar {isService ? 'Services' : 'Listings'}
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

@@ -534,8 +534,8 @@ function SearchContent() {
             </div>
           ) : (
             <>
-              {/* Listings Grid: 2 columns on mobile, flat and open! */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {/* Listings Grid: 2 columns on mobile, aligned to top */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-start">
                 {paginatedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
