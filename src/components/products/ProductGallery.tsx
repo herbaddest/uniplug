@@ -26,28 +26,28 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Main Image Box */}
-      <div className="relative aspect-4/3 sm:aspect-square w-full bg-white rounded-xl border border-[#E3DAC9] overflow-hidden shadow-xs flex items-center justify-center">
+    <div className="flex flex-col gap-2.5">
+      {/* Compact Main Image Box */}
+      <div className="relative aspect-4/3 max-h-[340px] sm:max-h-[380px] w-full bg-[#F6F1E8]/40 rounded-xl border border-[#E3DAC9] overflow-hidden flex items-center justify-center">
         <img
           src={defaultList[selectedIndex]?.image_url || defaultList[0].image_url}
           alt={title}
-          className="w-full h-full object-contain p-2 hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover transition-transform duration-200"
         />
       </div>
 
       {/* Thumbnails */}
       {defaultList.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
           {defaultList.map((img, idx) => (
             <button
               key={img.id || idx}
               type="button"
               onClick={() => setSelectedIndex(idx)}
-              className={`relative w-16 h-16 rounded-lg border-2 overflow-hidden bg-white shrink-0 transition-all ${
+              className={`relative w-12 h-12 rounded-lg border-2 overflow-hidden bg-white shrink-0 transition-all ${
                 selectedIndex === idx
-                  ? 'border-[#D97745] ring-2 ring-[#D97745]/20'
-                  : 'border-stone-200 opacity-70 hover:opacity-100'
+                  ? 'border-[#D97745]'
+                  : 'border-stone-200 opacity-60 hover:opacity-100'
               }`}
             >
               <img

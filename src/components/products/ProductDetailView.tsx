@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Heart,
   Share2,
   AlertTriangle,
   MapPin,
+  Clock,
   ShieldCheck,
   MessageSquare,
   Phone,
@@ -57,6 +57,9 @@ export default function ProductDetailView({
   const [ratingInput, setRatingInput] = useState(5);
   const [commentInput, setCommentInput] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+  const isService =
+    product.listing_type === 'service' || product.id.startsWith('serv-');
 
   useEffect(() => {
     try {
@@ -137,14 +140,14 @@ export default function ProductDetailView({
       : null;
 
   // Description preview logic
-  const isDescLong = product.description.length > 220;
+  const isDescLong = product.description.length > 200;
   const displayDescription =
     !isDescLong || showFullDesc
       ? product.description
-      : `${product.description.slice(0, 220)}...`;
+      : `${product.description.slice(0, 200)}...`;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 py-4 sm:py-6 space-y-6">
       {/* Back Button Navigation */}
       <div>
         <button
@@ -157,108 +160,108 @@ export default function ProductDetailView({
         </button>
       </div>
 
-      {/* Product Hero: Clean Two-Column Layout (Desktop) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-        {/* Left Column: Gallery (6 cols) */}
-        <div className="lg:col-span-6">
+      {/* Two-Column Layout (Desktop) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start bg-white border border-[#E3DAC9] rounded-2xl p-4 sm:p-6 shadow-2xs">
+        {/* Left Column: Gallery (5 cols) */}
+        <div className="lg:col-span-5">
           <ProductGallery images={product.images} title={product.title} />
         </div>
 
-        {/* Right Column: Compact Product Information & Actions (6 cols) */}
-        <div className="lg:col-span-6 space-y-4">
-          {/* Breadcrumb & Condition */}
-          <div className="flex items-center justify-between text-xs">
+        {/* Right Column: Compact Details & Actions (7 cols) */}
+        <div className="lg:col-span-7 space-y-3.5">
+          {/* Header Meta: Category & Listing Type */}
+          <div className="flex items-center justify-between text-xs text-stone-500">
             <span className="font-semibold text-[#D97745]">
-              {product.category?.name || 'Item for Sale'}
+              {product.category?.name || (isService ? 'Service' : 'Product')}
             </span>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-stone-200">
-                {product.condition}
-              </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 capitalize">
-                {product.availability}
-              </span>
-            </div>
+            <span className="text-stone-400 text-[11px]">
+              Listed {formatDate(product.created_at)}
+            </span>
           </div>
 
           {/* Title */}
-          <h1 className="text-xl sm:text-2xl font-black text-[#242B32] leading-snug">
+          <h1 className="text-lg sm:text-xl font-bold text-[#242B32] leading-snug">
             {product.title}
           </h1>
 
-          {/* Price & Genuine Discount */}
-          <div className="flex items-baseline gap-3 pb-3 border-b border-stone-100">
-            <span className="text-2xl sm:text-3xl font-black text-[#D97745]">
+          {/* Pricing Row */}
+          <div className="flex items-baseline gap-2.5 pb-2.5 border-b border-stone-100">
+            {isService && (
+              <span className="text-xs text-stone-500 font-medium">Starting from</span>
+            )}
+            <span className="text-xl sm:text-2xl font-black text-[#D97745]">
               {formatCurrency(product.price)}
             </span>
             {product.original_price && product.original_price > product.price && (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-stone-400 line-through">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-stone-400 line-through">
                   {formatCurrency(product.original_price)}
                 </span>
-                <span className="text-[11px] font-bold text-white bg-[#D97745] px-2 py-0.5 rounded">
+                <span className="text-[10px] font-bold text-[#D97745] bg-[#D97745]/10 px-1.5 py-0.2 rounded">
                   Save {formatCurrency(product.original_price - product.price)}
                 </span>
               </div>
             )}
           </div>
 
-          {/* Compact Info Row: Pickup Spot & Listed Date */}
-          <div className="flex flex-wrap items-center gap-4 text-xs text-stone-600 bg-stone-50 p-2.5 rounded-xl border border-stone-200">
-            <div className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-[#E5B94B] shrink-0" />
-              <span className="font-medium text-[#242B32]">{product.pickup_location}</span>
+          {/* Attributes Row: Plain text with subtle styling (No neon badge clutter!) */}
+          <div className="grid grid-cols-2 gap-2 text-xs py-1">
+            {!isService ? (
+              <div className="text-stone-600">
+                <span className="text-stone-400 block text-[11px]">Condition</span>
+                <span className="font-semibold text-[#242B32]">{product.condition || 'Pre-owned'}</span>
+              </div>
+            ) : (
+              <div className="text-stone-600">
+                <span className="text-stone-400 block text-[11px]">Working Hours</span>
+                <span className="font-semibold text-[#242B32]">{product.working_hours || 'Mon - Sat: 9 AM - 6 PM'}</span>
+              </div>
+            )}
+
+            <div className="text-stone-600">
+              <span className="text-stone-400 block text-[11px]">{isService ? 'Service Coverage' : 'Location'}</span>
+              <div className="flex items-center gap-1 font-semibold text-[#242B32] truncate">
+                <MapPin className="w-3.5 h-3.5 text-[#E5B94B] shrink-0" />
+                <span className="truncate">{product.coverage_area || product.pickup_location}</span>
+              </div>
             </div>
-            <span className="text-stone-300">•</span>
-            <span className="text-stone-400 text-[11px]">
-              Listed {formatDate(product.created_at)}
-            </span>
           </div>
 
-          {/* Compact Seller Card */}
-          <div className="p-3 rounded-xl border border-stone-200 bg-white flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+          {/* Compact Seller / Provider Info Row */}
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+            <div className="flex items-center gap-2">
               <img
                 src={
                   seller.avatar_url ||
                   'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
                 }
                 alt={seller.full_name}
-                className="w-10 h-10 rounded-full object-cover border border-stone-200"
+                className="w-8 h-8 rounded-full object-cover border border-stone-200"
               />
               <div>
-                <span className="font-bold text-xs sm:text-sm text-[#242B32] block leading-tight">
+                <span className="font-bold text-[#242B32] block leading-tight">
                   {seller.full_name}
                 </span>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-0.5">
-                    <ShieldCheck className="w-2.5 h-2.5" />
-                    Verified Seller
-                  </span>
-                  <span className="text-stone-300">•</span>
-                  <div className="flex items-center gap-0.5 text-amber-700 font-bold text-[10px]">
-                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                    <span>{sellerRating}</span>
-                    <span className="text-stone-400 font-normal">({sellerReviewsCount})</span>
-                  </div>
-                </div>
+                <span className="text-[10px] text-stone-500">
+                  Verified Seller • ★ {sellerRating} ({sellerReviewsCount})
+                </span>
               </div>
             </div>
 
             <span className="text-[10px] text-stone-400">
-              {seller.campus_location || 'Campus'}
+              {seller.campus_location || 'Campus Area'}
             </span>
           </div>
 
-          {/* Contact Seller Action Buttons */}
-          <div className="space-y-2 pt-1">
+          {/* Contact Action Buttons */}
+          <div className="space-y-1.5 pt-1">
             <button
               type="button"
               onClick={() => setIsContactOpen(true)}
-              className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-2xs transition-colors"
+              className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-2xs transition-colors"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>Message Seller</span>
+              <span>{isService ? 'Book / Inquire via Message' : 'Message Seller'}</span>
             </button>
 
             <div className="flex gap-2">
@@ -280,7 +283,7 @@ export default function ProductDetailView({
                   className="flex-1 bg-[#242B32] hover:bg-black text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors text-center"
                 >
                   <Phone className="w-3.5 h-3.5" />
-                  <span>Call Seller</span>
+                  <span>Call</span>
                 </a>
               )}
             </div>
@@ -289,7 +292,7 @@ export default function ProductDetailView({
           {/* Description with Preview & Read More */}
           <div className="pt-2 border-t border-stone-100 text-xs">
             <span className="font-bold text-stone-500 uppercase tracking-wider text-[10px] block mb-1">
-              Description
+              About this {isService ? 'Service' : 'Item'}
             </span>
             <p className="text-stone-700 leading-relaxed whitespace-pre-line text-xs">
               {displayDescription}
@@ -307,29 +310,29 @@ export default function ProductDetailView({
           </div>
 
           {/* Action Row: Wishlist, Share, Report */}
-          <div className="flex items-center justify-between pt-3 border-t border-stone-100 text-xs">
+          <div className="flex items-center justify-between pt-2 border-t border-stone-100 text-xs">
             <button
               onClick={() => toggleWishlist(product.id)}
-              className={`flex items-center gap-1.5 font-bold py-1.5 px-3 rounded-lg border transition-colors ${
+              className={`flex items-center gap-1.5 font-semibold py-1 px-2.5 rounded-lg border transition-colors ${
                 saved
                   ? 'bg-[#D97745] text-white border-[#D97745]'
                   : 'bg-white text-stone-700 border-stone-200 hover:border-[#D97745]'
               }`}
             >
               <Heart className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
-              <span>{saved ? 'Saved' : 'Save for Later'}</span>
+              <span>{saved ? 'Saved' : 'Save'}</span>
             </button>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={handleShare}
-                className="flex items-center gap-1 text-stone-600 hover:text-[#D97745] py-1.5 px-2.5 rounded-lg border border-stone-200 bg-white"
+                className="flex items-center gap-1 text-stone-600 hover:text-[#D97745] py-1 px-2 rounded-lg border border-stone-200 bg-white"
                 title="Copy share link"
               >
                 {copied ? (
                   <>
                     <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700 font-bold">Copied!</span>
+                    <span className="text-emerald-700 font-bold">Copied</span>
                   </>
                 ) : (
                   <>
@@ -341,7 +344,7 @@ export default function ProductDetailView({
 
               <button
                 onClick={() => setIsReportOpen(true)}
-                className="text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50"
+                className="text-stone-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50"
                 title="Report Listing"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -351,22 +354,21 @@ export default function ProductDetailView({
         </div>
       </div>
 
-      {/* Seller Reviews & Ratings Section */}
-      <div className="pt-6 border-t border-stone-200">
-        <div className="flex items-center justify-between mb-3">
+      {/* Seller Reviews & Ratings */}
+      <div className="bg-white border border-[#E3DAC9] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-stone-100">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm sm:text-base font-bold text-[#242B32]">
+            <h3 className="text-sm font-bold text-[#242B32]">
               Reviews for {seller.full_name}
             </h3>
-            <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-              <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-              {sellerRating} ({sellerReviewsCount})
+            <span className="text-xs text-stone-500 font-medium">
+              ★ {sellerRating} ({sellerReviewsCount} reviews)
             </span>
           </div>
 
           <button
             onClick={() => setIsReviewModalOpen(true)}
-            className="bg-white border border-[#D97745] text-[#D97745] hover:bg-[#D97745] hover:text-white text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors"
+            className="text-xs font-semibold text-[#D97745] hover:underline flex items-center gap-1"
           >
             <Plus className="w-3 h-3" />
             <span>Leave a Review</span>
@@ -374,28 +376,16 @@ export default function ProductDetailView({
         </div>
 
         {reviews.length === 0 ? (
-          <div className="bg-white p-4 rounded-xl border border-stone-200 text-center text-xs text-stone-500">
-            No reviews yet for this seller.
-          </div>
+          <p className="text-xs text-stone-500 py-2">No reviews yet for this seller.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="bg-white p-3 rounded-xl border border-stone-200 text-xs space-y-1"
+                className="p-2.5 rounded-xl border border-stone-200 text-xs space-y-1 bg-stone-50/50"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={
-                        rev.reviewer_avatar ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80'
-                      }
-                      alt={rev.reviewer_name}
-                      className="w-6 h-6 rounded-full object-cover"
-                    />
-                    <span className="font-bold text-[#242B32]">{rev.reviewer_name}</span>
-                  </div>
+                  <span className="font-bold text-[#242B32]">{rev.reviewer_name}</span>
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
@@ -407,7 +397,6 @@ export default function ProductDetailView({
                     ))}
                   </div>
                 </div>
-
                 <p className="text-stone-600 text-[11px] leading-relaxed">{rev.comment}</p>
                 <span className="text-[10px] text-stone-400 block pt-0.5">
                   {formatDate(rev.created_at)}
@@ -418,23 +407,31 @@ export default function ProductDetailView({
         )}
       </div>
 
-      {/* Seller's other listings */}
+      {/* More from Seller */}
       {sellerOtherProducts.length > 0 && (
-        <div className="pt-6 border-t border-stone-200">
-          <ProductCardGridSection
-            title={`More from ${seller.full_name}`}
-            products={sellerOtherProducts}
-          />
+        <div className="space-y-3">
+          <h3 className="text-sm font-bold text-[#242B32]">
+            More from {seller.full_name}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {sellerOtherProducts.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Similar products */}
+      {/* Similar Items */}
       {relatedProducts.length > 0 && (
-        <div className="pt-6 border-t border-stone-200">
-          <ProductCardGridSection
-            title="Similar Items"
-            products={relatedProducts}
-          />
+        <div className="space-y-3">
+          <h3 className="text-sm font-bold text-[#242B32]">
+            Similar {isService ? 'Services' : 'Listings'}
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {relatedProducts.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
         </div>
       )}
 
@@ -478,7 +475,7 @@ export default function ProductDetailView({
                   rows={3}
                   value={commentInput}
                   onChange={(e) => setCommentInput(e.target.value)}
-                  placeholder="Share details about meetup, communication, and item condition..."
+                  placeholder="Share details about meetup, communication, and service/item quality..."
                   className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
@@ -517,19 +514,6 @@ export default function ProductDetailView({
         isOpen={isReportOpen}
         onClose={() => setIsReportOpen(false)}
       />
-    </div>
-  );
-}
-
-function ProductCardGridSection({ title, products }: { title: string; products: Product[] }) {
-  return (
-    <div>
-      <h3 className="text-sm sm:text-base font-bold text-[#242B32] mb-3">{title}</h3>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
     </div>
   );
 }

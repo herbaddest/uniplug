@@ -1,5 +1,6 @@
 export type ProductCondition = 'Brand New' | 'Like New' | 'Good' | 'Fair' | 'Refurbished';
 export type ProductAvailability = 'available' | 'sold' | 'unavailable';
+export type ListingType = 'product' | 'service';
 
 export interface University {
   id: string;
@@ -54,6 +55,7 @@ export interface Category {
   description?: string;
   display_order: number;
   item_count?: number;
+  type?: 'product' | 'service';
 }
 
 export interface Subcategory {
@@ -80,11 +82,11 @@ export interface Product {
   subcategory_id?: string | null;
   title: string;
   description: string;
-  price: number; // in KSh
+  price: number; // in KSh (for services: starting price or base rate)
   original_price?: number; // optional crossed-out deal price in KSh
-  condition: ProductCondition;
+  condition?: ProductCondition; // applicable for products
   availability: ProductAvailability;
-  pickup_location: string;
+  pickup_location: string; // for services: coverage area / service location
   brand?: string | null;
   keywords: string[];
   views_count: number;
@@ -92,7 +94,11 @@ export interface Product {
   rating?: number;
   reviews_count?: number;
   is_featured: boolean;
-  is_student_business: boolean;
+  is_student_business?: boolean;
+  listing_type?: ListingType; // 'product' | 'service'
+  service_pricing_type?: 'starting_at' | 'fixed' | 'hourly';
+  working_hours?: string; // e.g. "Mon - Sat: 9 AM - 6 PM"
+  coverage_area?: string; // e.g. "Hostels, Campus & Surrounding Area"
   created_at: string;
   updated_at: string;
   // Joined fields
@@ -172,4 +178,5 @@ export interface FilterOptions {
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'rating';
   minRating?: number;
   is_student_business?: boolean;
+  listing_type?: 'product' | 'service' | 'all';
 }

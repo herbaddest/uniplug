@@ -35,7 +35,9 @@ export default function EditListingPage() {
         setTitle(p.title);
         setDescription(p.description);
         setPrice(p.price.toString());
-        setCondition(p.condition);
+        if (p.condition) {
+          setCondition(p.condition);
+        }
         setAvailability(p.availability);
         setPickupLocation(p.pickup_location);
       }

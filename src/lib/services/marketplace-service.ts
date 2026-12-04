@@ -68,8 +68,11 @@ export function initLocalData() {
 
   const storedProducts = getLocalItem<Product[]>(STORAGE_KEYS.PRODUCTS, []);
   if (storedProducts.length > 0) {
-    localProducts = storedProducts.map((p) => ({
+    const existingIds = new Set(storedProducts.map((p) => p.id));
+    const missing = MOCK_PRODUCTS.filter((p) => !existingIds.has(p.id));
+    localProducts = [...storedProducts, ...missing].map((p) => ({
       ...p,
+      listing_type: p.listing_type || (p.id.startsWith('serv-') ? 'service' : 'product'),
       category:
         p.category ||
         INITIAL_CATEGORIES.find((c) => c.id === p.category_id || c.slug === p.category_id),
@@ -77,9 +80,11 @@ export function initLocalData() {
         p.subcategory ||
         INITIAL_SUBCATEGORIES.find((s) => s.id === p.subcategory_id || s.slug === p.subcategory_id),
     }));
+    setLocalItem(STORAGE_KEYS.PRODUCTS, localProducts);
   } else {
     localProducts = MOCK_PRODUCTS.map((p) => ({
       ...p,
+      listing_type: p.listing_type || (p.id.startsWith('serv-') ? 'service' : 'product'),
       category:
         p.category ||
         INITIAL_CATEGORIES.find((c) => c.id === p.category_id || c.slug === p.category_id),
@@ -235,6 +240,13 @@ export const MarketplaceService = {
       results = results.filter((p) => p.availability === 'available');
     }
 
+    if (filters?.listing_type && filters.listing_type !== 'all') {
+      results = results.filter((p) => {
+        const type = p.listing_type || (p.id.startsWith('serv-') ? 'service' : 'product');
+        return type === filters.listing_type;
+      });
+    }
+
     if (filters?.category) {
       const qCat = filters.category.toLowerCase().trim();
       const targetCategory = INITIAL_CATEGORIES.find(
@@ -282,7 +294,7 @@ export const MarketplaceService = {
     }
 
     if (filters?.condition && filters.condition.length > 0) {
-      results = results.filter((p) => filters.condition!.includes(p.condition));
+      results = results.filter((p) => Boolean(p.condition && filters.condition!.includes(p.condition)));
     }
 
     if (filters?.is_student_business) {

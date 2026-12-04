@@ -36,7 +36,7 @@ export default function SafetyPage() {
           Campus Trading Guidelines & Safety Advice
         </h1>
         <p className="text-xs sm:text-sm text-stone-500 max-w-xl mx-auto">
-          Campus Market is built for student-to-student commerce. Follow these simple rules to ensure safe, smooth, and transparent transactions on campus.
+          UniPlug connects local sellers, students, and community members. Follow these simple rules to ensure safe, smooth, and transparent transactions on and around campus.
         </p>
       </div>
 

@@ -20,24 +20,24 @@ export default function ProductGrid({
   title,
   subtitle,
   viewAllLink,
-  emptyTitle = 'No products found',
-  emptyMessage = 'There are no listings matching this criteria yet. Check back soon or be the first student to post!',
+  emptyTitle = 'No listings found',
+  emptyMessage = 'There are no items matching this criteria yet. Check back soon or be the first to post a listing!',
 }: ProductGridProps) {
   return (
     <section className="w-full">
       {/* Header if title provided */}
       {title && (
-        <div className="flex items-end justify-between mb-4 pb-2 border-b border-stone-200">
+        <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-[#E3DAC9]">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-[#242B32] tracking-tight">
+            <h3 className="text-base sm:text-lg font-bold text-[#242B32] tracking-tight">
               {title}
             </h3>
-            {subtitle && <p className="text-xs text-stone-500 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] text-stone-500">{subtitle}</p>}
           </div>
           {viewAllLink && (
             <Link
               href={viewAllLink}
-              className="text-xs sm:text-sm font-semibold text-[#D97745] hover:text-[#C26332] hover:underline"
+              className="text-xs font-semibold text-[#D97745] hover:underline"
             >
               See all →
             </Link>
@@ -47,21 +47,13 @@ export default function ProductGrid({
 
       {/* Grid or Empty State */}
       {products.length === 0 ? (
-        <div className="bg-white border border-[#E3DAC9] rounded-xl p-8 sm:p-12 text-center max-w-md mx-auto my-6">
-          <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center mx-auto mb-3 text-stone-400">
-            <PackageX className="w-6 h-6" />
-          </div>
-          <h4 className="font-bold text-stone-800 text-base mb-1">{emptyTitle}</h4>
-          <p className="text-xs text-stone-500 leading-relaxed mb-5">{emptyMessage}</p>
-          <Link
-            href="/sell"
-            className="inline-block bg-[#D97745] hover:bg-[#C26332] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
-          >
-            Post a Listing Free
-          </Link>
+        <div className="bg-white border border-[#E3DAC9] rounded-xl p-6 sm:p-8 text-center max-w-sm mx-auto my-4 space-y-2.5">
+          <PackageX className="w-8 h-8 text-stone-300 mx-auto" />
+          <h4 className="font-bold text-stone-800 text-sm">{emptyTitle}</h4>
+          <p className="text-xs text-stone-500 leading-relaxed">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

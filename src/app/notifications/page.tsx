@@ -17,7 +17,7 @@ export default function NotificationsPage() {
         <Bell className="w-12 h-12 text-[#D97745] mx-auto" />
         <h2 className="text-xl font-bold text-[#242B32]">Sign In Required</h2>
         <p className="text-xs text-stone-500">
-          Sign in to view your campus notifications, new message alerts, and listing updates.
+          Sign in to view your account notifications, new message alerts, and listing updates.
         </p>
         <Link
           href="/auth/login"

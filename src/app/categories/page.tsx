@@ -1,4 +1,6 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Smartphone,
@@ -9,11 +11,16 @@ import {
   Armchair,
   Tv,
   Package,
-  ChevronRight,
+  Scissors,
   Sparkles,
+  Camera,
+  Wrench,
+  GraduationCap,
+  Paintbrush,
   ArrowLeft,
+  ChevronRight,
 } from 'lucide-react';
-import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 
 const iconMap: Record<string, React.ElementType> = {
   Smartphone,
@@ -24,86 +31,109 @@ const iconMap: Record<string, React.ElementType> = {
   Armchair,
   Tv,
   Package,
+  Scissors,
+  Sparkles,
+  Camera,
+  Wrench,
+  GraduationCap,
+  Paintbrush,
 };
 
 export default function CategoriesPage() {
+  const [filterType, setFilterType] = useState<'all' | 'product' | 'service'>('all');
+
+  const filteredCategories = INITIAL_CATEGORIES.filter((cat) => {
+    if (filterType === 'all') return true;
+    return cat.type === filterType;
+  });
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
       {/* Header */}
-      <div className="mb-8 pb-4 border-b border-[#E3DAC9] flex items-start gap-4">
-        <Link
-          href="/"
-          className="p-2 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors shrink-0 mt-1"
-          title="Back to Home"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#D97745] mb-1">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Campus Marketplace Directory</span>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E3DAC9]">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/"
+            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors shrink-0"
+            title="Back to Home"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Link>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
+              Marketplace Categories
+            </h1>
+            <p className="text-xs text-stone-500">
+              Explore physical items and local services available across campus & community
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#242B32] tracking-tight">
-            Browse All 8 Categories
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 mt-1 max-w-2xl">
-            Everything from course textbooks and hostel bedding to laptops, audio gear, and campus thrift fashion.
-          </p>
+        </div>
+
+        {/* Type Filter Tabs: All, Products, Services */}
+        <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setFilterType('all')}
+            className={`px-3 py-1 rounded-lg transition-colors ${
+              filterType === 'all'
+                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            All Categories
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterType('product')}
+            className={`px-3 py-1 rounded-lg transition-colors ${
+              filterType === 'product'
+                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            Products
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterType('service')}
+            className={`px-3 py-1 rounded-lg transition-colors ${
+              filterType === 'service'
+                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
+                : 'text-stone-600 hover:text-stone-900'
+            }`}
+          >
+            Services & Skills
+          </button>
         </div>
       </div>
 
-      {/* Categories Grid with Subcategories */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {INITIAL_CATEGORIES.map((cat) => {
+      {/* Compact Categories Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {filteredCategories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
-          const subcats = INITIAL_SUBCATEGORIES.filter((s) => s.category_id === cat.id);
 
           return (
-            <div
+            <Link
               key={cat.id}
-              className="bg-white border border-[#E3DAC9] rounded-2xl p-5 hover:border-[#D97745] hover:shadow-md transition-all flex flex-col justify-between"
+              href={`/categories/${cat.slug}`}
+              className="p-3 bg-white border border-[#E3DAC9] hover:border-[#D97745] rounded-xl flex items-center justify-between group transition-all shadow-2xs hover:shadow-xs"
             >
-              <div>
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#F6F1E8] text-[#D97745] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-[#242B32]">{cat.name}</h3>
-                    <span className="text-[10px] text-stone-400 font-medium">
-                      {cat.item_count || 12}+ listings
-                    </span>
-                  </div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-lg bg-[#F6F1E8] group-hover:bg-[#D97745] text-[#D97745] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                  <Icon className="w-4 h-4" />
                 </div>
-
-                <p className="text-xs text-stone-500 mb-4 line-clamp-2">
-                  {cat.description}
-                </p>
-
-                {/* Subcategories */}
-                <div className="space-y-1.5 border-t border-stone-100 pt-3">
-                  {subcats.map((sub) => (
-                    <Link
-                      key={sub.id}
-                      href={`/search?category=${cat.slug}&subcategory=${sub.slug}`}
-                      className="block text-xs text-stone-600 hover:text-[#D97745] hover:translate-x-1 transition-transform"
-                    >
-                      • {sub.name}
-                    </Link>
-                  ))}
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-[#242B32] group-hover:text-[#D97745] transition-colors block truncate leading-tight">
+                    {cat.name}
+                  </span>
+                  <span className="text-[10px] text-stone-400">
+                    {cat.item_count || 12}+ {cat.type === 'service' ? 'services' : 'listings'}
+                  </span>
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-stone-100">
-                <Link
-                  href={`/search?category=${cat.slug}`}
-                  className="w-full text-xs font-bold text-[#D97745] hover:text-[#C26332] flex items-center justify-between group"
-                >
-                  <span>Explore All {cat.name}</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
+              <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#D97745] group-hover:translate-x-0.5 transition-all shrink-0 ml-1" />
+            </Link>
           );
         })}
       </div>

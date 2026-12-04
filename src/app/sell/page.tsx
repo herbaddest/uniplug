@@ -7,13 +7,15 @@ import {
   X,
   PlusCircle,
   AlertCircle,
-  Tag,
   MapPin,
-  CheckCircle,
   ShieldCheck,
   ArrowLeft,
+  Package,
+  Sparkles,
+  Clock,
+  ArrowRight,
 } from 'lucide-react';
-import { ProductCondition, ProductAvailability } from '@/types';
+import { ProductCondition, ListingType } from '@/types';
 import { useAuth } from '@/context/auth-context';
 import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
@@ -22,17 +24,26 @@ export default function SellPage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
 
+  // Selection state: null (initial choice), 'product', or 'service'
+  const [listingType, setListingType] = useState<ListingType | null>(null);
+
+  // Common fields
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [subcategoryId, setSubcategoryId] = useState('');
   const [price, setPrice] = useState('');
+  const [location, setLocation] = useState('Main Campus, Student Center Area');
+  const [keywords, setKeywords] = useState('');
+
+  // Product-specific fields
+  const [subcategoryId, setSubcategoryId] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
   const [condition, setCondition] = useState<ProductCondition>('Good');
-  const [pickupLocation, setPickupLocation] = useState('Main Campus, Student Center Ground Floor');
   const [brand, setBrand] = useState('');
-  const [keywords, setKeywords] = useState('');
-  const [isStudentBusiness, setIsStudentBusiness] = useState(false);
+
+  // Service-specific fields
+  const [workingHours, setWorkingHours] = useState('Mon - Sat: 9:00 AM - 6:00 PM');
+  const [coverageArea, setCoverageArea] = useState('Hostels, Campus & Mobile Visits');
 
   // Images state
   const [images, setImages] = useState<string[]>([]);
@@ -48,6 +59,17 @@ export default function SellPage() {
     'Refurbished',
   ];
 
+  // Filter categories by type
+  const productCategories = INITIAL_CATEGORIES.filter(
+    (c) => c.type === 'product' || !c.type
+  );
+  const serviceCategories = INITIAL_CATEGORIES.filter(
+    (c) => c.type === 'service'
+  );
+
+  const availableCategories =
+    listingType === 'service' ? serviceCategories : productCategories;
+
   const availableSubcategories = INITIAL_SUBCATEGORIES.filter(
     (s) => s.category_id === categoryId
   );
@@ -56,9 +78,8 @@ export default function SellPage() {
     'Main Campus, Student Center Ground Floor',
     'Main Campus, Taifa Hall Walkway',
     'Main Campus, JKML Library Main Gate',
-    'Main Campus, Hall 9 / Hall 4 Hostels',
+    'Hostels Area & Surrounding Estates',
     'Chiromo Campus, Science Complex Gate',
-    'Kenya Science Campus, Main Reception',
   ];
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,7 +121,7 @@ export default function SellPage() {
     setFormError('');
 
     if (!isAuthenticated || !user) {
-      setFormError('You must be signed in to post a listing.');
+      setFormError('Please sign in to publish a listing.');
       return;
     }
 
@@ -110,7 +131,7 @@ export default function SellPage() {
     }
 
     if (!categoryId) {
-      setFormError('Please select a category for your item.');
+      setFormError('Please select a category for your listing.');
       return;
     }
 
@@ -125,14 +146,18 @@ export default function SellPage() {
       return;
     }
 
-    if (!pickupLocation.trim()) {
-      setFormError('Please specify a campus pickup location.');
+    if (!location.trim()) {
+      setFormError('Please specify your location or service coverage area.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // Default placeholder image if user didn't upload any
+      const fallbackImage =
+        listingType === 'service'
+          ? 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'
+          : 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80';
+
       const finalImages =
         images.length > 0
           ? images.map((url, idx) => ({
@@ -146,8 +171,7 @@ export default function SellPage() {
               {
                 id: `img-${Date.now()}-0`,
                 product_id: '',
-                image_url:
-                  'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80',
+                image_url: fallbackImage,
                 display_order: 0,
                 is_primary: true,
               },
@@ -167,13 +191,16 @@ export default function SellPage() {
         description: description.trim(),
         price: numPrice,
         original_price: originalPrice ? parseInt(originalPrice, 10) : undefined,
-        condition,
+        condition: listingType === 'service' ? undefined : condition,
         availability: 'available',
-        pickup_location: pickupLocation.trim(),
-        brand: brand.trim() || null,
+        pickup_location: location.trim(),
+        brand: listingType === 'service' ? (brand.trim() || user.full_name) : (brand.trim() || null),
         keywords: splitKeywords,
         is_featured: false,
-        is_student_business: isStudentBusiness,
+        is_student_business: listingType === 'service',
+        listing_type: listingType || 'product',
+        working_hours: listingType === 'service' ? workingHours.trim() : undefined,
+        coverage_area: listingType === 'service' ? coverageArea.trim() : undefined,
         seller: user,
         images: finalImages,
       });
@@ -181,109 +208,158 @@ export default function SellPage() {
       router.push(`/listings/${created.id}`);
     } catch (err) {
       console.error('Error posting listing:', err);
-      setFormError('Failed to post listing. Please check your inputs and try again.');
+      setFormError('Failed to publish listing. Please check your inputs and try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // STEP 1: CHOICE SCREEN (What would you like to list?)
+  if (!listingType) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] bg-white border border-stone-200 px-3 py-1.5 rounded-lg shadow-2xs hover:border-[#D97745] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back</span>
+        </button>
+
+        <div className="text-center space-y-2 pb-2">
+          <h1 className="text-xl sm:text-2xl font-black text-[#242B32]">
+            What would you like to list?
+          </h1>
+          <p className="text-xs text-stone-500 max-w-md mx-auto">
+            Choose whether you are selling a physical item or offering a local skill/service.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Choice 1: Physical Product */}
+          <button
+            type="button"
+            onClick={() => setListingType('product')}
+            className="group p-5 bg-white border-2 border-stone-200 hover:border-[#D97745] rounded-2xl text-left shadow-2xs hover:shadow-xs transition-all space-y-3 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-[#F6F1E8] text-[#D97745] flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                <Package className="w-6 h-6" />
+              </div>
+              <h3 className="font-bold text-base text-[#242B32] group-hover:text-[#D97745] transition-colors">
+                Physical Product
+              </h3>
+              <p className="text-xs text-stone-500 leading-relaxed mt-1">
+                Sell physical items like textbooks, laptops, phones, furniture, clothes, mattresses, or room appliances.
+              </p>
+            </div>
+            <div className="text-xs font-bold text-[#D97745] flex items-center gap-1 pt-2">
+              <span>List a Product</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </div>
+          </button>
+
+          {/* Choice 2: Service or Skill */}
+          <button
+            type="button"
+            onClick={() => setListingType('service')}
+            className="group p-5 bg-white border-2 border-stone-200 hover:border-[#D97745] rounded-2xl text-left shadow-2xs hover:shadow-xs transition-all space-y-3 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <h3 className="font-bold text-base text-[#242B32] group-hover:text-[#D97745] transition-colors">
+                Service or Skill
+              </h3>
+              <p className="text-xs text-stone-500 leading-relaxed mt-1">
+                Offer a service like hair braiding, makeup, photography, laptop repair, tutoring, laundry, or graphic design.
+              </p>
+            </div>
+            <div className="text-xs font-bold text-[#D97745] flex items-center gap-1 pt-2">
+              <span>Offer a Service</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // STEP 2: TAILORED FORM (Product or Service)
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="mb-6 flex items-start justify-between pb-4 border-b border-[#E3DAC9]">
+    <div className="max-w-2xl mx-auto px-4 py-6 space-y-5">
+      {/* Header with Switch Option */}
+      <div className="flex items-center justify-between pb-3 border-b border-[#E3DAC9]">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => router.back()}
-            className="p-2 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors shrink-0"
-            title="Go back"
+            onClick={() => setListingType(null)}
+            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] transition-colors"
+            title="Change listing type"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D97745] mb-0.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Verified Seller Account</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#242B32] tracking-tight">
-              Post an Item for Sale
+            <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
+              {listingType === 'service' ? 'List a Service or Skill' : 'List a Physical Item'}
             </h1>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Direct peer listing. No platform cuts. Connect directly with campus buyers.
-            </p>
+            <span className="text-[11px] text-stone-400">
+              {listingType === 'service' ? 'Services & Professional Skills' : 'Physical Marketplace Goods'}
+            </span>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setListingType(listingType === 'service' ? 'product' : 'service')}
+          className="text-xs font-semibold text-[#D97745] hover:underline"
+        >
+          Switch to {listingType === 'service' ? 'Product' : 'Service'}
+        </button>
       </div>
 
-      {!isAuthenticated && (
-        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs text-amber-900">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Please sign in or select a demo student profile to create a listing.</span>
-          </div>
-          <button
-            onClick={() => router.push('/auth/login')}
-            className="font-bold underline text-amber-900 ml-4 shrink-0"
-          >
-            Sign In Now
-          </button>
-        </div>
-      )}
-
       {formError && (
-        <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
           <span>{formError}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Section 1: Product Images */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E3DAC9] shadow-xs space-y-3">
-          <div>
-            <label className="block text-xs font-bold text-[#242B32] uppercase tracking-wider mb-0.5">
-              Product Images (Up to 5)
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Section 1: Images */}
+        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-[#242B32]">
+              {listingType === 'service' ? 'Portfolio / Work Photos (Up to 5)' : 'Product Photos (Up to 5)'}
             </label>
-            <p className="text-[11px] text-stone-400">
-              Clear photos increase inquiries and buyer trust significantly.
-            </p>
+            <span className="text-[10px] text-stone-400">PNG, JPG up to 5MB</span>
           </div>
 
-          {imageError && (
-            <p className="text-xs text-red-600 font-semibold">{imageError}</p>
-          )}
+          {imageError && <p className="text-xs text-red-600 font-medium">{imageError}</p>}
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
             {images.map((imgUrl, index) => (
               <div
                 key={index}
-                className="relative aspect-square rounded-xl overflow-hidden border border-stone-200 group"
+                className="relative aspect-square rounded-lg overflow-hidden border border-stone-200"
               >
-                <img
-                  src={imgUrl}
-                  alt={`Upload ${index + 1}`}
-                  className="w-full h-full object-cover"
-                />
+                <img src={imgUrl} alt="Upload" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() => removeImage(index)}
-                  className="absolute top-1.5 right-1.5 p-1 rounded-full bg-red-600 text-white shadow-md hover:bg-red-700"
+                  className="absolute top-1 right-1 p-1 rounded-full bg-red-600 text-white"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3 h-3" />
                 </button>
-                {index === 0 && (
-                  <span className="absolute bottom-1 left-1 bg-stone-900/80 text-white text-[9px] px-1.5 py-0.5 rounded">
-                    Primary Cover
-                  </span>
-                )}
               </div>
             ))}
 
             {images.length < 5 && (
-              <label className="aspect-square rounded-xl border-2 border-dashed border-stone-300 hover:border-[#D97745] flex flex-col items-center justify-center p-3 text-center cursor-pointer transition-colors bg-stone-50 hover:bg-[#F6F1E8]/40">
-                <Upload className="w-6 h-6 text-[#D97745] mb-1" />
-                <span className="text-[11px] font-bold text-[#242B32]">Upload Photo</span>
-                <span className="text-[9px] text-stone-400">PNG, JPG up to 5MB</span>
+              <label className="aspect-square rounded-lg border-2 border-dashed border-stone-300 hover:border-[#D97745] flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-colors bg-stone-50">
+                <Upload className="w-5 h-5 text-[#D97745] mb-1" />
+                <span className="text-[10px] font-bold text-stone-700">Add Photo</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -297,26 +373,26 @@ export default function SellPage() {
         </div>
 
         {/* Section 2: Core Details */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E3DAC9] shadow-xs space-y-4">
-          <h3 className="text-xs font-bold text-[#242B32] uppercase tracking-wider pb-2 border-b border-stone-100">
-            Item Details
-          </h3>
-
+        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-3.5">
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
-              Listing Title *
+              {listingType === 'service' ? 'Service Name *' : 'Item Title *'}
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. Casio FX-991EX Scientific Calculator or HP EliteBook 840 G5"
+              placeholder={
+                listingType === 'service'
+                  ? 'e.g. Knotless Braids & Twists or Graduation Portrait Photography'
+                  : 'e.g. Casio ClassWiz FX-991EX or HP EliteBook 840 G5'
+              }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+              className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-stone-700 mb-1">
                 Category *
@@ -328,10 +404,10 @@ export default function SellPage() {
                   setCategoryId(e.target.value);
                   setSubcategoryId('');
                 }}
-                className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+                className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
               >
                 <option value="">Select Category</option>
-                {INITIAL_CATEGORIES.map((cat) => (
+                {availableCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
                   </option>
@@ -339,54 +415,48 @@ export default function SellPage() {
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Subcategory (Optional)
-              </label>
-              <select
-                value={subcategoryId}
-                disabled={!categoryId}
-                onChange={(e) => setSubcategoryId(e.target.value)}
-                className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer disabled:bg-stone-100"
-              >
-                <option value="">All Subcategories</option>
-                {availableSubcategories.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Condition */}
-          <div>
-            <label className="block text-xs font-bold text-stone-700 mb-2">
-              Item Condition *
-            </label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {conditions.map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  onClick={() => setCondition(c)}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold border transition-colors ${
-                    condition === c
-                      ? 'bg-[#242B32] text-white border-[#242B32]'
-                      : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
-                  }`}
+            {listingType === 'product' && (
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Subcategory (Optional)
+                </label>
+                <select
+                  value={subcategoryId}
+                  disabled={!categoryId}
+                  onChange={(e) => setSubcategoryId(e.target.value)}
+                  className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer disabled:bg-stone-100"
                 >
-                  {c}
-                </button>
-              ))}
-            </div>
+                  <option value="">All Subcategories</option>
+                  {availableSubcategories.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {sub.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {listingType === 'service' && (
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Brand / Studio Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Faith Hair Lounge"
+                  value={brand}
+                  onChange={(e) => setBrand(e.target.value)}
+                  className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                />
+              </div>
+            )}
           </div>
 
-          {/* Pricing in KSh */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Pricing Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-stone-700 mb-1">
-                Selling Price (KSh) *
+                {listingType === 'service' ? 'Starting Price (KSh) *' : 'Selling Price (KSh) *'}
               </label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">
@@ -396,141 +466,135 @@ export default function SellPage() {
                   type="number"
                   required
                   min="0"
-                  placeholder="e.g. 2500"
+                  placeholder="e.g. 1500"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="w-full text-xs sm:text-sm p-3 pl-12 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  className="w-full text-xs sm:text-sm p-2.5 pl-11 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Original Retail Price (Optional for Discount Badge)
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">
-                  KSh
-                </span>
+            {listingType === 'product' ? (
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Original Price (Optional for -% discount)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400">
+                    KSh
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 2000"
+                    value={originalPrice}
+                    onChange={(e) => setOriginalPrice(e.target.value)}
+                    className="w-full text-xs sm:text-sm p-2.5 pl-11 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Working Hours / Availability
+                </label>
                 <input
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 3500"
-                  value={originalPrice}
-                  onChange={(e) => setOriginalPrice(e.target.value)}
-                  className="w-full text-xs sm:text-sm p-3 pl-12 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  type="text"
+                  placeholder="e.g. Mon - Sat: 9:00 AM - 6:00 PM"
+                  value={workingHours}
+                  onChange={(e) => setWorkingHours(e.target.value)}
+                  className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
-            </div>
+            )}
           </div>
+
+          {/* Condition: Products only! */}
+          {listingType === 'product' && (
+            <div>
+              <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                Item Condition *
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {conditions.map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    onClick={() => setCondition(c)}
+                    className={`py-1 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                      condition === c
+                        ? 'bg-[#242B32] text-white border-[#242B32]'
+                        : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
-              Full Description *
+              Description *
             </label>
             <textarea
               required
-              rows={4}
-              placeholder="Describe condition, specifications, usage duration, accessories included, and why you are selling..."
+              rows={3}
+              placeholder={
+                listingType === 'service'
+                  ? 'Describe your service, portfolio, pricing packages, and how appointments work...'
+                  : 'Describe item condition, usage duration, accessories included, and specifications...'
+              }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
+              className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
             />
           </div>
         </div>
 
-        {/* Section 3: Campus Location & Extras */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E3DAC9] shadow-xs space-y-4">
-          <h3 className="text-xs font-bold text-[#242B32] uppercase tracking-wider pb-2 border-b border-stone-100">
-            Campus Meetup & Discovery
-          </h3>
-
+        {/* Section 3: Location & Coverage */}
+        <div className="bg-white p-4 rounded-xl border border-[#E3DAC9] space-y-3">
           <div>
             <label className="block text-xs font-bold text-stone-700 mb-1">
-              Campus Pickup Location *
+              {listingType === 'service' ? 'Service Location / Coverage Area *' : 'Pickup Location *'}
             </label>
             <input
               type="text"
               required
-              value={pickupLocation}
-              onChange={(e) => setPickupLocation(e.target.value)}
-              className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              className="w-full text-xs sm:text-sm p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
             />
-            {/* Quick Suggestion Pills */}
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {samplePickupLocations.map((loc) => (
-                <button
-                  key={loc}
-                  type="button"
-                  onClick={() => setPickupLocation(loc)}
-                  className="text-[10px] bg-stone-100 hover:bg-[#F6F1E8] text-stone-700 px-2 py-1 rounded transition-colors"
-                >
-                  {loc.split(',')[1] || loc}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Brand or Manufacturer (Optional)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Apple, Casio, HP, Nike, Ramtons"
-                value={brand}
-                onChange={(e) => setBrand(e.target.value)}
-                className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">
-                Search Keywords (Comma separated)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. hostel, calculus, charger, uon"
-                value={keywords}
-                onChange={(e) => setKeywords(e.target.value)}
-                className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-              />
-            </div>
-          </div>
-
-          {/* Student Business Toggle */}
-          <div className="pt-3 border-t border-stone-100">
-            <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={isStudentBusiness}
-                onChange={(e) => setIsStudentBusiness(e.target.checked)}
-                className="mt-0.5 rounded text-[#D97745] focus:ring-[#D97745]"
-              />
-              <div>
-                <span className="text-xs font-bold text-[#242B32] block">
-                  Tag as Student Business / Campus Entrepreneur
-                </span>
-                <span className="text-[11px] text-stone-500">
-                  Select if you manufacture, customize merch, bake, provide campus tech support, or sell as an ongoing student business.
-                </span>
+            {listingType === 'product' && (
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                {samplePickupLocations.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setLocation(loc)}
+                    className="text-[10px] bg-stone-100 hover:bg-stone-200 text-stone-600 px-2 py-0.5 rounded"
+                  >
+                    {loc.split(',')[0]}
+                  </button>
+                ))}
               </div>
-            </label>
+            )}
           </div>
         </div>
 
-        {/* Submit Button */}
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-3.5 px-6 rounded-xl text-sm flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50 active:scale-98"
-          >
-            <PlusCircle className="w-5 h-5" />
-            <span>{isSubmitting ? 'Publishing Listing...' : 'Publish Listing to Campus Market'}</span>
-          </button>
-        </div>
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-3 rounded-xl text-xs sm:text-sm shadow-xs transition-colors disabled:opacity-50"
+        >
+          {isSubmitting
+            ? 'Publishing...'
+            : listingType === 'service'
+            ? 'Publish Service Listing'
+            : 'Publish Product Listing'}
+        </button>
       </form>
     </div>
   );

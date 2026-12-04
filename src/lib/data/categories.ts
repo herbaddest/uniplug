@@ -1,6 +1,7 @@
 import { Category, Subcategory } from '@/types';
 
 export const INITIAL_CATEGORIES: Category[] = [
+  // --- PHYSICAL PRODUCT CATEGORIES ---
   {
     id: 'c1000000-0000-0000-0000-000000000001',
     name: 'Phones & Accessories',
@@ -9,6 +10,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Smartphones, cases, power banks, chargers & earbuds',
     display_order: 1,
     item_count: 38,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000002',
@@ -18,6 +20,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Laptops, keyboards, monitors, hard drives & accessories',
     display_order: 2,
     item_count: 24,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000003',
@@ -27,15 +30,17 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Course textbooks, past papers, drawing sets & novels',
     display_order: 3,
     item_count: 52,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000004',
     name: 'Clothes & Shoes',
     slug: 'clothes-shoes',
     icon: 'Shirt',
-    description: 'Campus hoodies, jackets, sneakers, casual wear & bags',
+    description: 'Hoodies, jackets, sneakers, casual wear, thrift & bags',
     display_order: 4,
     item_count: 45,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000005',
@@ -45,6 +50,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Mattresses, kettles, hotplates, laundry baskets & bedding',
     display_order: 5,
     item_count: 31,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000006',
@@ -54,6 +60,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Study desks, ergonomic study chairs, bookshelves & shoe racks',
     display_order: 6,
     item_count: 19,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000007',
@@ -63,6 +70,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Bluetooth speakers, small TVs, irons, extension cords & gaming',
     display_order: 7,
     item_count: 27,
+    type: 'product',
   },
   {
     id: 'c1000000-0000-0000-0000-000000000008',
@@ -72,6 +80,69 @@ export const INITIAL_CATEGORIES: Category[] = [
     description: 'Bicycles, gym gear, lab coats, instruments & tools',
     display_order: 8,
     item_count: 16,
+    type: 'product',
+  },
+
+  // --- SERVICE & SKILL CATEGORIES ---
+  {
+    id: 's1000000-0000-0000-0000-000000000001',
+    name: 'Hair, Braids & Barber',
+    slug: 'hair-braids-barber',
+    icon: 'Scissors',
+    description: 'Knotless braids, dreadlocks, hair cuts, styling & barber services',
+    display_order: 9,
+    item_count: 21,
+    type: 'service',
+  },
+  {
+    id: 's1000000-0000-0000-0000-000000000002',
+    name: 'Makeup, Nails & Lashes',
+    slug: 'makeup-nails-lashes',
+    icon: 'Sparkles',
+    description: 'Event makeup, gel nails, acrylics, lash extensions & manicures',
+    display_order: 10,
+    item_count: 18,
+    type: 'service',
+  },
+  {
+    id: 's1000000-0000-0000-0000-000000000003',
+    name: 'Photography & Media',
+    slug: 'photography-media',
+    icon: 'Camera',
+    description: 'Portraits, graduation shoots, event video & product photography',
+    display_order: 11,
+    item_count: 15,
+    type: 'service',
+  },
+  {
+    id: 's1000000-0000-0000-0000-000000000004',
+    name: 'Tech & Device Repair',
+    slug: 'tech-repairs',
+    icon: 'Wrench',
+    description: 'Laptop screens, OS installation, phone repairs & hardware servicing',
+    display_order: 12,
+    item_count: 14,
+    type: 'service',
+  },
+  {
+    id: 's1000000-0000-0000-0000-000000000005',
+    name: 'Tutoring & Academic',
+    slug: 'tutoring-academic',
+    icon: 'GraduationCap',
+    description: 'Math, calculus, programming, revision coaching & writing assistance',
+    display_order: 13,
+    item_count: 12,
+    type: 'service',
+  },
+  {
+    id: 's1000000-0000-0000-0000-000000000006',
+    name: 'Graphic Design & Print',
+    slug: 'design-printing',
+    icon: 'Paintbrush',
+    description: 'Logos, flyers, poster design, hoodie printing & custom merchandise',
+    display_order: 14,
+    item_count: 16,
+    type: 'service',
   },
 ];
 
@@ -121,7 +192,7 @@ export const INITIAL_SUBCATEGORIES: Subcategory[] = [
 
   // Other Items
   { id: 'sub-8-1', category_id: 'c1000000-0000-0000-0000-000000000008', name: 'Bicycles & Skates', slug: 'bicycles', display_order: 1 },
-  { id: 'sub-8-2', category_id: 'c1000000-0000-0000-0000-000000000008', name: 'Lab Coats & Stethoscopes', slug: 'lab-medical', display_order: 2 },
+  { id: 'sub-8-2', category_id: 'c1000000-0000-0000-0000-000000000008', name: 'Lab Coats & Medical Gear', slug: 'lab-medical', display_order: 2 },
   { id: 'sub-8-3', category_id: 'c1000000-0000-0000-0000-000000000008', name: 'Sports & Fitness Gear', slug: 'sports-fitness', display_order: 3 },
   { id: 'sub-8-4', category_id: 'c1000000-0000-0000-0000-000000000008', name: 'Musical Instruments', slug: 'instruments', display_order: 4 },
 ];
