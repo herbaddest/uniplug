@@ -500,9 +500,23 @@ export const MarketplaceService = {
     return true;
   },
 
-  // 2. CATEGORIES
+  // 2. CATEGORIES (Dynamically calculated item counts from actual listings)
   getCategories(): Category[] {
-    return INITIAL_CATEGORIES;
+    if (typeof window !== 'undefined') initLocalData();
+    const prods = localProducts.length > 0 ? localProducts : MOCK_PRODUCTS;
+    return INITIAL_CATEGORIES.map((cat) => {
+      const count = prods.filter(
+        (p) =>
+          p.category_id === cat.id ||
+          p.category_id === cat.slug ||
+          p.category?.slug === cat.slug ||
+          p.category?.id === cat.id
+      ).length;
+      return {
+        ...cat,
+        item_count: count,
+      };
+    });
   },
 
   getSubcategories(categoryId?: string): Subcategory[] {

@@ -27,12 +27,12 @@ export default function ProductGrid({
     <section className="w-full">
       {/* Header if title provided */}
       {title && (
-        <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-[#E3DAC9]">
+        <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-stone-200/80">
           <div>
             <h3 className="text-base sm:text-lg font-bold text-[#242B32] tracking-tight">
               {title}
             </h3>
-            {subtitle && <p className="text-[11px] text-stone-500">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] text-stone-600">{subtitle}</p>}
           </div>
           {viewAllLink && (
             <Link
@@ -47,13 +47,13 @@ export default function ProductGrid({
 
       {/* Grid or Empty State */}
       {products.length === 0 ? (
-        <div className="bg-white border border-[#E3DAC9] rounded-xl p-6 sm:p-8 text-center max-w-sm mx-auto my-4 space-y-2.5">
-          <PackageX className="w-8 h-8 text-stone-300 mx-auto" />
-          <h4 className="font-bold text-stone-800 text-sm">{emptyTitle}</h4>
-          <p className="text-xs text-stone-500 leading-relaxed">{emptyMessage}</p>
+        <div className="p-6 text-center max-w-sm mx-auto my-2 space-y-1 text-xs text-stone-600">
+          <PackageX className="w-8 h-8 text-stone-400 mx-auto mb-1" />
+          <h4 className="font-semibold text-stone-800 text-sm">{emptyTitle}</h4>
+          <p className="leading-relaxed">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

@@ -96,7 +96,7 @@ function AccountContent() {
   };
 
   const handleDeleteListing = async (productId: string) => {
-    if (confirm('Are you sure you want to delete this listing?')) {
+    if (window.confirm('Are you sure you want to permanently delete this listing? This action cannot be undone.')) {
       await MarketplaceService.deleteProduct(productId);
       setUserProducts((prev) => prev.filter((p) => p.id !== productId));
     }
@@ -178,11 +178,11 @@ function AccountContent() {
       </div>
 
       {/* 2. Account Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#E3DAC9] pb-1.5 text-xs font-semibold overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1 border-b border-stone-200 pb-1 text-xs font-semibold overflow-x-auto no-scrollbar">
         <button
           type="button"
           onClick={() => setActiveTab('listings')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
             activeTab === 'listings'
               ? 'bg-[#242B32] text-white font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -195,7 +195,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('saved')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
             activeTab === 'saved'
               ? 'bg-[#242B32] text-white font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -208,7 +208,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
             activeTab === 'settings'
               ? 'bg-[#242B32] text-white font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -221,7 +221,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
             activeTab === 'security'
               ? 'bg-[#242B32] text-white font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -234,7 +234,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={logout}
-          className="ml-auto text-xs text-red-600 hover:text-red-700 font-semibold px-2.5 py-1 rounded hover:bg-red-50 flex items-center gap-1 shrink-0"
+          className="ml-auto text-xs text-red-600 hover:text-red-700 font-semibold px-2.5 py-1 rounded hover:bg-red-50 flex items-center gap-1 shrink-0 whitespace-nowrap"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Logout</span>

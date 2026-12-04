@@ -116,18 +116,18 @@ export default function CategoriesPage() {
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="p-3 bg-white border border-[#E3DAC9] hover:border-[#D97745] rounded-xl flex items-center justify-between group transition-all shadow-2xs hover:shadow-xs"
+              className="p-2.5 sm:p-3 bg-white border border-stone-200/80 hover:border-[#D97745] rounded-lg flex items-center justify-between group transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-[#F6F1E8] group-hover:bg-[#D97745] text-[#D97745] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                <div className="w-8 h-8 rounded-md bg-[#F6F1E8] group-hover:bg-[#D97745] text-[#D97745] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <span className="text-xs font-bold text-[#242B32] group-hover:text-[#D97745] transition-colors block truncate leading-tight">
                     {cat.name}
                   </span>
-                  <span className="text-[10px] text-stone-400">
-                    {cat.item_count || 12}+ {cat.type === 'service' ? 'services' : 'listings'}
+                  <span className="text-[10px] text-stone-600">
+                    {cat.item_count || 0} {cat.type === 'service' ? 'services' : 'items'}
                   </span>
                 </div>
               </div>

@@ -8,14 +8,12 @@ import {
   X,
   RotateCcw,
   PackageX,
-  ChevronRight,
   ArrowLeft,
-  Package,
-  Sparkles,
 } from 'lucide-react';
 import { Product, ProductCondition, ProductAvailability, FilterOptions, ListingType } from '@/types';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import ProductCard from '@/components/products/ProductCard';
 
 function SearchContent() {
@@ -35,6 +33,7 @@ function SearchContent() {
   const [searchTerm, setSearchTerm] = useState(initialQ);
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [selectedSubcategory, setSelectedSubcategory] = useState(initialSubcategory);
+  const [selectedCounty, setSelectedCounty] = useState<string>('all');
   const [sortOption, setSortOption] = useState<FilterOptions['sort']>(initialSort);
   const [minPrice, setMinPrice] = useState(initialMinPrice);
   const [maxPrice, setMaxPrice] = useState(initialMaxPrice);
@@ -80,7 +79,16 @@ function SearchContent() {
         listing_type: listingType,
       };
 
-      const result = await MarketplaceService.getProducts(filters);
+      let result = await MarketplaceService.getProducts(filters);
+
+      // Optional county filter
+      if (selectedCounty && selectedCounty !== 'all') {
+        const qCounty = selectedCounty.toLowerCase();
+        result = result.filter((p) =>
+          p.pickup_location.toLowerCase().includes(qCounty)
+        );
+      }
+
       setProducts(result);
       setCurrentPage(1);
       setLoading(false);
@@ -91,6 +99,7 @@ function SearchContent() {
     searchTerm,
     selectedCategory,
     selectedSubcategory,
+    selectedCounty,
     minPrice,
     maxPrice,
     selectedConditions,
@@ -119,6 +128,7 @@ function SearchContent() {
     setSearchTerm('');
     setSelectedCategory('');
     setSelectedSubcategory('');
+    setSelectedCounty('all');
     setMinPrice('');
     setMaxPrice('');
     setSelectedConditions([]);
@@ -138,6 +148,14 @@ function SearchContent() {
     return INITIAL_CATEGORIES;
   }, [listingType]);
 
+  const categoryName = useMemo(() => {
+    if (!selectedCategory) return null;
+    return INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory || c.id === selectedCategory)?.name;
+  }, [selectedCategory]);
+
+  // Title: category name as title, or search term, or All Listings
+  const pageTitle = categoryName || (searchTerm ? `"${searchTerm}"` : 'All Listings');
+
   // Pagination calculation
   const totalPages = Math.ceil(products.length / pageSize) || 1;
   const paginatedProducts = useMemo(() => {
@@ -146,120 +164,115 @@ function SearchContent() {
   }, [products, currentPage, pageSize]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
-      {/* Top Breadcrumb & Title */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#E3DAC9]">
-        <div className="flex items-center gap-3">
+    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3">
+      {/* Category Name as Title (No breadcrumb clutter, flat layout) */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="p-1 rounded text-stone-600 hover:text-[#242B32] transition-colors"
+          title="Back"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
+          {pageTitle}
+        </h1>
+        <span className="text-xs text-stone-500 font-normal">
+          ({products.length})
+        </span>
+      </div>
+
+      {/* One Slim Row for All / Products / Services, County, Sort and Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-stone-200 text-xs">
+        {/* Type Switcher */}
+        <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => router.back()}
-            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors shrink-0"
-            title="Go back"
+            onClick={() => {
+              setListingType('all');
+              setSelectedCategory('');
+            }}
+            className={`px-3 py-1 rounded-full font-medium transition-colors ${
+              listingType === 'all'
+                ? 'bg-[#242B32] text-white font-semibold'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
+            }`}
           >
-            <ArrowLeft className="w-4 h-4" />
+            All
           </button>
-          <div>
-            <div className="flex items-center gap-1.5 text-xs text-stone-500 mb-0.5">
-              <span>Marketplace</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-semibold text-[#242B32]">Search & Discovery</span>
-              {selectedCategory && (
-                <>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                  <span className="text-[#D97745] font-semibold">
-                    {INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory)?.name || selectedCategory}
-                  </span>
-                </>
-              )}
-            </div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#242B32] tracking-tight">
-              {searchTerm ? `Results for "${searchTerm}"` : 'Marketplace Listings & Services'}
-            </h1>
-            <p className="text-xs text-stone-500 mt-0.5">
-              {products.length} {products.length === 1 ? 'listing' : 'listings'} available
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setListingType('product');
+              setSelectedCategory('');
+            }}
+            className={`px-3 py-1 rounded-full font-medium transition-colors ${
+              listingType === 'product'
+                ? 'bg-[#242B32] text-white font-semibold'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
+            }`}
+          >
+            Products
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setListingType('service');
+              setSelectedCategory('');
+            }}
+            className={`px-3 py-1 rounded-full font-medium transition-colors ${
+              listingType === 'service'
+                ? 'bg-[#242B32] text-white font-semibold'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
+            }`}
+          >
+            Services
+          </button>
         </div>
 
-        {/* Sort and Mobile Filter Toggle */}
-        <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
+        {/* Right Controls: County, Sort, Mobile Filter */}
+        <div className="flex items-center gap-2">
+          {/* County Filter (Default: All Kenya) */}
+          <select
+            value={selectedCounty}
+            onChange={(e) => setSelectedCounty(e.target.value)}
+            className="bg-white border border-stone-200 text-xs text-stone-700 py-1 px-2 rounded-lg focus:outline-none focus:border-[#D97745]"
+          >
+            <option value="all">All Kenya</option>
+            {KENYAN_COUNTIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          {/* Sort Selector */}
+          <select
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value as FilterOptions['sort'])}
+            className="bg-white border border-stone-200 text-xs text-stone-700 py-1 px-2 rounded-lg focus:outline-none focus:border-[#D97745]"
+          >
+            <option value="newest">Newest</option>
+            <option value="popular">Popular</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+          </select>
+
+          {/* Filter Drawer Toggle on Mobile */}
           <button
             type="button"
             onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-            className="lg:hidden flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-[#242B32]"
+            className="lg:hidden p-1.5 rounded-lg border border-stone-200 bg-white text-stone-700 hover:text-[#D97745]"
+            title="Filters"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D97745]" />
-            <span>Filters</span>
+            <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
-
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-stone-500 hidden sm:inline">Sort:</span>
-            <select
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value as FilterOptions['sort'])}
-              className="bg-white border border-stone-300 text-xs font-semibold text-[#242B32] py-1.5 px-2.5 rounded-lg focus:outline-none focus:border-[#D97745]"
-            >
-              <option value="newest">Newest First</option>
-              <option value="popular">Most Popular</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-            </select>
-          </div>
         </div>
       </div>
 
-      {/* Listing Type Switcher (Everything | Products | Services) */}
-      <div className="flex items-center gap-1 mb-4 pb-2 border-b border-stone-200/60 overflow-x-auto text-xs font-semibold">
-        <button
-          type="button"
-          onClick={() => {
-            setListingType('all');
-            setSelectedCategory('');
-          }}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
-            listingType === 'all'
-              ? 'bg-[#242B32] text-white font-bold'
-              : 'bg-white border border-stone-200 text-stone-600 hover:text-[#242B32]'
-          }`}
-        >
-          All Listings
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setListingType('product');
-            setSelectedCategory('');
-          }}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-            listingType === 'product'
-              ? 'bg-[#242B32] text-white font-bold'
-              : 'bg-white border border-stone-200 text-stone-600 hover:text-[#242B32]'
-          }`}
-        >
-          <Package className="w-3.5 h-3.5" />
-          <span>Products</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setListingType('service');
-            setSelectedCategory('');
-          }}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 ${
-            listingType === 'service'
-              ? 'bg-[#242B32] text-white font-bold'
-              : 'bg-white border border-stone-200 text-stone-600 hover:text-[#242B32]'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          <span>Services & Skills</span>
-        </button>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        {/* Left Filter Sidebar */}
+        {/* Left Filter Sidebar (Flat, open layout, no card wrapper!) */}
         <aside
           className={`lg:block ${
             isMobileFilterOpen
@@ -268,13 +281,15 @@ function SearchContent() {
           }`}
         >
           <div
-            className={`w-full max-w-sm lg:max-w-none bg-white p-4 rounded-xl border border-[#E3DAC9] shadow-2xs space-y-4 ${
-              isMobileFilterOpen ? 'h-full overflow-y-auto' : ''
+            className={`w-full max-w-sm lg:max-w-none space-y-4 ${
+              isMobileFilterOpen
+                ? 'bg-white p-5 rounded-xl h-full overflow-y-auto'
+                : 'pr-4 border-r border-stone-200/60'
             }`}
           >
             {isMobileFilterOpen && (
               <div className="flex items-center justify-between pb-2 border-b border-stone-200 lg:hidden">
-                <span className="font-bold text-xs text-[#242B32]">Refine Filters</span>
+                <span className="font-bold text-xs text-[#242B32]">Filters</span>
                 <button onClick={() => setIsMobileFilterOpen(false)}>
                   <X className="w-4 h-4 text-stone-500" />
                 </button>
@@ -283,16 +298,16 @@ function SearchContent() {
 
             {/* Keyword Search */}
             <div>
-              <label className="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">
+              <span className="block text-xs font-semibold text-stone-700 mb-1">
                 Keyword
-              </label>
+              </span>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="e.g. laptop, braids, mattress"
+                  placeholder="e.g. laptop, braids"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full text-xs p-2 pl-7 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  className="w-full text-xs p-1.5 pl-6 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
                 <Search className="w-3 h-3 text-stone-400 absolute left-2 top-1/2 -translate-y-1/2" />
               </div>
@@ -300,17 +315,17 @@ function SearchContent() {
 
             {/* Category Filter */}
             <div>
-              <label className="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">
+              <span className="block text-xs font-semibold text-stone-700 mb-1">
                 Category
-              </label>
+              </span>
               <div className="space-y-0.5 max-h-48 overflow-y-auto pr-1 text-xs">
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('')}
-                  className={`w-full text-left py-1 px-2 rounded-lg transition-colors flex items-center justify-between ${
+                  className={`w-full text-left py-1 px-2 rounded transition-colors flex items-center justify-between ${
                     !selectedCategory
-                      ? 'bg-[#D97745] text-white font-bold'
-                      : 'text-stone-700 hover:bg-stone-50'
+                      ? 'text-[#D97745] font-bold bg-[#F6F1E8]/60'
+                      : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   <span>All Categories</span>
@@ -323,10 +338,10 @@ function SearchContent() {
                       setSelectedCategory(cat.slug);
                       setSelectedSubcategory('');
                     }}
-                    className={`w-full text-left py-1 px-2 rounded-lg transition-colors flex items-center justify-between ${
+                    className={`w-full text-left py-1 px-2 rounded transition-colors flex items-center justify-between ${
                       selectedCategory === cat.slug
-                        ? 'bg-[#D97745] text-white font-bold'
-                        : 'text-stone-700 hover:bg-stone-50'
+                        ? 'text-[#D97745] font-bold bg-[#F6F1E8]/60'
+                        : 'text-stone-600 hover:text-stone-900'
                     }`}
                   >
                     <span className="truncate">{cat.name}</span>
@@ -338,10 +353,10 @@ function SearchContent() {
 
             {/* Price Filter (in KSh) */}
             <div>
-              <label className="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">
+              <span className="block text-xs font-semibold text-stone-700 mb-1">
                 Price Range (KSh)
-              </label>
-              <div className="grid grid-cols-2 gap-2 mb-2">
+              </span>
+              <div className="grid grid-cols-2 gap-2 mb-1.5">
                 <input
                   type="number"
                   placeholder="Min"
@@ -384,14 +399,14 @@ function SearchContent() {
             {/* Condition Checkboxes: Products only */}
             {listingType !== 'service' && (
               <div>
-                <label className="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">
+                <span className="block text-xs font-semibold text-stone-700 mb-1">
                   Condition (Products)
-                </label>
-                <div className="space-y-1">
+                </span>
+                <div className="space-y-1 text-xs">
                   {conditions.map((cond) => (
                     <label
                       key={cond}
-                      className="flex items-center gap-2 text-xs text-stone-700 cursor-pointer"
+                      className="flex items-center gap-2 text-stone-700 cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -407,42 +422,52 @@ function SearchContent() {
             )}
 
             {/* Reset */}
-            <div className="pt-2 border-t border-stone-100">
+            <div className="pt-2 border-t border-stone-200/80">
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="w-full py-1.5 text-xs font-semibold text-stone-500 hover:text-red-600 flex items-center justify-center gap-1.5 rounded-lg border border-stone-200"
+                className="w-full py-1.5 text-xs text-stone-500 hover:text-red-600 flex items-center justify-center gap-1.5 rounded"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset Filters</span>
+                <span>Reset all filters</span>
               </button>
             </div>
           </div>
         </aside>
 
-        {/* Right Column: Search Results */}
+        {/* Right Column: Listings (2 columns on mobile!) */}
         <main className="lg:col-span-3 space-y-4">
           {/* Active Filter Tags */}
           {(searchTerm ||
             selectedCategory ||
+            selectedCounty !== 'all' ||
             minPrice ||
             maxPrice ||
             selectedConditions.length > 0 ||
             listingType !== 'all') && (
-            <div className="flex flex-wrap items-center gap-1.5 p-2.5 bg-stone-50 rounded-xl border border-stone-200 text-xs">
-              <span className="font-semibold text-stone-500 text-[11px]">Filters:</span>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-stone-500 text-[11px]">Filters:</span>
 
               {listingType !== 'all' && (
-                <span className="inline-flex items-center gap-1 bg-white border border-stone-200 px-2 py-0.5 rounded text-stone-700 text-[11px]">
-                  Type: {listingType === 'service' ? 'Services' : 'Products'}
+                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
+                  {listingType === 'service' ? 'Services' : 'Products'}
                   <button onClick={() => setListingType('all')}>
                     <X className="w-3 h-3 text-stone-400" />
                   </button>
                 </span>
               )}
 
+              {selectedCounty !== 'all' && (
+                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
+                  {selectedCounty}
+                  <button onClick={() => setSelectedCounty('all')}>
+                    <X className="w-3 h-3 text-stone-400" />
+                  </button>
+                </span>
+              )}
+
               {searchTerm && (
-                <span className="inline-flex items-center gap-1 bg-white border border-stone-200 px-2 py-0.5 rounded text-stone-700 text-[11px]">
+                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
                   "{searchTerm}"
                   <button onClick={() => setSearchTerm('')}>
                     <X className="w-3 h-3 text-stone-400" />
@@ -451,8 +476,8 @@ function SearchContent() {
               )}
 
               {selectedCategory && (
-                <span className="inline-flex items-center gap-1 bg-white border border-stone-200 px-2 py-0.5 rounded text-stone-700 text-[11px]">
-                  {INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory)?.name || selectedCategory}
+                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
+                  {categoryName || selectedCategory}
                   <button onClick={() => setSelectedCategory('')}>
                     <X className="w-3 h-3 text-stone-400" />
                   </button>
@@ -460,7 +485,7 @@ function SearchContent() {
               )}
 
               {(minPrice || maxPrice) && (
-                <span className="inline-flex items-center gap-1 bg-white border border-stone-200 px-2 py-0.5 rounded text-stone-700 text-[11px]">
+                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
                   KSh {minPrice || '0'} - {maxPrice || 'Any'}
                   <button
                     onClick={() => {
@@ -475,7 +500,7 @@ function SearchContent() {
 
               <button
                 onClick={handleResetFilters}
-                className="text-[11px] font-bold text-red-600 hover:underline ml-auto"
+                className="text-[11px] font-semibold text-red-600 hover:underline ml-auto"
               >
                 Clear all
               </button>
@@ -488,29 +513,29 @@ function SearchContent() {
               {[1, 2, 3, 4, 5, 6].map((i) => (
                 <div
                   key={i}
-                  className="animate-pulse bg-white border border-stone-200 rounded-xl aspect-3/4"
+                  className="animate-pulse bg-stone-100 rounded-lg aspect-3/4"
                 />
               ))}
             </div>
           ) : paginatedProducts.length === 0 ? (
-            <div className="bg-white border border-[#E3DAC9] rounded-2xl p-8 text-center max-w-md mx-auto my-6 space-y-3">
-              <PackageX className="w-10 h-10 text-stone-300 mx-auto" />
-              <h3 className="font-bold text-stone-800 text-sm">No matching listings found</h3>
+            <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-2">
+              <PackageX className="w-8 h-8 text-stone-300 mx-auto" />
+              <h3 className="font-semibold text-stone-800 text-sm">No listings found</h3>
               <p className="text-xs text-stone-500">
-                Try clearing price filters or searching for broader terms.
+                Try searching in all counties or clearing your filters.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-block bg-[#D97745] hover:bg-[#C26332] text-white text-xs font-bold px-4 py-2 rounded-lg"
+                className="text-[#D97745] font-semibold text-xs hover:underline"
               >
-                Reset Filters
+                Reset all filters
               </button>
             </div>
           ) : (
             <>
-              {/* Product Grid Density */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
+              {/* Listings Grid: 2 columns on mobile, flat and open! */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {paginatedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
@@ -532,7 +557,7 @@ function SearchContent() {
                       onClick={() => setCurrentPage(page)}
                       className={`w-7 h-7 rounded text-xs font-bold ${
                         currentPage === page
-                          ? 'bg-[#D97745] text-white'
+                          ? 'bg-[#242B32] text-white'
                           : 'bg-white border border-stone-200 text-stone-700'
                       }`}
                     >
@@ -561,7 +586,7 @@ export default function SearchPage() {
     <Suspense
       fallback={
         <div className="max-w-7xl mx-auto px-4 py-16 text-center text-xs text-stone-500">
-          Loading search results...
+          Loading listings...
         </div>
       }
     >

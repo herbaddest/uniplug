@@ -63,27 +63,25 @@ export default function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E3DAC9] p-12 text-center">
-          <Bell className="w-10 h-10 text-stone-300 mx-auto mb-2" />
+        <div className="py-12 text-center text-xs text-stone-600">
+          <Bell className="w-8 h-8 text-stone-400 mx-auto mb-2" />
           <h3 className="font-bold text-sm text-[#242B32] mb-1">No notifications</h3>
-          <p className="text-xs text-stone-500">
-            You are all caught up! New enquiries, messages, and announcements will appear here.
+          <p className="text-stone-600">
+            You are all caught up! Updates, enquiries, and alerts will appear here.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-stone-200/80">
           {notifications.map((notif) => (
             <div
               key={notif.id}
               onClick={() => markAsRead(notif.id)}
-              className={`p-4 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
-                notif.is_read
-                  ? 'bg-white border-stone-200'
-                  : 'bg-[#FAF8F5] border-[#D97745]/30 shadow-xs'
+              className={`py-3 flex items-start gap-3 cursor-pointer transition-colors ${
+                notif.is_read ? 'opacity-85' : 'bg-[#FAF8F5]/60'
               }`}
             >
               <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                   notif.type === 'message'
                     ? 'bg-blue-100 text-blue-700'
                     : notif.type === 'enquiry'
@@ -102,15 +100,15 @@ export default function NotificationsPage() {
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-0.5">
                   <h4 className="text-xs font-bold text-[#242B32]">{notif.title}</h4>
-                  <span className="text-[10px] text-stone-400">
+                  <span className="text-[10px] text-stone-500">
                     {formatDate(notif.created_at)}
                   </span>
                 </div>
-                <p className="text-xs text-stone-600 leading-relaxed">{notif.message}</p>
+                <p className="text-xs text-stone-700 leading-relaxed">{notif.message}</p>
                 {notif.link && (
                   <Link
                     href={notif.link}
-                    className="inline-block mt-2 text-[11px] font-bold text-[#D97745] hover:underline"
+                    className="inline-block mt-1 text-[11px] font-semibold text-[#D97745] hover:underline"
                   >
                     View Details →
                   </Link>

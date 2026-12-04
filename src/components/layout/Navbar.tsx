@@ -30,28 +30,13 @@ export default function Navbar() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isLocationOpen, setIsLocationOpen] = useState(false);
-  const [currentLocation, setCurrentLocation] = useState('Nairobi — Main Campus & Surrounding');
-
   const menuRef = useRef<HTMLDivElement>(null);
-  const locationRef = useRef<HTMLDivElement>(null);
-
-  const availableLocations = [
-    'Nairobi — Main Campus & CBD',
-    'Chiromo Campus & Westlands',
-    'Campus Hostels & Parklands Area',
-    'Kenya Science & Ngong Road',
-    'All Nairobi Community Areas',
-  ];
 
   // Close menus on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsUserMenuOpen(false);
-      }
-      if (locationRef.current && !locationRef.current.contains(event.target as Node)) {
-        setIsLocationOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -209,62 +194,7 @@ export default function Navbar() {
 
   // 5. PUBLIC MARKETPLACE HEADER (Default for shoppers)
   return (
-    <header className="sticky top-0 z-40 w-full bg-white shadow-xs border-b border-[#E3DAC9]">
-      {/* Top Location & Community Bar */}
-      <div className="bg-[#242B32] text-xs text-stone-300 py-1.5 px-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          {/* Interactive Location Selector */}
-          <div ref={locationRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setIsLocationOpen(!isLocationOpen)}
-              className="flex items-center gap-1.5 text-xs text-stone-200 hover:text-white transition-colors py-0.5 focus:outline-none"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#D97745]" />
-              <span className="text-stone-400">Location:</span>
-              <span className="font-semibold text-white">{currentLocation}</span>
-              <ChevronDown className="w-3 h-3 text-stone-400" />
-            </button>
-
-            {isLocationOpen && (
-              <div className="absolute left-0 mt-1 w-64 bg-white border border-stone-200 rounded-xl shadow-lg py-1 z-50 text-xs text-[#242B32]">
-                <p className="px-3 py-1.5 text-[10px] font-bold text-stone-400 uppercase tracking-wider border-b border-stone-100">
-                  Select Shopping Location
-                </p>
-                {availableLocations.map((loc) => (
-                  <button
-                    key={loc}
-                    type="button"
-                    onClick={() => {
-                      setCurrentLocation(loc);
-                      setIsLocationOpen(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 hover:bg-[#F6F1E8] flex items-center justify-between transition-colors ${
-                      currentLocation === loc
-                        ? 'text-[#D97745] font-bold bg-[#F6F1E8]/50'
-                        : 'text-stone-700'
-                    }`}
-                  >
-                    <span>{loc}</span>
-                    {currentLocation === loc && (
-                      <Check className="w-3.5 h-3.5 text-[#D97745]" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="hidden sm:flex items-center gap-4 text-stone-300 text-xs">
-            <span>Verified Community Sellers</span>
-            <span>•</span>
-            <Link href="/safety" className="hover:text-white transition-colors">
-              Safety Guidelines
-            </Link>
-          </div>
-        </div>
-      </div>
-
+    <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-[#E3DAC9]">
       {/* Main Header Row */}
       <div className="max-w-7xl mx-auto px-4 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-3 sm:gap-6">
@@ -277,8 +207,8 @@ export default function Navbar() {
               <span className="text-lg sm:text-xl font-bold tracking-tight text-[#242B32] leading-none">
                 Uni<span className="text-[#D97745]">Plug</span>
               </span>
-              <span className="text-[9px] tracking-wider uppercase font-semibold text-stone-400 mt-0.5">
-                The Campus Plug
+              <span className="text-[10px] font-medium text-stone-600 mt-0.5">
+                Buy, sell & book near you
               </span>
             </div>
           </Link>

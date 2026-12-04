@@ -201,31 +201,31 @@ export default function AdminPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
             <div className="bg-white p-4 rounded-xl border border-stone-200">
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
-                Total Students
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
+                Total Members
               </span>
               <p className="text-2xl font-black text-[#242B32] mt-1">{metrics.totalUsers}</p>
             </div>
             <div className="bg-white p-4 rounded-xl border border-stone-200">
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                 Total Listings
               </span>
               <p className="text-2xl font-black text-[#242B32] mt-1">{metrics.totalListings}</p>
             </div>
             <div className="bg-white p-4 rounded-xl border border-stone-200">
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                 Active For Sale
               </span>
               <p className="text-2xl font-black text-emerald-600 mt-1">{metrics.activeListings}</p>
             </div>
             <div className="bg-white p-4 rounded-xl border border-stone-200">
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                 Completed Sales
               </span>
               <p className="text-2xl font-black text-blue-600 mt-1">{metrics.soldListings}</p>
             </div>
             <div className="bg-white p-4 rounded-xl border border-stone-200">
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-stone-600 uppercase tracking-wider">
                 Pending Reports
               </span>
               <p className="text-2xl font-black text-red-600 mt-1">{metrics.reportedListings}</p>
@@ -369,15 +369,15 @@ export default function AdminPage() {
         <div className="bg-white p-5 rounded-2xl border border-[#E3DAC9] space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-100">
             <div>
-              <h2 className="text-sm font-bold text-[#242B32]">Student Accounts</h2>
+              <h2 className="text-sm font-bold text-[#242B32]">Member Accounts</h2>
               <p className="text-xs text-stone-500">
-                View student profiles, verification status, and suspend offending accounts.
+                View member profiles, verification status, and suspend offending accounts.
               </p>
             </div>
             <div className="relative w-full sm:w-64">
               <input
                 type="text"
-                placeholder="Search students..."
+                placeholder="Search members..."
                 value={searchUserQuery}
                 onChange={(e) => setSearchUserQuery(e.target.value)}
                 className="w-full text-xs p-2 pl-7 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
@@ -483,9 +483,9 @@ export default function AdminPage() {
       {activeTab === 'settings' && (
         <div className="bg-white p-5 rounded-2xl border border-[#E3DAC9] space-y-5">
           <div>
-            <h2 className="text-sm font-bold text-[#242B32]">Broadcast Campus Announcement</h2>
+            <h2 className="text-sm font-bold text-[#242B32]">Broadcast Marketplace Announcement</h2>
             <p className="text-xs text-stone-500">
-              Send notifications to all registered students regarding campus trading safety or marketplace updates.
+              Send notifications to all registered members regarding safety or marketplace updates.
             </p>
           </div>
 

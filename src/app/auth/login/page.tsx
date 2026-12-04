@@ -24,7 +24,7 @@ export default function LoginPage() {
     if (success) {
       router.push('/dashboard');
     } else {
-      setError('Invalid student credentials. You can also use the 1-click demo profiles below.');
+      setError('Invalid credentials. You can also use the 1-click demo profiles below.');
     }
   };
 
@@ -34,18 +34,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-8">
+    <div className="max-w-sm mx-auto px-4 py-8">
       <div className="mb-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] bg-white border border-stone-200 px-3 py-1.5 rounded-lg shadow-xs hover:border-[#D97745] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>Back to Marketplace</span>
         </Link>
       </div>
 
-      <div className="bg-white border border-[#E3DAC9] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-5">
         {/* Header */}
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-xl bg-[#D97745] text-white flex items-center justify-center font-black text-xl mx-auto shadow-sm">

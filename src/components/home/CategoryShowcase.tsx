@@ -11,6 +11,12 @@ import {
   Armchair,
   Tv,
   Package,
+  Scissors,
+  Sparkles,
+  Camera,
+  Wrench,
+  GraduationCap,
+  Paintbrush,
 } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 
@@ -23,20 +29,21 @@ const iconMap: Record<string, React.ElementType> = {
   Armchair,
   Tv,
   Package,
+  Scissors,
+  Sparkles,
+  Camera,
+  Wrench,
+  GraduationCap,
+  Paintbrush,
 };
 
 export default function CategoryShowcase() {
   return (
-    <section className="my-6">
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#E3DAC9]">
-        <div>
-          <h2 className="text-base sm:text-lg font-bold text-[#242B32] tracking-tight">
-            Shop by Category
-          </h2>
-          <p className="text-[11px] text-stone-500">
-            Browse campus essentials by faculty and hostel department
-          </p>
-        </div>
+    <section className="py-2">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-sm font-bold text-[#242B32] uppercase tracking-wider">
+          Explore Categories
+        </h2>
         <Link
           href="/categories"
           className="text-xs font-semibold text-[#D97745] hover:underline"
@@ -45,24 +52,18 @@ export default function CategoryShowcase() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-4 lg:grid-cols-8 gap-2 sm:gap-2.5">
+      {/* Single Horizontal Scroll Row (Names never cut off) */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
         {INITIAL_CATEGORIES.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           return (
             <Link
               key={cat.id}
               href={`/search?category=${cat.slug}`}
-              className="group flex flex-col items-center text-center p-2.5 sm:p-3 rounded-xl bg-white border border-[#E3DAC9] hover:border-[#D97745] hover:shadow-xs transition-all"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-[#242B32] hover:border-[#D97745] hover:text-[#D97745] transition-all whitespace-nowrap shrink-0 text-xs font-semibold shadow-2xs"
             >
-              <div className="w-10 h-10 rounded-lg bg-[#F6F1E8] group-hover:bg-[#D97745] text-[#D97745] group-hover:text-white flex items-center justify-center transition-colors mb-1.5 shadow-2xs">
-                <Icon className="w-5 h-5" />
-              </div>
-              <span className="text-[11px] font-bold text-[#242B32] group-hover:text-[#D97745] transition-colors line-clamp-1">
-                {cat.name}
-              </span>
-              <span className="text-[10px] text-stone-400 mt-0.5">
-                {cat.item_count || 12}+ items
-              </span>
+              <Icon className="w-3.5 h-3.5 text-[#D97745] shrink-0" />
+              <span className="whitespace-nowrap">{cat.name}</span>
             </Link>
           );
         })}
