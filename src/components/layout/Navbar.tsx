@@ -192,6 +192,11 @@ export default function Navbar() {
     );
   }
 
+  // 5. LISTING DETAIL PAGE: Remove large logo and search header (compact bar is inside page)
+  if (pathname.startsWith('/listings/') && !pathname.endsWith('/edit')) {
+    return null;
+  }
+
   // 5. PUBLIC MARKETPLACE HEADER (Default for shoppers)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-[#E3DAC9]">

@@ -237,14 +237,18 @@ export default function ProductDetailView({
           <div className="py-2 text-xs border-y border-stone-100">
             <div className="flex items-center gap-1.5 font-semibold text-[#242B32]">
               <MapPin className="w-3.5 h-3.5 text-[#D97745] shrink-0" />
-              <span>{product.coverage_area || product.pickup_location}</span>
+              <span>
+                {product.area && product.county
+                  ? `${product.area}, ${product.county}`
+                  : product.pickup_location}
+              </span>
             </div>
             <p className="text-[11px] text-stone-500 mt-0.5 pl-5">
               Inspect in person before you pay. Meet in a public spot.
             </p>
           </div>
 
-          {/* Seller / Provider Info Row */}
+          {/* Seller / Provider Info Row (Location not repeated here) */}
           <div className="flex items-center justify-between py-2 text-xs">
             <div className="flex items-center gap-2.5">
               <img
@@ -264,10 +268,6 @@ export default function ProductDetailView({
                 </span>
               </div>
             </div>
-
-            <span className="text-stone-500 text-[11px]">
-              {seller.campus_location || 'Nairobi'}
-            </span>
           </div>
 
           {/* Desktop Contact Buttons */}
@@ -408,8 +408,8 @@ export default function ProductDetailView({
         </div>
       )}
 
-      {/* Mobile Sticky Contact Bar (Sticky Message button with smaller WhatsApp/Call) */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-stone-200 p-2.5 flex items-center gap-2 shadow-md">
+      {/* Mobile Sticky Contact Bar (Sticky Message button with smaller WhatsApp/Call above bottom nav) */}
+      <div className="sm:hidden fixed bottom-12 left-0 right-0 z-30 bg-white border-t border-stone-200 p-2 flex items-center gap-2 shadow-md">
         <button
           type="button"
           onClick={() => setIsContactOpen(true)}

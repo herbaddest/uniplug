@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { Edit, AlertCircle, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { Product, ProductCondition, ProductAvailability } from '@/types';
 import { useAuth } from '@/context/auth-context';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
+import { KENYAN_COUNTIES } from '@/lib/data/counties';
 
 export default function EditListingPage() {
   const router = useRouter();
@@ -21,7 +21,9 @@ export default function EditListingPage() {
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<ProductCondition>('Good');
   const [availability, setAvailability] = useState<ProductAvailability>('available');
-  const [pickupLocation, setPickupLocation] = useState('');
+  const [county, setCounty] = useState('Nairobi');
+  const [areaTown, setAreaTown] = useState('Westlands');
+  const [mapPin, setMapPin] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +41,20 @@ export default function EditListingPage() {
           setCondition(p.condition);
         }
         setAvailability(p.availability);
-        setPickupLocation(p.pickup_location);
+
+        if (p.county) {
+          setCounty(p.county);
+        } else if (p.pickup_location.includes(',')) {
+          const parts = p.pickup_location.split(',');
+          setAreaTown(parts[0].trim());
+          setCounty(parts[1].trim());
+        } else {
+          setAreaTown(p.pickup_location);
+        }
+
+        if (p.area) {
+          setAreaTown(p.area);
+        }
       }
       setLoading(false);
     }
@@ -55,14 +70,23 @@ export default function EditListingPage() {
       return;
     }
 
+    if (!areaTown.trim()) {
+      setError('Please specify the area or town.');
+      return;
+    }
+
     setSaving(true);
+    const combinedLocation = `${areaTown.trim()}, ${county}${mapPin.trim() ? ` (${mapPin.trim()})` : ''}`;
+
     await MarketplaceService.updateProduct(productId, {
       title,
       description,
       price: numPrice,
-      condition,
+      condition: product?.listing_type === 'service' ? undefined : condition,
       availability,
-      pickup_location: pickupLocation,
+      area: areaTown.trim(),
+      county,
+      pickup_location: combinedLocation,
     });
     setSaving(false);
     router.push(`/listings/${productId}`);
@@ -84,56 +108,59 @@ export default function EditListingPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="mb-6 flex items-center justify-between pb-4 border-b border-[#E3DAC9]">
-        <div className="flex items-center gap-2">
-          <Link
-            href="/dashboard?tab=listings"
-            className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-          <h1 className="text-xl font-bold text-[#242B32]">Edit Listing</h1>
-        </div>
+    <div className="max-w-xl mx-auto px-4 py-6 space-y-5 pb-28 sm:pb-8">
+      {/* Header */}
+      <div className="flex items-center gap-3 pb-3 border-b border-stone-200">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
+          title="Back"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <h1 className="text-lg font-bold text-[#242B32]">Edit Listing</h1>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600">
-          {error}
+        <div className="p-2.5 rounded-lg bg-red-50 text-xs text-red-600 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl border border-[#E3DAC9] space-y-4">
+      {/* Flat form (No outer boxed card!) */}
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Title</label>
+          <label className="block font-semibold text-stone-700 mb-1">Title</label>
           <input
             type="text"
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">Price (KSh)</label>
+            <label className="block font-semibold text-stone-700 mb-1">Price (KSh)</label>
             <input
               type="number"
               required
               min="0"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+              className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-stone-700 mb-1">Availability</label>
+            <label className="block font-semibold text-stone-700 mb-1">Availability</label>
             <select
               value={availability}
               onChange={(e) => setAvailability(e.target.value as ProductAvailability)}
-              className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+              className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
             >
               <option value="available">Available</option>
               <option value="sold">Sold</option>
@@ -142,55 +169,97 @@ export default function EditListingPage() {
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Condition</label>
-          <select
-            value={condition}
-            onChange={(e) => setCondition(e.target.value as ProductCondition)}
-            className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
-          >
-            <option value="Brand New">Brand New</option>
-            <option value="Like New">Like New</option>
-            <option value="Good">Good</option>
-            <option value="Fair">Fair</option>
-            <option value="Refurbished">Refurbished</option>
-          </select>
+        {product.listing_type !== 'service' && (
+          <div>
+            <label className="block font-semibold text-stone-700 mb-1">Condition</label>
+            <select
+              value={condition}
+              onChange={(e) => setCondition(e.target.value as ProductCondition)}
+              className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+            >
+              <option value="Brand New">Brand New</option>
+              <option value="Like New">Like New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
+              <option value="Refurbished">Refurbished</option>
+            </select>
+          </div>
+        )}
+
+        {/* Location Section: County, Area/Town, Landmark/Map Pin */}
+        <div className="pt-2 border-t border-stone-200/80 space-y-3">
+          <span className="font-semibold text-stone-800 block text-xs">
+            Location
+          </span>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-stone-600 mb-1 font-medium">County *</label>
+              <select
+                required
+                value={county}
+                onChange={(e) => setCounty(e.target.value)}
+                className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+              >
+                {KENYAN_COUNTIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-stone-600 mb-1 font-medium">Area / Town *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Westlands, CBD, Kilimani"
+                value={areaTown}
+                onChange={(e) => setAreaTown(e.target.value)}
+                className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-stone-600 mb-1 font-medium">
+              Landmark / Map Pin (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Near Sarit Centre / Behind Gate A"
+              value={mapPin}
+              onChange={(e) => setMapPin(e.target.value)}
+              className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            />
+          </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Campus Pickup Location</label>
-          <input
-            type="text"
-            required
-            value={pickupLocation}
-            onChange={(e) => setPickupLocation(e.target.value)}
-            className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-          />
-        </div>
-
-        <div>
-          <label className="block text-xs font-bold text-stone-700 mb-1">Description</label>
+        <div className="pt-2 border-t border-stone-200/80">
+          <label className="block font-semibold text-stone-700 mb-1">Description</label>
           <textarea
             rows={4}
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full text-xs sm:text-sm p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
+            className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
           />
         </div>
 
-        <div className="pt-2 flex justify-end gap-3">
+        {/* Buttons: Kept fully above bottom nav and Sell button */}
+        <div className="pt-3 border-t border-stone-200 flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-bold text-stone-600 hover:bg-stone-50"
+            className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-6 py-2 bg-[#D97745] hover:bg-[#C26332] text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
+            className="px-5 py-2 bg-[#D97745] hover:bg-[#C26332] text-white rounded-lg text-xs font-bold transition-colors disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>

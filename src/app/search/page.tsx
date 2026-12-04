@@ -437,9 +437,8 @@ function SearchContent() {
 
         {/* Right Column: Listings (2 columns on mobile!) */}
         <main className="lg:col-span-3 space-y-4">
-          {/* Active Filter Tags */}
-          {(searchTerm ||
-            selectedCategory ||
+          {/* Active Filter Chips: Only for other active filters (never duplicate search term) */}
+          {(selectedCategory ||
             selectedCounty !== 'all' ||
             minPrice ||
             maxPrice ||
@@ -461,15 +460,6 @@ function SearchContent() {
                 <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
                   {selectedCounty}
                   <button onClick={() => setSelectedCounty('all')}>
-                    <X className="w-3 h-3 text-stone-400" />
-                  </button>
-                </span>
-              )}
-
-              {searchTerm && (
-                <span className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]">
-                  "{searchTerm}"
-                  <button onClick={() => setSearchTerm('')}>
                     <X className="w-3 h-3 text-stone-400" />
                   </button>
                 </span>
@@ -497,6 +487,18 @@ function SearchContent() {
                   </button>
                 </span>
               )}
+
+              {selectedConditions.map((c) => (
+                <span
+                  key={c}
+                  className="inline-flex items-center gap-1 bg-stone-100 px-2 py-0.5 rounded text-stone-700 text-[11px]"
+                >
+                  {c}
+                  <button onClick={() => handleConditionToggle(c)}>
+                    <X className="w-3 h-3 text-stone-400" />
+                  </button>
+                </span>
+              ))}
 
               <button
                 onClick={handleResetFilters}

@@ -48,47 +48,42 @@ export default function CategoriesPage() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-6 space-y-5">
+    <div className="max-w-3xl mx-auto px-4 py-4 sm:py-6 space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#E3DAC9]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors shrink-0"
+            className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors shrink-0"
             title="Back to Home"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
-              Marketplace Categories
-            </h1>
-            <p className="text-xs text-stone-500">
-              Explore physical items and local services available across campus & community
-            </p>
-          </div>
+          <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
+            Categories
+          </h1>
         </div>
 
         {/* Type Filter Tabs: All, Products, Services */}
-        <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs font-semibold">
+        <div className="flex items-center gap-1 text-xs">
           <button
             type="button"
             onClick={() => setFilterType('all')}
-            className={`px-3 py-1 rounded-lg transition-colors ${
+            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'all'
-                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[#242B32] text-white'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
             }`}
           >
-            All Categories
+            All
           </button>
           <button
             type="button"
             onClick={() => setFilterType('product')}
-            className={`px-3 py-1 rounded-lg transition-colors ${
+            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'product'
-                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[#242B32] text-white'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
             }`}
           >
             Products
@@ -96,43 +91,48 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={() => setFilterType('service')}
-            className={`px-3 py-1 rounded-lg transition-colors ${
+            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'service'
-                ? 'bg-white text-[#D97745] font-bold shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900'
+                ? 'bg-[#242B32] text-white'
+                : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
             }`}
           >
-            Services & Skills
+            Services
           </button>
         </div>
       </div>
 
-      {/* Compact Categories Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      {/* Flat One-Column List with Thin Dividers (Full names show with zero clipping) */}
+      <div className="divide-y divide-stone-200/80">
         {filteredCategories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
+          const count = cat.item_count || 0;
+          const countLabel =
+            cat.type === 'service'
+              ? `${count} ${count === 1 ? 'service' : 'services'}`
+              : `${count} ${count === 1 ? 'item' : 'items'}`;
 
           return (
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="p-2.5 sm:p-3 bg-white border border-stone-200/80 hover:border-[#D97745] rounded-lg flex items-center justify-between group transition-colors"
+              className="py-3 flex items-center justify-between group hover:bg-[#FAF8F5] px-1 transition-colors"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-md bg-[#F6F1E8] group-hover:bg-[#D97745] text-[#D97745] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-[#F6F1E8] text-[#D97745] flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-xs font-bold text-[#242B32] group-hover:text-[#D97745] transition-colors block truncate leading-tight">
+                  <span className="text-xs sm:text-sm font-semibold text-[#242B32] group-hover:text-[#D97745] transition-colors block">
                     {cat.name}
                   </span>
-                  <span className="text-[10px] text-stone-600">
-                    {cat.item_count || 0} {cat.type === 'service' ? 'services' : 'items'}
+                  <span className="text-[11px] text-stone-500">
+                    {countLabel}
                   </span>
                 </div>
               </div>
 
-              <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#D97745] group-hover:translate-x-0.5 transition-all shrink-0 ml-1" />
+              <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#D97745] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
             </Link>
           );
         })}

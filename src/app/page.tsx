@@ -55,7 +55,6 @@ export default async function HomePage() {
       {/* 5. Recently Listed */}
       <ProductGrid
         title="Recently Listed"
-        subtitle="Fresh products and services posted across the community"
         viewAllLink="/search?sort=newest"
         products={recentListings}
       />

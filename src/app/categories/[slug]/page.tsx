@@ -1,9 +1,13 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
+import { Product, FilterOptions } from '@/types';
 import ProductGrid from '@/components/products/ProductGrid';
 
 interface Props {
@@ -12,58 +16,155 @@ interface Props {
   };
 }
 
-export default async function CategoryPage({ params }: Props) {
+export default function CategoryDetailPage({ params }: Props) {
+  const router = useRouter();
   const category = INITIAL_CATEGORIES.find((c) => c.slug === params.slug);
+
+  const [selectedSub, setSelectedSub] = useState<string>('');
+  const [selectedCounty, setSelectedCounty] = useState<string>('all');
+  const [sortOption, setSortOption] = useState<FilterOptions['sort']>('newest');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const subcategories = useMemo(() => {
+    if (!category) return [];
+    return INITIAL_SUBCATEGORIES.filter((s) => s.category_id === category.id);
+  }, [category]);
+
+  useEffect(() => {
+    async function loadCategoryProducts() {
+      if (!category) return;
+      setLoading(true);
+
+      let items = await MarketplaceService.getProducts({
+        category: category.slug,
+        subcategory: selectedSub || undefined,
+        sort: sortOption,
+      });
+
+      if (selectedCounty && selectedCounty !== 'all') {
+        const qCounty = selectedCounty.toLowerCase();
+        items = items.filter((p) =>
+          p.pickup_location.toLowerCase().includes(qCounty)
+        );
+      }
+
+      setProducts(items);
+      setLoading(false);
+    }
+
+    loadCategoryProducts();
+  }, [category, selectedSub, selectedCounty, sortOption]);
+
   if (!category) {
-    notFound();
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-12 text-center text-xs text-stone-600">
+        <p className="mb-3">Category not found.</p>
+        <Link href="/categories" className="font-bold text-[#D97745] hover:underline">
+          Browse All Categories
+        </Link>
+      </div>
+    );
   }
 
-  const subcategories = INITIAL_SUBCATEGORIES.filter((s) => s.category_id === category.id);
-  const products = await MarketplaceService.getProducts({ category: category.slug });
-
   return (
-    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-4">
-      {/* Category Name as Title with Back Button (No breadcrumbs, no boxed intro panel) */}
-      <div className="flex items-center gap-3 pb-2 border-b border-stone-200">
-        <Link
-          href="/categories"
-          className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-600 hover:text-[#D97745] hover:border-[#D97745] transition-colors"
-          title="Back to Categories"
+    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3">
+      {/* 1. Header: Back Arrow, Category Name and Count (No breadcrumbs, no boxed intro panel) */}
+      <div className="flex items-center gap-2.5 pb-2 border-b border-stone-200">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors shrink-0"
+          title="Back"
         >
           <ArrowLeft className="w-4 h-4" />
-        </Link>
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
-            {category.name}
-          </h1>
-          <p className="text-xs text-stone-500">
-            {products.length} {products.length === 1 ? 'listing' : 'listings'} available
-          </p>
-        </div>
+        </button>
+        <h1 className="text-lg sm:text-xl font-bold text-[#242B32]">
+          {category.name}
+        </h1>
+        <span className="text-xs text-stone-500 font-normal">
+          ({products.length})
+        </span>
       </div>
 
-      {/* Subcategories Scroll Row */}
+      {/* 2. Subcategories as one horizontal scroll row */}
       {subcategories.length > 0 && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs">
-          <span className="text-stone-500 font-medium shrink-0">Subcategories:</span>
+          <button
+            type="button"
+            onClick={() => setSelectedSub('')}
+            className={`px-3 py-1 rounded-full border transition-colors whitespace-nowrap shrink-0 text-xs font-semibold ${
+              !selectedSub
+                ? 'bg-[#242B32] text-white border-[#242B32]'
+                : 'bg-white border-stone-200 text-stone-700 hover:border-[#D97745]'
+            }`}
+          >
+            All
+          </button>
           {subcategories.map((sub) => (
-            <Link
+            <button
               key={sub.id}
-              href={`/search?category=${category.slug}&subcategory=${sub.slug}`}
-              className="px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-700 hover:border-[#D97745] hover:text-[#D97745] transition-colors whitespace-nowrap shrink-0"
+              type="button"
+              onClick={() => setSelectedSub(selectedSub === sub.slug ? '' : sub.slug)}
+              className={`px-3 py-1 rounded-full border transition-colors whitespace-nowrap shrink-0 text-xs font-semibold ${
+                selectedSub === sub.slug
+                  ? 'bg-[#242B32] text-white border-[#242B32]'
+                  : 'bg-white border-stone-200 text-stone-700 hover:border-[#D97745]'
+              }`}
             >
               {sub.name}
-            </Link>
+            </button>
           ))}
         </div>
       )}
 
-      {/* Listings Grid (2 columns on mobile, flat and open) */}
-      <ProductGrid
-        products={products}
-        emptyTitle={`No listings yet in ${category.name}`}
-        emptyMessage={`Be the first to post in ${category.name}!`}
-      />
+      {/* 3. County and Sort Controls */}
+      <div className="flex items-center justify-between gap-2 py-2 border-b border-stone-200 text-xs">
+        <div className="flex items-center gap-1.5">
+          <span className="text-stone-500 font-medium">County:</span>
+          <select
+            value={selectedCounty}
+            onChange={(e) => setSelectedCounty(e.target.value)}
+            className="bg-white border border-stone-200 text-xs text-stone-700 py-1 px-2 rounded-lg focus:outline-none focus:border-[#D97745]"
+          >
+            <option value="all">All Kenya</option>
+            {KENYAN_COUNTIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="text-stone-500 font-medium">Sort:</span>
+          <select
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value as FilterOptions['sort'])}
+            className="bg-white border border-stone-200 text-xs text-stone-700 py-1 px-2 rounded-lg focus:outline-none focus:border-[#D97745]"
+          >
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="popular">Popular</option>
+          </select>
+        </div>
+      </div>
+
+      {/* 4. Same 2-column listing grid as Home */}
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-6">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="animate-pulse bg-stone-100 rounded-lg aspect-square" />
+          ))}
+        </div>
+      ) : (
+        <ProductGrid
+          products={products}
+          emptyTitle={`No listings yet in ${category.name}`}
+          emptyMessage={`Check back soon or explore other categories.`}
+        />
+      )}
     </div>
   );
 }

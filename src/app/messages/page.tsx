@@ -6,7 +6,6 @@ import { useSearchParams } from 'next/navigation';
 import {
   Send,
   MessageSquare,
-  ShieldCheck,
   MoreVertical,
   X,
   AlertTriangle,
@@ -115,8 +114,8 @@ function MessagesContent() {
 
   const handleBlockUser = () => {
     setIsOptionsOpen(false);
-    setFeedbackNotice(`User blocked. You will no longer receive messages from this contact.`);
-    setTimeout(() => setFeedbackNotice(null), 4000);
+    setFeedbackNotice(`User blocked.`);
+    setTimeout(() => setFeedbackNotice(null), 3000);
   };
 
   const handleReportConversation = () => {
@@ -128,8 +127,8 @@ function MessagesContent() {
         target_id: activeConv.id,
         reason: 'Suspicious or non-compliant communication',
       });
-      setFeedbackNotice(`Conversation reported to campus moderation team.`);
-      setTimeout(() => setFeedbackNotice(null), 4000);
+      setFeedbackNotice(`Conversation reported to moderation.`);
+      setTimeout(() => setFeedbackNotice(null), 3000);
     }
   };
 
@@ -142,15 +141,15 @@ function MessagesContent() {
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white border border-[#E3DAC9] rounded-2xl text-center space-y-4 shadow-xs">
-        <MessageSquare className="w-10 h-10 text-[#D97745] mx-auto" />
-        <h2 className="text-lg font-bold text-[#242B32]">Sign In Required</h2>
+      <div className="max-w-md mx-auto my-16 p-6 text-center space-y-3">
+        <MessageSquare className="w-8 h-8 text-[#D97745] mx-auto" />
+        <h2 className="text-base font-bold text-[#242B32]">Sign In Required</h2>
         <p className="text-xs text-stone-500">
-          Sign in to view your messages and chat with verified sellers.
+          Sign in to view your messages and chat with sellers.
         </p>
         <Link
           href="/auth/login"
-          className="inline-block bg-[#D97745] text-white font-bold text-xs px-6 py-2.5 rounded-lg"
+          className="inline-block bg-[#D97745] text-white font-bold text-xs px-5 py-2 rounded-lg"
         >
           Sign In
         </Link>
@@ -159,9 +158,9 @@ function MessagesContent() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-4 sm:py-6">
+    <div className="max-w-6xl mx-auto px-4 py-2 sm:py-4">
       {feedbackNotice && (
-        <div className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+        <div className="mb-2 p-2.5 rounded-lg bg-amber-50 text-xs text-amber-900 flex items-center justify-between">
           <span>{feedbackNotice}</span>
           <button onClick={() => setFeedbackNotice(null)}>
             <X className="w-4 h-4 text-amber-700" />
@@ -169,8 +168,8 @@ function MessagesContent() {
         </div>
       )}
 
-      {/* Main Messaging Box */}
-      <div className="bg-white border border-[#E3DAC9] rounded-2xl overflow-hidden shadow-xs grid grid-cols-1 md:grid-cols-12 h-[calc(100vh-8.5rem)] min-h-[500px] max-h-[720px]">
+      {/* Flat Open Chat Interface (No outer boxed card!) */}
+      <div className="border border-stone-200 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 h-[calc(100dvh-13rem)] sm:h-[calc(100dvh-9rem)] min-h-[460px]">
         {/* Left Column: Conversations List */}
         <div
           className={`md:col-span-4 border-r border-stone-200 flex-col h-full bg-[#FAF8F5] ${
@@ -178,11 +177,11 @@ function MessagesContent() {
           }`}
         >
           {/* Header & Search */}
-          <div className="p-3 border-b border-stone-200 bg-white space-y-2">
+          <div className="p-2.5 border-b border-stone-200 bg-white space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm text-[#242B32]">Messages</h2>
-              <span className="text-[10px] text-stone-400 font-medium">
-                {conversations.length} conversation{conversations.length === 1 ? '' : 's'}
+              <span className="font-bold text-xs text-[#242B32]">Messages</span>
+              <span className="text-[10px] text-stone-500">
+                {conversations.length}
               </span>
             </div>
             <div className="relative">
@@ -191,7 +190,7 @@ function MessagesContent() {
                 placeholder="Search chats..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full text-xs p-2 pl-7 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-[#FAF8F5]"
+                className="w-full text-xs p-1.5 pl-6 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-[#FAF8F5]"
               />
               <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2 top-1/2 -translate-y-1/2" />
             </div>
@@ -200,11 +199,11 @@ function MessagesContent() {
           {/* Conversation List */}
           <div className="flex-1 overflow-y-auto divide-y divide-stone-100">
             {loading ? (
-              <div className="p-4 text-center text-xs text-stone-400">Loading chats...</div>
+              <div className="p-4 text-center text-xs text-stone-400">Loading...</div>
             ) : filteredConversations.length === 0 ? (
-              <div className="p-8 text-center text-xs text-stone-400">
-                <MessageSquare className="w-8 h-8 text-stone-300 mx-auto mb-2" />
-                No messages yet. Browse listings and message a seller to start!
+              <div className="p-6 text-center text-xs text-stone-500 space-y-1">
+                <MessageSquare className="w-6 h-6 text-stone-300 mx-auto" />
+                <p>No messages yet.</p>
               </div>
             ) : (
               filteredConversations.map((conv) => {
@@ -218,21 +217,21 @@ function MessagesContent() {
                       setActiveConvId(conv.id);
                       setMobileShowChat(true);
                     }}
-                    className={`w-full text-left p-3 transition-colors flex items-start gap-2.5 hover:bg-white ${
+                    className={`w-full text-left p-2.5 transition-colors flex items-start gap-2.5 hover:bg-white ${
                       isSelected ? 'bg-white border-l-4 border-[#D97745]' : ''
                     }`}
                   >
                     <img
                       src={
                         partner?.avatar_url ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
+                        'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'
                       }
                       alt={partner?.full_name || 'Member'}
-                      className="w-9 h-9 rounded-full object-cover border border-stone-200 shrink-0"
+                      className="w-8 h-8 rounded-full object-cover shrink-0 border border-stone-200"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-xs font-bold text-[#242B32] truncate">
+                        <span className="text-xs font-semibold text-[#242B32] truncate">
                           {partner?.full_name || 'Seller'}
                         </span>
                         <span className="text-[10px] text-stone-400 shrink-0">
@@ -241,7 +240,7 @@ function MessagesContent() {
                       </div>
 
                       {conv.product && (
-                        <span className="text-[10px] font-semibold text-[#D97745] block truncate">
+                        <span className="text-[10px] text-[#D97745] block truncate font-medium">
                           {conv.product.title}
                         </span>
                       )}
@@ -265,13 +264,13 @@ function MessagesContent() {
         >
           {activeConv && otherUser ? (
             <>
-              {/* Chat Header with Mobile Back Button */}
-              <div className="p-3 px-4 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
+              {/* Compact One-Row Header: back, avatar, name, then item and price underneath */}
+              <div className="p-2.5 px-3 bg-white border-b border-stone-200 flex items-center justify-between">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => setMobileShowChat(false)}
-                    className="md:hidden p-1 rounded-lg text-stone-600 hover:bg-stone-200 transition-colors"
+                    className="md:hidden p-1 rounded hover:bg-stone-100 text-stone-600 shrink-0"
                     title="Back to conversations"
                   >
                     <ChevronLeft className="w-5 h-5" />
@@ -280,74 +279,66 @@ function MessagesContent() {
                   <img
                     src={
                       otherUser.avatar_url ||
-                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
+                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'
                     }
                     alt={otherUser.full_name}
-                    className="w-8 h-8 rounded-full object-cover border border-stone-300"
+                    className="w-8 h-8 rounded-full object-cover shrink-0 border border-stone-200"
                   />
-                  <div>
-                    <h3 className="font-bold text-xs sm:text-sm text-[#242B32] leading-tight">
+
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-xs sm:text-sm text-[#242B32] leading-tight truncate">
                       {otherUser.full_name}
                     </h3>
-                    <span className="text-[10px] text-emerald-700 font-medium">
-                      Verified Seller
-                    </span>
+                    {activeConv.product && (
+                      <p className="text-[11px] text-stone-600 truncate mt-0.5">
+                        <Link
+                          href={`/listings/${activeConv.product.id}`}
+                          className="hover:text-[#D97745] hover:underline"
+                        >
+                          {activeConv.product.title}
+                        </Link>
+                        <span className="mx-1">•</span>
+                        <span className="font-bold text-[#D97745]">
+                          {formatCurrency(activeConv.product.price)}
+                        </span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Linked Product Context & Options */}
-                <div className="flex items-center gap-2">
-                  {activeConv.product && (
-                    <Link
-                      href={`/listings/${activeConv.product.id}`}
-                      className="flex items-center gap-2 bg-white px-2 py-1 rounded-lg border border-stone-200 text-xs hover:border-[#D97745] transition-colors max-w-[180px] sm:max-w-xs"
-                    >
-                      <span className="font-bold text-[#D97745] shrink-0 text-[11px]">
-                        {formatCurrency(activeConv.product.price)}
-                      </span>
-                      <span className="text-stone-500 truncate text-[11px]">
-                        {activeConv.product.title}
-                      </span>
-                    </Link>
+                <div className="relative shrink-0 ml-2">
+                  <button
+                    onClick={() => setIsOptionsOpen(!isOptionsOpen)}
+                    className="p-1 rounded text-stone-400 hover:text-stone-700"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+
+                  {isOptionsOpen && (
+                    <div className="absolute right-0 mt-1 w-36 bg-white border border-stone-200 rounded-lg shadow-md py-1 z-30 text-xs">
+                      <button
+                        onClick={handleReportConversation}
+                        className="w-full text-left px-3 py-1.5 text-stone-700 hover:bg-stone-50"
+                      >
+                        Report Chat
+                      </button>
+                      <button
+                        onClick={handleBlockUser}
+                        className="w-full text-left px-3 py-1.5 text-red-600 hover:bg-red-50"
+                      >
+                        Block User
+                      </button>
+                    </div>
                   )}
-
-                  <div className="relative">
-                    <button
-                      onClick={() => setIsOptionsOpen(!isOptionsOpen)}
-                      className="p-1 rounded text-stone-400 hover:text-stone-700"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
-
-                    {isOptionsOpen && (
-                      <div className="absolute right-0 mt-1 w-44 bg-white border border-stone-200 rounded-xl shadow-lg py-1 z-30 text-xs">
-                        <button
-                          onClick={handleReportConversation}
-                          className="w-full text-left px-3 py-1.5 text-stone-700 hover:bg-stone-50 flex items-center gap-2"
-                        >
-                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                          <span>Report Chat</span>
-                        </button>
-                        <button
-                          onClick={handleBlockUser}
-                          className="w-full text-left px-3 py-1.5 text-red-600 hover:bg-red-50 flex items-center gap-2"
-                        >
-                          <Ban className="w-3.5 h-3.5" />
-                          <span>Block User</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
                 </div>
               </div>
 
               {/* Message History */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-[#FAF8F5]/30">
-                <div className="text-center my-1">
-                  <span className="text-[10px] text-stone-400 bg-white px-2.5 py-0.5 rounded-full border border-stone-200">
-                    Always arrange meetups in public areas and inspect before payment.
-                  </span>
-                </div>
+              <div className="flex-1 overflow-y-auto p-3.5 space-y-2 bg-[#FAF8F5]/30">
+                {/* Safety Note: Plain centred text, NOT a bordered pill */}
+                <p className="text-[11px] text-stone-500 text-center my-1.5">
+                  Always arrange meetups in public areas and inspect before payment.
+                </p>
 
                 {messages.map((msg) => {
                   const isMine = msg.sender_id === user.id;
@@ -357,7 +348,7 @@ function MessagesContent() {
                       className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed shadow-2xs ${
+                        className={`max-w-[80%] rounded-xl px-3 py-1.5 text-xs leading-relaxed ${
                           isMine
                             ? 'bg-[#D97745] text-white rounded-br-none'
                             : 'bg-white text-[#242B32] border border-stone-200 rounded-bl-none'
@@ -374,30 +365,32 @@ function MessagesContent() {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Input Form */}
-              <form onSubmit={handleSendMessage} className="p-2.5 bg-white border-t border-stone-200 flex items-center gap-2">
+              {/* Message Input: Kept fully visible above mobile bottom nav */}
+              <form
+                onSubmit={handleSendMessage}
+                className="p-2 sm:p-2.5 bg-white border-t border-stone-200 flex items-center gap-2"
+              >
                 <input
                   type="text"
                   placeholder="Type a message..."
                   value={newMessageText}
                   onChange={(e) => setNewMessageText(e.target.value)}
-                  className="flex-1 text-xs sm:text-sm p-2 px-3 border border-stone-200 rounded-xl focus:outline-none focus:border-[#D97745]"
+                  className="flex-1 text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
                 <button
                   type="submit"
                   disabled={!newMessageText.trim()}
-                  className="bg-[#D97745] hover:bg-[#C26332] text-white p-2 rounded-xl font-bold transition-colors disabled:opacity-40 shrink-0"
+                  className="bg-[#D97745] hover:bg-[#C26332] text-white p-2 rounded-lg font-bold transition-colors disabled:opacity-40 shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </button>
               </form>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-stone-400">
-              <MessageSquare className="w-10 h-10 text-stone-300 mb-2" />
-              <h3 className="font-bold text-stone-700 text-sm">Select a Conversation</h3>
-              <p className="text-xs text-stone-500 mt-0.5 max-w-xs">
-                Choose a conversation from the left to view messages and arrange meetups.
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-stone-400">
+              <MessageSquare className="w-8 h-8 text-stone-300 mb-1" />
+              <p className="text-xs text-stone-500">
+                Select a conversation to view messages.
               </p>
             </div>
           )}

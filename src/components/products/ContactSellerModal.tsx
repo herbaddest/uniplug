@@ -22,7 +22,7 @@ export default function ContactSellerModal({
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
   const [initialMessage, setInitialMessage] = useState(
-    `Hi, is your "${product.title}" still available for meetup on campus?`
+    `Hi, is your "${product.title}" still available?`
   );
   const [isSending, setIsSending] = useState(false);
 

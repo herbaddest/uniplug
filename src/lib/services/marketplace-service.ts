@@ -70,16 +70,25 @@ export function initLocalData() {
   if (storedProducts.length > 0) {
     const existingIds = new Set(storedProducts.map((p) => p.id));
     const missing = MOCK_PRODUCTS.filter((p) => !existingIds.has(p.id));
-    localProducts = [...storedProducts, ...missing].map((p) => ({
-      ...p,
-      listing_type: p.listing_type || (p.id.startsWith('serv-') ? 'service' : 'product'),
-      category:
-        p.category ||
-        INITIAL_CATEGORIES.find((c) => c.id === p.category_id || c.slug === p.category_id),
-      subcategory:
-        p.subcategory ||
-        INITIAL_SUBCATEGORIES.find((s) => s.id === p.subcategory_id || s.slug === p.subcategory_id),
-    }));
+    localProducts = [...storedProducts, ...missing].map((p) => {
+      const mock = MOCK_PRODUCTS.find((m) => m.id === p.id);
+      return {
+        ...p,
+        area: mock?.area || p.area || 'CBD',
+        county: mock?.county || p.county || 'Nairobi',
+        pickup_location: mock?.pickup_location || p.pickup_location,
+        coverage_area: mock?.coverage_area || p.coverage_area,
+        images: mock?.images || p.images,
+        is_featured: mock !== undefined ? mock.is_featured : p.is_featured,
+        listing_type: p.listing_type || (p.id.startsWith('serv-') ? 'service' : 'product'),
+        category:
+          p.category ||
+          INITIAL_CATEGORIES.find((c) => c.id === p.category_id || c.slug === p.category_id),
+        subcategory:
+          p.subcategory ||
+          INITIAL_SUBCATEGORIES.find((s) => s.id === p.subcategory_id || s.slug === p.subcategory_id),
+      };
+    });
     setLocalItem(STORAGE_KEYS.PRODUCTS, localProducts);
   } else {
     localProducts = MOCK_PRODUCTS.map((p) => ({
@@ -125,7 +134,7 @@ export function initLocalData() {
         id: 'msg-001',
         conversation_id: 'conv-001',
         sender_id: 'user-002',
-        content: 'Hi Brian! I am interested in the HP EliteBook 840 G5. Is it still available for testing at UoN Towers?',
+        content: 'Hi Brian! I am interested in the HP EliteBook 840 G5. Is it still available for testing?',
         is_read: true,
         created_at: '2026-02-28T14:00:00Z',
       },
@@ -133,7 +142,7 @@ export function initLocalData() {
         id: 'msg-002',
         conversation_id: 'conv-001',
         sender_id: 'user-001',
-        content: 'Hey Faith! Yes, fully available. We can meet outside the Jomo Kenyatta Memorial Library around 3 PM today.',
+        content: 'Hey Faith! Yes, fully available. We can meet around town around 3 PM today.',
         is_read: true,
         created_at: '2026-02-28T14:15:00Z',
       },
@@ -638,24 +647,14 @@ export const MarketplaceService = {
       localConversations.unshift(existing);
       setLocalItem(STORAGE_KEYS.CONVERSATIONS, localConversations);
 
-      // Add initial greeting message
-      const initMsg: Message = {
-        id: `msg-${Date.now()}`,
-        conversation_id: existing.id,
-        sender_id: buyerId,
-        content: `Hi! I am interested in your listing "${product?.title}". Is this still available for meetup on campus?`,
-        is_read: false,
-        created_at: new Date().toISOString(),
-      };
-
-      localMessages[existing.id] = [initMsg];
+      localMessages[existing.id] = [];
       setLocalItem(STORAGE_KEYS.MESSAGES, localMessages);
 
       // Notify seller
       this.createNotification({
         user_id: sellerId,
         title: 'New enquiry on listing',
-        message: `${buyer?.full_name || 'A student'} enquired about "${product?.title}".`,
+        message: `${buyer?.full_name || 'A buyer'} enquired about "${product?.title}".`,
         link: `/messages?id=${existing.id}`,
         type: 'enquiry',
       });
