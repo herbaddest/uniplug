@@ -558,9 +558,52 @@ export const MarketplaceService = {
   async getConversations(userId: string): Promise<Conversation[]> {
     if (typeof window !== 'undefined') initLocalData();
 
-    return localConversations.filter(
-      (c) => c.buyer_id === userId || c.seller_id === userId
-    );
+    return localConversations
+      .filter((c) => c.buyer_id === userId || c.seller_id === userId)
+      .map((conv) => {
+        if (!conv.product && conv.product_id) {
+          conv.product =
+            localProducts.find((p) => p.id === conv.product_id) ||
+            MOCK_PRODUCTS.find((p) => p.id === conv.product_id);
+        }
+        if (!conv.buyer && conv.buyer_id) {
+          conv.buyer =
+            localUsers.find((u) => u.id === conv.buyer_id) ||
+            MOCK_USERS.find((u) => u.id === conv.buyer_id);
+        }
+        if (!conv.seller && conv.seller_id) {
+          conv.seller =
+            localUsers.find((u) => u.id === conv.seller_id) ||
+            MOCK_USERS.find((u) => u.id === conv.seller_id);
+        }
+        return conv;
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.last_message_at).getTime() - new Date(a.last_message_at).getTime()
+      );
+  },
+
+  async getConversationById(id: string): Promise<Conversation | null> {
+    if (typeof window !== 'undefined') initLocalData();
+    const conv = localConversations.find((c) => c.id === id);
+    if (!conv) return null;
+    if (!conv.product && conv.product_id) {
+      conv.product =
+        localProducts.find((p) => p.id === conv.product_id) ||
+        MOCK_PRODUCTS.find((p) => p.id === conv.product_id);
+    }
+    if (!conv.buyer && conv.buyer_id) {
+      conv.buyer =
+        localUsers.find((u) => u.id === conv.buyer_id) ||
+        MOCK_USERS.find((u) => u.id === conv.buyer_id);
+    }
+    if (!conv.seller && conv.seller_id) {
+      conv.seller =
+        localUsers.find((u) => u.id === conv.seller_id) ||
+        MOCK_USERS.find((u) => u.id === conv.seller_id);
+    }
+    return conv;
   },
 
   async getMessages(conversationId: string): Promise<Message[]> {
