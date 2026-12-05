@@ -49,13 +49,13 @@ export default function ContactSellerModal({
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAuthenticated || !user) {
-      alert('Please sign in to message sellers directly on Campus Market.');
-      router.push('/auth/login');
+      if (typeof window !== 'undefined') {
+        router.push(`/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
+      }
       return;
     }
 
     if (user.id === seller.id) {
-      alert('This is your own listing.');
       return;
     }
 
@@ -103,13 +103,12 @@ export default function ContactSellerModal({
               className="w-10 h-10 rounded-full object-cover border border-stone-300"
             />
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-[#242B32]">
+              <h3 className="font-bold text-sm text-[#242B32]">
                 Contact {seller.full_name}
               </h3>
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-700">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Verified Seller • ★ {seller.rating || 4.9}</span>
-              </div>
+              <p className="text-[11px] text-stone-500">
+                ★ {seller.rating || 5.0} ({seller.reviews_count || 0} reviews)
+              </p>
             </div>
           </div>
           <button

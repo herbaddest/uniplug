@@ -14,14 +14,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await MarketplaceService.getProductById(params.id);
   if (!product) {
     return {
-      title: 'Listing Not Found | Campus Market',
+      title: 'Listing Not Found | UniPlug',
     };
   }
   return {
-    title: `${product.title} - KSh ${product.price} | Campus Market`,
+    title: `${product.title} - KSh ${product.price} | UniPlug`,
     description: product.description.slice(0, 160),
     openGraph: {
-      title: `${product.title} - KSh ${product.price}`,
+      title: `${product.title} - KSh ${product.price} | UniPlug`,
       description: product.description.slice(0, 160),
       images: product.images?.[0]?.image_url ? [product.images[0].image_url] : [],
     },

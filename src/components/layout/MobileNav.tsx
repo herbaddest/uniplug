@@ -1,15 +1,24 @@
 'use client';
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Home, Grid, PlusCircle, MessageSquare, User } from 'lucide-react';
 
-export default function MobileNav() {
+function MobileNavContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  // Hide on Admin
-  if (pathname.startsWith('/admin')) {
+  // Bottom nav ONLY on Home, Categories, category pages, Search, Messages list and Account
+  const isHome = pathname === '/';
+  const isCategories = pathname === '/categories' || pathname.startsWith('/categories/');
+  const isSearch = pathname === '/search' || pathname.startsWith('/search');
+  const isMessagesList = pathname === '/messages' && !searchParams.get('id');
+  const isAccount = pathname === '/dashboard' || pathname.startsWith('/dashboard');
+
+  const shouldShow = isHome || isCategories || isSearch || isMessagesList || isAccount;
+
+  if (!shouldShow) {
     return null;
   }
 
@@ -22,7 +31,7 @@ export default function MobileNav() {
   ];
 
   return (
-    <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E3DAC9] py-1 px-2 flex items-center justify-around shadow-lg">
+    <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-stone-200 py-1 px-2 flex items-center justify-around shadow-lg">
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive =
@@ -61,5 +70,13 @@ export default function MobileNav() {
         );
       })}
     </div>
+  );
+}
+
+export default function MobileNav() {
+  return (
+    <Suspense fallback={null}>
+      <MobileNavContent />
+    </Suspense>
   );
 }

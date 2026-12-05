@@ -33,7 +33,11 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWishlist = (productId: string) => {
     if (!user) {
-      alert('Please sign in or create an account to save items to your wishlist.');
+      if (typeof window !== 'undefined') {
+        window.location.href = `/auth/login?returnUrl=${encodeURIComponent(
+          window.location.pathname + window.location.search
+        )}`;
+      }
       return;
     }
     const result = MarketplaceService.toggleWishlist(user.id, productId);

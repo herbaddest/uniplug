@@ -157,13 +157,16 @@ function AccountContent() {
             <h1 className="text-base sm:text-lg font-bold text-[#242B32] leading-tight">
               {user.full_name}
             </h1>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Verified Member • {user.email} {user.campus_location ? `• ${user.campus_location}` : ''}
+            <p className="text-xs text-stone-600 mt-1">
+              {user.email}
             </p>
-            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-medium mt-0.5">
+            <p className="text-xs text-stone-600 mt-0.5">
+              {user.campus_location || 'Nairobi, Kenya'}
+            </p>
+            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-medium mt-1">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-              <span>{user.rating || 4.9}</span>
-              <span className="text-stone-400">({user.reviews_count || 24} reviews)</span>
+              <span>{user.rating || 5.0}</span>
+              <span className="text-stone-400">({user.reviews_count || 0} reviews)</span>
             </div>
           </div>
         </div>
@@ -523,6 +526,27 @@ function AccountContent() {
                 </Link>
               </div>
             )}
+
+            {/* Legal & Safety Policies */}
+            <div className="pt-3 border-t border-stone-100 space-y-2">
+              <span className="font-semibold text-stone-500 block text-[11px]">
+                Safety & Policies
+              </span>
+              <div className="flex flex-col gap-1.5 text-xs">
+                <Link href="/safety" className="text-stone-700 hover:text-[#D97745] hover:underline flex items-center justify-between py-1">
+                  <span>Safety Tips & Guidelines</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+                </Link>
+                <Link href="/terms" className="text-stone-700 hover:text-[#D97745] hover:underline flex items-center justify-between py-1">
+                  <span>Terms of Service (Draft)</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+                </Link>
+                <Link href="/privacy" className="text-stone-700 hover:text-[#D97745] hover:underline flex items-center justify-between py-1">
+                  <span>Privacy Policy (Draft)</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+                </Link>
+              </div>
+            </div>
 
             <div className="pt-3 border-t border-stone-100">
               <button

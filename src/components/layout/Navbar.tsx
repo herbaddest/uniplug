@@ -1,15 +1,13 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   Search,
   MessageSquare,
   User,
   PlusCircle,
-  MapPin,
-  ShieldCheck,
   ChevronDown,
   LogOut,
   Package,
@@ -19,20 +17,20 @@ import {
   Store,
   Heart,
   Shield,
-  Check,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
-export default function Navbar() {
+function NavbarContent() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close menus on outside click
+  // Close menu on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -86,15 +84,32 @@ export default function Navbar() {
     );
   }
 
-  // 2. DEDICATED MESSAGING HEADER
-  if (pathname.startsWith('/messages')) {
+  // 2. PAGES WITH DEDICATED COMPACT HEADERS (Just back arrow & short title inside page):
+  // Login, Sign up, Sell, Edit, Chat, Listing detail, Terms, Privacy, Safety, Seller profile
+  const isMinimalPage =
+    pathname.startsWith('/auth/') ||
+    pathname.startsWith('/sell') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/safety') ||
+    pathname.startsWith('/sellers/') ||
+    (pathname.startsWith('/listings/') && !pathname.includes('/edit')) ||
+    pathname.includes('/edit') ||
+    (pathname === '/messages' && Boolean(searchParams.get('id')));
+
+  if (isMinimalPage) {
+    return null;
+  }
+
+  // 3. DEDICATED MESSAGES LIST HEADER
+  if (pathname === '/messages' && !searchParams.get('id')) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-stone-200 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
+              className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
               title="Back to Marketplace"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -112,7 +127,7 @@ export default function Navbar() {
 
           <Link
             href="/"
-            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1.5 rounded-lg border border-stone-200 transition-colors"
+            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
           >
             Marketplace
           </Link>
@@ -121,15 +136,15 @@ export default function Navbar() {
     );
   }
 
-  // 3. DEDICATED ACCOUNT / DASHBOARD TOPBAR
+  // 4. DEDICATED ACCOUNT TOPBAR (`/dashboard`)
   if (pathname.startsWith('/dashboard')) {
     return (
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-stone-200 shadow-2xs">
         <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
+              className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
               title="Back to Marketplace"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -147,60 +162,18 @@ export default function Navbar() {
 
           <Link
             href="/"
-            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-3 py-1.5 rounded-lg border border-stone-200 hover:border-[#D97745] transition-colors"
+            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
           >
-            Browse Marketplace
+            Marketplace
           </Link>
         </div>
       </header>
     );
   }
 
-  // 4. DEDICATED POST AN ITEM TOPBAR (`/sell`)
-  if (pathname.startsWith('/sell')) {
-    return (
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E3DAC9] shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="p-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-600 transition-colors"
-              title="Go back"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
-                UP
-              </div>
-              <span className="font-bold text-sm text-[#242B32]">
-                Uni<span className="text-[#D97745]">Plug</span>
-                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Post an Item</span>
-              </span>
-            </Link>
-          </div>
-
-          <Link
-            href="/"
-            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-3 py-1.5 rounded-lg border border-stone-200 transition-colors"
-          >
-            Cancel
-          </Link>
-        </div>
-      </header>
-    );
-  }
-
-  // 5. LISTING DETAIL PAGE: Remove large logo and search header (compact bar is inside page)
-  if (pathname.startsWith('/listings/') && !pathname.endsWith('/edit')) {
-    return null;
-  }
-
-  // 5. PUBLIC MARKETPLACE HEADER (Default for shoppers)
+  // 5. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
   return (
-    <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-[#E3DAC9]">
-      {/* Main Header Row */}
+    <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-stone-200">
       <div className="max-w-7xl mx-auto px-4 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo */}
@@ -212,7 +185,7 @@ export default function Navbar() {
               <span className="text-lg sm:text-xl font-bold tracking-tight text-[#242B32] leading-none">
                 Uni<span className="text-[#D97745]">Plug</span>
               </span>
-              <span className="text-[10px] font-medium text-stone-600 mt-0.5">
+              <span className="text-[10px] font-medium text-stone-500 mt-0.5">
                 The Campus Plug
               </span>
             </div>
@@ -255,7 +228,7 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Account Menu (Dropdown compliant with strict requirements) */}
+            {/* Account Menu (Dropdown: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout) */}
             <div ref={menuRef} className="relative">
               {isAuthenticated && user ? (
                 <button
@@ -266,7 +239,7 @@ export default function Navbar() {
                   <img
                     src={
                       user.avatar_url ||
-                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80'
+                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80'
                     }
                     alt={user.full_name}
                     className="w-7 h-7 rounded-full object-cover border border-stone-300"
@@ -365,7 +338,7 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Desktop Sell Button Only (On mobile, Sell is exclusively in bottom navigation) */}
+            {/* Desktop Sell Button */}
             <Link
               href="/sell"
               className="hidden md:flex bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-3.5 py-2 rounded-lg items-center gap-1.5 shadow-xs transition-colors shrink-0"
@@ -376,7 +349,7 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Compact Mobile Search Bar */}
+        {/* Compact Mobile Search Bar (Only on public shopping routes!) */}
         <div className="mt-2 md:hidden">
           <form onSubmit={handleSearchSubmit} className="flex items-center">
             <div className="relative flex-1">
@@ -399,5 +372,13 @@ export default function Navbar() {
         </div>
       </div>
     </header>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={null}>
+      <NavbarContent />
+    </Suspense>
   );
 }

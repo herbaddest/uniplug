@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 export default function Footer() {
   const pathname = usePathname();
 
-  // Internal and workflow pages do NOT have a marketing footer
+  // Internal and workflow pages do NOT have a footer
   if (
     pathname.startsWith('/messages') ||
     pathname.startsWith('/dashboard') ||
@@ -15,29 +15,37 @@ export default function Footer() {
     pathname.startsWith('/admin') ||
     pathname.startsWith('/notifications') ||
     pathname.startsWith('/auth') ||
+    pathname.startsWith('/terms') ||
+    pathname.startsWith('/privacy') ||
+    pathname.startsWith('/safety') ||
+    pathname.startsWith('/sellers/') ||
+    (pathname.startsWith('/listings/') && !pathname.endsWith('/edit')) ||
     pathname.includes('/edit')
   ) {
     return null;
   }
 
-  // Small, clean public footer: only logo with "The Campus Plug", a few links, copyright, and bottom padding
+  // No footer on mobile. Desktop: one slim line with Safety, Terms, Privacy and copyright
   return (
-    <footer className="bg-[#242B32] text-stone-300 py-6 border-t border-stone-800 text-xs mt-auto pb-28 sm:pb-8">
-      <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+    <footer className="hidden md:block bg-[#242B32] text-stone-300 py-3.5 border-t border-stone-800 text-xs mt-auto">
+      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
+          <div className="w-5 h-5 rounded bg-[#D97745] flex items-center justify-center text-white font-black text-[10px]">
             UP
           </div>
-          <span className="font-bold text-white text-sm">UniPlug</span>
+          <span className="font-bold text-white">UniPlug</span>
           <span className="text-stone-400 text-[11px]">— The Campus Plug</span>
         </div>
 
         <div className="flex items-center gap-5 text-stone-400 text-xs">
-          <Link href="/categories" className="hover:text-white transition-colors">
-            Categories
-          </Link>
           <Link href="/safety" className="hover:text-white transition-colors">
-            Safety Guidelines
+            Safety
+          </Link>
+          <Link href="/terms" className="hover:text-white transition-colors">
+            Terms
+          </Link>
+          <Link href="/privacy" className="hover:text-white transition-colors">
+            Privacy
           </Link>
         </div>
 

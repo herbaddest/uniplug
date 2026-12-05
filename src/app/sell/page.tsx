@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Upload,
@@ -19,7 +19,7 @@ import { MarketplaceService } from '@/lib/services/marketplace-service';
 
 export default function SellPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   // Selection state: null (initial choice), 'product', or 'service'
   const [listingType, setListingType] = useState<ListingType | null>(null);
@@ -31,12 +31,12 @@ export default function SellPage() {
   const [price, setPrice] = useState('');
   const [county, setCounty] = useState('Nairobi');
   const [areaTown, setAreaTown] = useState('Westlands');
-  const [showContactDirectly, setShowContactDirectly] = useState(true);
+  const [mapPin, setMapPin] = useState('');
+  const [showContactDirectly, setShowContactDirectly] = useState(false); // Unticked by default
   const [keywords, setKeywords] = useState('');
 
   // Product-specific fields
   const [subcategoryId, setSubcategoryId] = useState('');
-  const [originalPrice, setOriginalPrice] = useState('');
   const [condition, setCondition] = useState<ProductCondition>('Good');
   const [brand, setBrand] = useState('');
 
@@ -50,6 +50,64 @@ export default function SellPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
+  // Redirect signed-out user directly to sign in with no error, preserving returnUrl
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.push('/auth/login?returnUrl=/sell');
+    }
+  }, [authLoading, isAuthenticated, router]);
+
+  // Restore draft if session ended or refreshed
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('uniplug_sell_draft');
+      if (saved) {
+        const d = JSON.parse(saved);
+        if (d.listingType) setListingType(d.listingType);
+        if (d.title) setTitle(d.title);
+        if (d.description) setDescription(d.description);
+        if (d.categoryId) setCategoryId(d.categoryId);
+        if (d.subcategoryId) setSubcategoryId(d.subcategoryId);
+        if (d.price) setPrice(d.price);
+        if (d.county) setCounty(d.county);
+        if (d.areaTown) setAreaTown(d.areaTown);
+        if (d.mapPin) setMapPin(d.mapPin);
+        if (d.condition) setCondition(d.condition);
+        if (d.brand) setBrand(d.brand);
+        if (d.workingHours) setWorkingHours(d.workingHours);
+        if (d.coverageArea) setCoverageArea(d.coverageArea);
+        if (d.images && Array.isArray(d.images)) setImages(d.images);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
+
+  const saveDraft = (fields: Record<string, any>) => {
+    try {
+      const current = {
+        listingType,
+        title,
+        description,
+        categoryId,
+        subcategoryId,
+        price,
+        county,
+        areaTown,
+        mapPin,
+        condition,
+        brand,
+        workingHours,
+        coverageArea,
+        images,
+        ...fields,
+      };
+      sessionStorage.setItem('uniplug_sell_draft', JSON.stringify(current));
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const conditions: ProductCondition[] = [
     'Brand New',
     'Like New',
@@ -58,7 +116,6 @@ export default function SellPage() {
     'Refurbished',
   ];
 
-  // Filter categories by type
   const productCategories = INITIAL_CATEGORIES.filter(
     (c) => c.type === 'product' || !c.type
   );
@@ -96,7 +153,11 @@ export default function SellPage() {
       const reader = new FileReader();
       reader.onload = (event) => {
         if (event.target?.result) {
-          setImages((prev) => [...prev, event.target!.result as string]);
+          setImages((prev) => {
+            const updated = [...prev, event.target!.result as string];
+            saveDraft({ images: updated });
+            return updated;
+          });
         }
       };
       reader.readAsDataURL(file);
@@ -104,15 +165,17 @@ export default function SellPage() {
   };
 
   const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
+    const updated = images.filter((_, i) => i !== index);
+    setImages(updated);
+    saveDraft({ images: updated });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
-    if (!isAuthenticated || !user) {
-      setFormError('Please sign in to publish a listing.');
+    if (!user) {
+      router.push('/auth/login?returnUrl=/sell');
       return;
     }
 
@@ -173,7 +236,7 @@ export default function SellPage() {
         .map((k) => k.trim())
         .filter(Boolean);
 
-      const combinedLocation = `${areaTown.trim()}, ${county}`;
+      const combinedLocation = `${areaTown.trim()}, ${county}${mapPin.trim() ? ` (${mapPin.trim()})` : ''}`;
 
       const created = await MarketplaceService.createProduct({
         seller_id: user.id,
@@ -183,10 +246,11 @@ export default function SellPage() {
         title: title.trim(),
         description: description.trim(),
         price: numPrice,
-        original_price: originalPrice ? parseInt(originalPrice, 10) : undefined,
         condition: listingType === 'service' ? undefined : condition,
         availability: 'available',
-        pickup_location: combinedLocation,
+        area: areaTown.trim(),
+        county,
+        pickup_location: `${areaTown.trim()}, ${county}`,
         brand: listingType === 'service' ? (brand.trim() || user.full_name) : (brand.trim() || null),
         keywords: splitKeywords,
         is_featured: false,
@@ -201,6 +265,7 @@ export default function SellPage() {
         images: finalImages,
       });
 
+      sessionStorage.removeItem('uniplug_sell_draft');
       router.push(`/listings/${created.id}`);
     } catch (err) {
       console.error('Error posting listing:', err);
@@ -213,7 +278,7 @@ export default function SellPage() {
   // STEP 1: CHOICE SCREEN (What would you like to list?)
   if (!listingType) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-xl mx-auto px-4 py-6 space-y-6">
         <button
           type="button"
           onClick={() => router.back()}
@@ -228,15 +293,18 @@ export default function SellPage() {
             What would you like to list?
           </h1>
           <p className="text-xs text-stone-500">
-            Select whether you are selling a physical product or offering a local service.
+            Select whether you are selling a physical product or offering a service.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {/* Choice 1: Physical Product */}
+          {/* Choice 1: Product */}
           <button
             type="button"
-            onClick={() => setListingType('product')}
+            onClick={() => {
+              setListingType('product');
+              saveDraft({ listingType: 'product' });
+            }}
             className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between"
           >
             <div>
@@ -254,10 +322,13 @@ export default function SellPage() {
             </span>
           </button>
 
-          {/* Choice 2: Service or Skill */}
+          {/* Choice 2: Service */}
           <button
             type="button"
-            onClick={() => setListingType('service')}
+            onClick={() => {
+              setListingType('service');
+              saveDraft({ listingType: 'service' });
+            }}
             className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between"
           >
             <div>
@@ -279,10 +350,10 @@ export default function SellPage() {
     );
   }
 
-  // STEP 2: TAILORED FORM (Flat, open layout)
+  // STEP 2: TAILORED FORM (Flat, open layout, no outer box, no struck-through/original price)
   return (
-    <div className="max-w-xl mx-auto px-4 py-6 space-y-5">
-      {/* Header with Switch Option */}
+    <div className="max-w-xl mx-auto px-4 py-4 space-y-5 pb-28 sm:pb-8">
+      {/* Header: One back arrow and title, no outer box */}
       <div className="flex items-center justify-between pb-3 border-b border-stone-200">
         <div className="flex items-center gap-2.5">
           <button
@@ -293,19 +364,18 @@ export default function SellPage() {
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <div>
-            <h1 className="text-lg font-bold text-[#242B32]">
-              {listingType === 'service' ? 'List a Service' : 'List a Product'}
-            </h1>
-            <span className="text-[11px] text-stone-500">
-              {listingType === 'service' ? 'Services & Skills' : 'Physical Goods'}
-            </span>
-          </div>
+          <h1 className="text-lg font-bold text-[#242B32]">
+            {listingType === 'service' ? 'Offer a Service' : 'List an Item'}
+          </h1>
         </div>
 
         <button
           type="button"
-          onClick={() => setListingType(listingType === 'service' ? 'product' : 'service')}
+          onClick={() => {
+            const nextType = listingType === 'service' ? 'product' : 'service';
+            setListingType(nextType);
+            saveDraft({ listingType: nextType });
+          }}
           className="text-xs font-semibold text-[#D97745] hover:underline"
         >
           Switch to {listingType === 'service' ? 'Product' : 'Service'}
@@ -313,13 +383,13 @@ export default function SellPage() {
       </div>
 
       {formError && (
-        <div className="p-3 rounded-lg bg-red-50 text-xs text-red-700 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+        <div className="p-2.5 rounded-lg bg-red-50 text-xs text-red-600 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{formError}</span>
         </div>
       )}
 
-      {/* Form: Flat, open layout with thin dividers */}
+      {/* Flat open form (No outer box!) */}
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         {/* Section 1: Photos */}
         <div className="space-y-2">
@@ -369,7 +439,7 @@ export default function SellPage() {
         <div className="pt-3 border-t border-stone-200/80 space-y-3">
           <div>
             <label className="block font-semibold text-stone-700 mb-1">
-              {listingType === 'service' ? 'Service Name *' : 'Product Title *'}
+              {listingType === 'service' ? 'Service Name *' : 'Title *'}
             </label>
             <input
               type="text"
@@ -380,7 +450,10 @@ export default function SellPage() {
                   : 'e.g. Casio Scientific Calculator or HP EliteBook'
               }
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                saveDraft({ title: e.target.value });
+              }}
               className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
             />
           </div>
@@ -396,6 +469,7 @@ export default function SellPage() {
                 onChange={(e) => {
                   setCategoryId(e.target.value);
                   setSubcategoryId('');
+                  saveDraft({ categoryId: e.target.value, subcategoryId: '' });
                 }}
                 className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
               >
@@ -416,7 +490,10 @@ export default function SellPage() {
                 <select
                   value={subcategoryId}
                   disabled={!categoryId}
-                  onChange={(e) => setSubcategoryId(e.target.value)}
+                  onChange={(e) => {
+                    setSubcategoryId(e.target.value);
+                    saveDraft({ subcategoryId: e.target.value });
+                  }}
                   className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer disabled:bg-stone-100"
                 >
                   <option value="">All Subcategories</option>
@@ -438,14 +515,17 @@ export default function SellPage() {
                   type="text"
                   placeholder="e.g. Faith Hair Lounge"
                   value={brand}
-                  onChange={(e) => setBrand(e.target.value)}
+                  onChange={(e) => {
+                    setBrand(e.target.value);
+                    saveDraft({ brand: e.target.value });
+                  }}
                   className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
             )}
           </div>
 
-          {/* Pricing */}
+          {/* Pricing (No Original Price or struck-through prices!) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
@@ -461,32 +541,16 @@ export default function SellPage() {
                   min="0"
                   placeholder="e.g. 1500"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
+                  onChange={(e) => {
+                    setPrice(e.target.value);
+                    saveDraft({ price: e.target.value });
+                  }}
                   className="w-full text-xs p-2 pl-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
             </div>
 
-            {listingType === 'product' ? (
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">
-                  Original Price (Optional for discount)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 font-semibold">
-                    KSh
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 2000"
-                    value={originalPrice}
-                    onChange={(e) => setOriginalPrice(e.target.value)}
-                    className="w-full text-xs p-2 pl-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                  />
-                </div>
-              </div>
-            ) : (
+            {listingType === 'service' && (
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">
                   Working Hours / Availability
@@ -495,7 +559,10 @@ export default function SellPage() {
                   type="text"
                   placeholder="e.g. Mon - Sat: 9:00 AM - 6:00 PM"
                   value={workingHours}
-                  onChange={(e) => setWorkingHours(e.target.value)}
+                  onChange={(e) => {
+                    setWorkingHours(e.target.value);
+                    saveDraft({ workingHours: e.target.value });
+                  }}
                   className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
@@ -513,7 +580,10 @@ export default function SellPage() {
                   <button
                     type="button"
                     key={c}
-                    onClick={() => setCondition(c)}
+                    onClick={() => {
+                      setCondition(c);
+                      saveDraft({ condition: c });
+                    }}
                     className={`py-1 px-2.5 rounded-lg text-xs font-medium border transition-colors ${
                       condition === c
                         ? 'bg-[#242B32] text-white border-[#242B32]'
@@ -540,13 +610,16 @@ export default function SellPage() {
                   : 'Describe item condition, usage duration, and specifications...'
               }
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                saveDraft({ description: e.target.value });
+              }}
               className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
             />
           </div>
         </div>
 
-        {/* Section 3: Required County (dropdown) & Area/Town (text) */}
+        {/* Section 3: County, Area/Town, and optional map pin */}
         <div className="pt-3 border-t border-stone-200/80 space-y-3">
           <span className="font-semibold text-stone-800 block text-xs">
             Location
@@ -560,7 +633,10 @@ export default function SellPage() {
               <select
                 required
                 value={county}
-                onChange={(e) => setCounty(e.target.value)}
+                onChange={(e) => {
+                  setCounty(e.target.value);
+                  saveDraft({ county: e.target.value });
+                }}
                 className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
               >
                 {KENYAN_COUNTIES.map((c) => (
@@ -578,17 +654,36 @@ export default function SellPage() {
               <input
                 type="text"
                 required
-                placeholder="e.g. Westlands, CBD, Parklands, Juja"
+                placeholder="e.g. Westlands, CBD, Kilimani"
                 value={areaTown}
-                onChange={(e) => setAreaTown(e.target.value)}
+                onChange={(e) => {
+                  setAreaTown(e.target.value);
+                  saveDraft({ areaTown: e.target.value });
+                }}
                 className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
               />
             </div>
           </div>
 
-          {/* Opt-in to show phone & WhatsApp directly to buyers */}
-          <div className="pt-2">
-            <label className="flex items-center gap-2 cursor-pointer text-stone-700">
+          <div>
+            <label className="block text-stone-600 mb-1 font-medium">
+              Landmark / Map pin (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Near Sarit Centre / Opposite Shell"
+              value={mapPin}
+              onChange={(e) => {
+                setMapPin(e.target.value);
+                saveDraft({ mapPin: e.target.value });
+              }}
+              className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            />
+          </div>
+
+          {/* Phone / WhatsApp opt-in (Unticked by default!) */}
+          <div className="pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-stone-700 select-none">
               <input
                 type="checkbox"
                 checked={showContactDirectly}
@@ -600,18 +695,25 @@ export default function SellPage() {
           </div>
         </div>
 
-        {/* Submit */}
-        <div className="pt-2">
+        {/* Buttons: Kept fully above bottom nav and Sell button */}
+        <div className="pt-3 border-t border-stone-200 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50"
+          >
+            Cancel
+          </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs shadow-2xs transition-colors disabled:opacity-50"
+            className="px-5 py-2 bg-[#D97745] hover:bg-[#C26332] text-white font-bold rounded-lg text-xs shadow-2xs transition-colors disabled:opacity-50"
           >
             {isSubmitting
               ? 'Publishing...'
               : listingType === 'service'
               ? 'Publish Service'
-              : 'Publish Product'}
+              : 'Publish Listing'}
           </button>
         </div>
       </form>
