@@ -61,13 +61,21 @@ export default function CategoryDetailPage({ params }: Props) {
     );
   }
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
+      router.back();
+    } else {
+      router.push('/categories');
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 sm:pb-8">
-      {/* 1. Header: Back Arrow, Category Name and Count (No breadcrumbs, no boxed intro panel) */}
+      {/* 1. Header: Back Arrow, Category Name and Count */}
       <div className="flex items-center gap-2.5 pb-2 border-b border-stone-200">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors shrink-0"
           title="Back"
         >

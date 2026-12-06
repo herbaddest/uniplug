@@ -323,11 +323,11 @@ export default function SellPage() {
       <div className="max-w-xl mx-auto px-4 py-6 space-y-6">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => router.push('/')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
+          <span>Back to Marketplace</span>
         </button>
 
         <div className="space-y-1">
@@ -775,7 +775,7 @@ export default function SellPage() {
         <div className="pt-3 border-t border-stone-200 flex items-center justify-end gap-3">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => router.push('/')}
             className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50"
           >
             Cancel

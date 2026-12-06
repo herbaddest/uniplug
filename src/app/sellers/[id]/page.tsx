@@ -58,13 +58,21 @@ export default function SellerProfilePage() {
   const rating = seller.rating || 5.0;
   const reviewsCount = reviews.length;
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 sm:py-6 space-y-6 pb-28 sm:pb-8">
       {/* Header: Back arrow and short title */}
       <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
           title="Back"
         >

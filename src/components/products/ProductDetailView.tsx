@@ -186,13 +186,21 @@ export default function ProductDetailView({
       ? `${currentProduct.area}, ${currentProduct.county}`
       : currentProduct.county || currentProduct.area || 'Kenya';
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-3 sm:py-5 space-y-5 pb-20 sm:pb-8">
       {/* 1. Compact Header: Back, Share, Save, Report (No large logo/search header on listing details) */}
       <div className="flex items-center justify-between pb-2.5 border-b border-stone-200">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />

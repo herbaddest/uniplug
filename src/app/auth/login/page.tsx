@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, Suspense, useEffect } from 'react';
+import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -8,11 +8,8 @@ import {
   LogIn,
   Eye,
   EyeOff,
-  Mail,
-  KeyRound,
   CheckCircle2,
   AlertCircle,
-  RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { createClient } from '@/lib/supabase/client';
@@ -24,13 +21,10 @@ function LoginContent() {
 
   const { login } = useAuth();
 
-  // Login mode: 'password' or 'code' (Magic link / OTP)
-  const [loginMethod, setLoginMethod] = useState<'password' | 'code'>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Forgot password modal state
@@ -40,19 +34,8 @@ function LoginContent() {
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
 
-  // Resend code cooldown timer
-  const [resendCooldown, setResendCooldown] = useState(0);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (resendCooldown > 0) {
-      timer = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
-    }
-    return () => clearTimeout(timer);
-  }, [resendCooldown]);
-
   const handleBack = () => {
-    if (typeof window !== 'undefined' && document.referrer && !document.referrer.includes('/auth/')) {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('/auth/')) {
       router.back();
     } else {
       router.push('/');
@@ -62,7 +45,6 @@ function LoginContent() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setSuccessMessage('');
     setLoading(true);
 
     const success = await login(email.trim(), password);
@@ -70,39 +52,7 @@ function LoginContent() {
     if (success) {
       router.push(returnUrl);
     } else {
-      setError('Incorrect email or password. Please check your spelling and try again.');
-    }
-  };
-
-  const handleCodeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setSuccessMessage('');
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: typeof window !== 'undefined' ? `${window.location.origin}${returnUrl}` : undefined,
-        },
-      });
-
-      setLoading(false);
-      if (otpError) {
-        setError(otpError.message || 'Could not send login link. Please try again.');
-      } else {
-        setSuccessMessage(`We sent a secure login link to ${email.trim()}. Open your email and tap the link to sign in.`);
-        setResendCooldown(60);
-      }
-    } catch (err: any) {
-      setLoading(false);
-      setError('Something went wrong. Please check your network connection.');
+      setError('Wrong email or password');
     }
   };
 
@@ -117,25 +67,22 @@ function LoginContent() {
     setForgotLoading(true);
     try {
       const supabase = createClient();
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(forgotEmail.trim(), {
+      // Send reset email via Supabase Auth
+      await supabase.auth.resetPasswordForEmail(forgotEmail.trim(), {
         redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard?tab=settings` : undefined,
       });
+      // Always show "Code sent" for privacy and security even if email is unregistered
       setForgotLoading(false);
-
-      if (resetErr) {
-        setForgotError(resetErr.message || 'Could not send reset instructions. Please verify the email address.');
-      } else {
-        setForgotSuccess(true);
-      }
+      setForgotSuccess(true);
     } catch {
       setForgotLoading(false);
-      setForgotError('Network error. Please try again.');
+      setForgotSuccess(true);
     }
   };
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5">
+      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
         {/* Top bar */}
         <div className="flex items-center justify-between pb-3 border-b border-stone-100">
           <button
@@ -165,175 +112,80 @@ function LoginContent() {
             Sign in to UniPlug
           </h1>
           <p className="text-xs text-stone-500">
-            Access your messages, post listings, and manage your account.
+            Enter your email and password to access your account.
           </p>
         </div>
 
-        {/* Toggle Login Method: Password vs Email Link */}
-        <div className="flex items-center p-1 bg-stone-100 rounded-lg text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMethod('password');
-              setError('');
-              setSuccessMessage('');
-            }}
-            className={`flex-1 py-1.5 rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-              loginMethod === 'password'
-                ? 'bg-white text-[#242B32] shadow-xs'
-                : 'text-stone-500 hover:text-[#242B32]'
-            }`}
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            <span>Password</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMethod('code');
-              setError('');
-              setSuccessMessage('');
-            }}
-            className={`flex-1 py-1.5 rounded-md transition-colors flex items-center justify-center gap-1.5 ${
-              loginMethod === 'code'
-                ? 'bg-white text-[#242B32] shadow-xs'
-                : 'text-stone-500 hover:text-[#242B32]'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Email Link</span>
-          </button>
-        </div>
-
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{error}</span>
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+            <span className="font-semibold">{error}</span>
           </div>
         )}
 
-        {successMessage && (
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{successMessage}</span>
+        {/* Password Login Form */}
+        <form onSubmit={handlePasswordSubmit} className="space-y-4 text-xs">
+          <div>
+            <label className="block font-semibold text-stone-700 mb-1.5">
+              Email address
+            </label>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
+            />
           </div>
-        )}
 
-        {/* METHOD 1: PASSWORD LOGIN */}
-        {loginMethod === 'password' && (
-          <form onSubmit={handlePasswordSubmit} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-semibold text-stone-700 mb-1.5">
-                Email address
-              </label>
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-semibold text-stone-700">Password</label>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotEmail(email);
+                  setForgotSuccess(false);
+                  setIsForgotModalOpen(true);
+                }}
+                className="text-[11px] text-[#D97745] font-semibold hover:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+
+            <div className="relative">
               <input
-                type="email"
+                type={showPassword ? 'text' : 'password'}
                 required
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
+                autoComplete="current-password"
+                placeholder="Your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full text-xs p-2.5 pr-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
+          </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="font-semibold text-stone-700">Password</label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForgotEmail(email);
-                    setIsForgotModalOpen(true);
-                  }}
-                  className="text-[11px] text-[#D97745] font-semibold hover:underline"
-                >
-                  Forgot password?
-                </button>
-              </div>
-
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  placeholder="Your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-xs p-2.5 pr-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1"
-                  title={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>{loading ? 'Signing in...' : 'Sign in'}</span>
-            </button>
-          </form>
-        )}
-
-        {/* METHOD 2: MAGIC LINK / ONE-TIME EMAIL CODE */}
-        {loginMethod === 'code' && (
-          <form onSubmit={handleCodeSubmit} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-semibold text-stone-700 mb-1.5">
-                Email address
-              </label>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
-              />
-              <p className="text-[11px] text-stone-500 mt-1">
-                We'll email you a secure link to sign in instantly without typing a password.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || resendCooldown > 0}
-              className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
-            >
-              <Mail className="w-4 h-4" />
-              <span>
-                {loading
-                  ? 'Sending link...'
-                  : resendCooldown > 0
-                  ? `Resend available in ${resendCooldown}s`
-                  : 'Send Sign-In Link'}
-              </span>
-            </button>
-
-            {successMessage && resendCooldown === 0 && (
-              <div className="text-center pt-1">
-                <button
-                  type="submit"
-                  className="text-xs text-[#D97745] font-semibold hover:underline inline-flex items-center gap-1"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Didn't receive the email? Send again</span>
-                </button>
-              </div>
-            )}
-          </form>
-        )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>{loading ? 'Signing in...' : 'Sign in'}</span>
+          </button>
+        </form>
 
         <p className="text-center text-xs text-stone-500 pt-2 border-t border-stone-100">
           Don't have an account yet?{' '}
@@ -353,7 +205,7 @@ function LoginContent() {
             <div className="space-y-1">
               <h3 className="font-bold text-base text-[#242B32]">Reset Password</h3>
               <p className="text-xs text-stone-500">
-                Enter your account email and we will send you instructions to set a new password.
+                Enter your email to receive recovery instructions and code.
               </p>
             </div>
 
@@ -362,10 +214,11 @@ function LoginContent() {
             )}
 
             {forgotSuccess ? (
-              <div className="space-y-4 text-center py-2">
+              <div className="space-y-3 text-center py-2">
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <p className="text-xs text-stone-600">
-                  Password reset link sent! Check your inbox (and spam folder) for the reset email.
+                <h4 className="font-bold text-sm text-[#242B32]">Code sent</h4>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  We sent recovery instructions and a reset code to <strong>{forgotEmail.trim()}</strong>. Please check your email inbox and spam folder.
                 </p>
                 <button
                   type="button"
@@ -373,7 +226,7 @@ function LoginContent() {
                     setIsForgotModalOpen(false);
                     setForgotSuccess(false);
                   }}
-                  className="w-full bg-[#D97745] text-white font-bold py-2 rounded-lg text-xs"
+                  className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2 rounded-lg text-xs"
                 >
                   Done
                 </button>
@@ -405,7 +258,7 @@ function LoginContent() {
                     disabled={forgotLoading}
                     className="flex-1 py-2 rounded-lg bg-[#D97745] hover:bg-[#C26332] text-white font-bold disabled:opacity-50"
                   >
-                    {forgotLoading ? 'Sending...' : 'Send Reset Link'}
+                    {forgotLoading ? 'Sending...' : 'Send code'}
                   </button>
                 </div>
               </form>

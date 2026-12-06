@@ -155,13 +155,21 @@ function SearchContent() {
     return products.slice(start, start + pageSize);
   }, [products, currentPage, pageSize]);
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 sm:pb-8">
-      {/* Category Name as Title (No breadcrumb clutter, flat layout) */}
+      {/* Category Name as Title */}
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={handleBack}
           className="p-1 rounded text-stone-600 hover:text-[#242B32] transition-colors"
           title="Back"
         >
