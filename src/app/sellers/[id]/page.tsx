@@ -8,6 +8,7 @@ import { Product, Profile, Review } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
+import { getImageUrl } from '@/lib/r2/client';
 
 export default function SellerProfilePage() {
   const router = useRouter();
@@ -24,8 +25,7 @@ export default function SellerProfilePage() {
       if (!sellerId) return;
       setLoading(true);
 
-      const allUsers = MarketplaceService.getAdminUsers();
-      const foundSeller = allUsers.find((u) => u.id === sellerId);
+      const foundSeller = await MarketplaceService.getSellerProfile(sellerId);
       if (foundSeller) setSeller(foundSeller);
 
       const sellerListings = await MarketplaceService.getSellerProducts(sellerId);
@@ -79,8 +79,7 @@ export default function SellerProfilePage() {
       <div className="flex items-center gap-3.5 pb-4 border-b border-stone-200">
         <img
           src={
-            seller.avatar_url ||
-            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80'
+            getImageUrl(seller.avatar_key || seller.avatar_url, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80')
           }
           alt={seller.full_name}
           className="w-14 h-14 rounded-full object-cover border border-stone-200 shrink-0"
@@ -90,7 +89,7 @@ export default function SellerProfilePage() {
             {seller.full_name}
           </h2>
           <p className="text-xs text-stone-600">
-            {seller.campus_location || 'Nairobi, Kenya'}
+            {seller.area && seller.county ? `${seller.area}, ${seller.county}` : (seller.county || seller.area || 'Kenya')}
           </p>
           <div className="flex items-center gap-1 text-xs text-amber-700 font-semibold pt-0.5">
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />

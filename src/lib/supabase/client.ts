@@ -1,20 +1,25 @@
 import { createBrowserClient } from '@supabase/ssr';
 
-export function isSupabaseConfigured(): boolean {
+export function getSupabaseUrl(): string {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url || url.includes('placeholder') || url.includes('your-project')) {
+    throw new Error(
+      'Missing or invalid NEXT_PUBLIC_SUPABASE_URL. Please set your Supabase project URL in environment variables.'
+    );
+  }
+  return url;
+}
+
+export function getSupabaseAnonKey(): string {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  return Boolean(
-    url &&
-    key &&
-    !url.includes('placeholder') &&
-    !url.includes('your-project') &&
-    key.length > 20
-  );
+  if (!key || key.includes('placeholder') || key.length < 20) {
+    throw new Error(
+      'Missing or invalid NEXT_PUBLIC_SUPABASE_ANON_KEY. Please set your Supabase publishable/anon key in environment variables.'
+    );
+  }
+  return key;
 }
 
 export function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co';
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-anon-key';
-
-  return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  return createBrowserClient(getSupabaseUrl(), getSupabaseAnonKey());
 }

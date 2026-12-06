@@ -44,14 +44,7 @@ export default function EditListingPage() {
 
         if (p.county) {
           setCounty(p.county);
-        } else if (p.pickup_location.includes(',')) {
-          const parts = p.pickup_location.split(',');
-          setAreaTown(parts[0].trim());
-          setCounty(parts[1].trim());
-        } else {
-          setAreaTown(p.pickup_location);
         }
-
         if (p.area) {
           setAreaTown(p.area);
         }
@@ -86,7 +79,6 @@ export default function EditListingPage() {
       availability,
       area: areaTown.trim(),
       county,
-      pickup_location: combinedLocation,
     });
     setSaving(false);
     router.push(`/listings/${productId}`);

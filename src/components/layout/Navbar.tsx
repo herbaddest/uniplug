@@ -223,9 +223,6 @@ function NavbarContent() {
               title="Messages"
             >
               <MessageSquare className="w-5 h-5" />
-              <span className="absolute top-1 right-1 bg-[#E5B94B] text-[#242B32] text-[9px] font-bold rounded-full h-3.5 w-3.5 flex items-center justify-center">
-                1
-              </span>
             </Link>
 
             {/* Account Menu (Dropdown: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout) */}

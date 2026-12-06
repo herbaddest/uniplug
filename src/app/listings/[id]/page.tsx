@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductDetailView from '@/components/products/ProductDetailView';
+import { getImageUrl } from '@/lib/r2/client';
 
 interface Props {
   params: {
@@ -17,13 +18,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: 'Listing Not Found | UniPlug',
     };
   }
+  const ogImage = product.images?.[0] ? getImageUrl(product.images[0]) : undefined;
   return {
     title: `${product.title} - KSh ${product.price} | UniPlug`,
     description: product.description.slice(0, 160),
     openGraph: {
       title: `${product.title} - KSh ${product.price} | UniPlug`,
       description: product.description.slice(0, 160),
-      images: product.images?.[0]?.image_url ? [product.images[0].image_url] : [],
+      images: ogImage ? [ogImage] : [],
     },
   };
 }

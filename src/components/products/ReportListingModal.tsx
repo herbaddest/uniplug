@@ -28,7 +28,7 @@ export default function ReportListingModal({
     'Suspected Scam or Fraud',
     'Counterfeit or Fake item',
     'Item already sold or unavailable',
-    'Inappropriate or prohibited campus item',
+    'Inappropriate or prohibited item',
     'Misleading description or fake price',
     'Duplicate listing / Spam',
   ];
@@ -66,7 +66,7 @@ export default function ReportListingModal({
             <CheckCircle className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
             <h4 className="font-bold text-stone-800 text-base mb-1">Report Submitted</h4>
             <p className="text-xs text-stone-500 mb-6">
-              Thank you for keeping Campus Market safe. Our student moderation team will review this listing shortly.
+              Thank you for keeping UniPlug safe. Our moderation team will review this listing shortly.
             </p>
             <button
               onClick={() => {

@@ -22,6 +22,7 @@ import { useAuth } from '@/context/auth-context';
 import { useWishlist } from '@/context/wishlist-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
+import { getImageUrl } from '@/lib/r2/client';
 
 type AccountTab = 'listings' | 'saved' | 'settings' | 'security';
 
@@ -50,7 +51,8 @@ function AccountContent() {
   const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsapp_number || '');
   const [allowWhatsapp, setAllowWhatsapp] = useState(user?.allow_whatsapp ?? true);
   const [allowPhoneCalls, setAllowPhoneCalls] = useState(user?.allow_phone_calls ?? true);
-  const [campusLocation, setCampusLocation] = useState(user?.campus_location || '');
+  const [area, setArea] = useState(user?.area || '');
+  const [county, setCounty] = useState(user?.county || 'Nairobi');
   const [bio, setBio] = useState(user?.bio || '');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -69,7 +71,8 @@ function AccountContent() {
       setWhatsappNumber(user.whatsapp_number || user.phone_number || '');
       setAllowWhatsapp(user.allow_whatsapp);
       setAllowPhoneCalls(user.allow_phone_calls);
-      setCampusLocation(user.campus_location || '');
+      setArea(user.area || '');
+      setCounty(user.county || 'Nairobi');
       setBio(user.bio || '');
 
       loadData();
@@ -110,7 +113,8 @@ function AccountContent() {
       whatsapp_number: whatsappNumber,
       allow_whatsapp: allowWhatsapp,
       allow_phone_calls: allowPhoneCalls,
-      campus_location: campusLocation,
+      area,
+      county,
       bio,
     });
     setSaveSuccess(true);
@@ -140,6 +144,8 @@ function AccountContent() {
     return p.availability === listingFilter;
   });
 
+  const locationText = user.area && user.county ? `${user.area}, ${user.county}` : (user.county || user.area || 'Kenya');
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-4 sm:py-6 space-y-6 pb-24 sm:pb-8">
       {/* 1. Profile Section Header (Clean open layout, no oversized box!) */}
@@ -147,8 +153,7 @@ function AccountContent() {
         <div className="flex items-center gap-3">
           <img
             src={
-              user.avatar_url ||
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
+              getImageUrl(user.avatar_key || user.avatar_url, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80')
             }
             alt={user.full_name}
             className="w-12 h-12 rounded-full object-cover border border-stone-200"
@@ -161,7 +166,7 @@ function AccountContent() {
               {user.email}
             </p>
             <p className="text-xs text-stone-600 mt-0.5">
-              {user.campus_location || 'Nairobi, Kenya'}
+              {locationText}
             </p>
             <div className="flex items-center gap-1 text-[11px] text-amber-700 font-medium mt-1">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
@@ -280,8 +285,7 @@ function AccountContent() {
             ) : (
               <div className="divide-y divide-stone-100">
                 {filteredListings.map((product) => {
-                  const isService =
-                    product.listing_type === 'service' || product.id.startsWith('serv-');
+                  const isService = product.listing_type === 'service';
 
                   return (
                     <div
@@ -290,7 +294,7 @@ function AccountContent() {
                     >
                       <div className="flex items-center gap-3">
                         <img
-                          src={product.images[0]?.image_url}
+                          src={getImageUrl(product.images[0])}
                           alt={product.title}
                           className="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0"
                         />
@@ -446,15 +450,27 @@ function AccountContent() {
                 </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">Campus / Location Area</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Main Campus / Westlands"
-                  value={campusLocation}
-                  onChange={(e) => setCampusLocation(e.target.value)}
-                  className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Area / Town</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Westlands, Kilimani, CBD"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">County</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Nairobi, Kiambu, Mombasa"
+                    value={county}
+                    onChange={(e) => setCounty(e.target.value)}
+                    className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+                  />
+                </div>
               </div>
 
               <div>

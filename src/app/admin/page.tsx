@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Product, Profile, Report } from '@/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { getImageUrl } from '@/lib/r2/client';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
@@ -53,16 +54,16 @@ export default function AdminPage() {
   }, [user, isAdmin]);
 
   async function loadAdminData() {
-    const stats = MarketplaceService.getAdminMetrics();
+    const stats = await MarketplaceService.getAdminMetrics();
     setMetrics(stats);
 
-    const users = MarketplaceService.getAdminUsers();
+    const users = await MarketplaceService.getAdminUsers();
     setAllUsers(users);
 
     const prods = await MarketplaceService.getProducts({ availability: undefined });
     setAllProducts(prods);
 
-    const reps = MarketplaceService.getAdminReports();
+    const reps = await MarketplaceService.getAdminReports();
     setAllReports(reps);
   }
 
@@ -151,7 +152,8 @@ export default function AdminPage() {
   const filteredProducts = allProducts.filter(
     (p) =>
       p.title.toLowerCase().includes(searchListingQuery.toLowerCase()) ||
-      p.pickup_location.toLowerCase().includes(searchListingQuery.toLowerCase())
+      p.county.toLowerCase().includes(searchListingQuery.toLowerCase()) ||
+      (p.area && p.area.toLowerCase().includes(searchListingQuery.toLowerCase()))
   );
 
   return (
@@ -161,13 +163,13 @@ export default function AdminPage() {
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#D97745] mb-0.5">
             <ShieldCheck className="w-4 h-4 text-[#D97745]" />
-            <span>Campus Market Administration</span>
+            <span>UniPlug Administration</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-[#242B32] tracking-tight">
             Moderator Control Panel
           </h1>
           <p className="text-xs text-stone-500">
-            Administrator: <strong>{user?.full_name}</strong> • University of Nairobi
+            Administrator: <strong>{user?.full_name}</strong>
           </p>
         </div>
 
@@ -319,7 +321,7 @@ export default function AdminPage() {
               >
                 <div className="flex items-center gap-3">
                   <img
-                    src={p.images[0]?.image_url || 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=100&q=80'}
+                    src={getImageUrl(p.images[0])}
                     alt={p.title}
                     className="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0"
                   />
@@ -332,7 +334,7 @@ export default function AdminPage() {
                     </Link>
                     <p className="text-[#D97745] font-black">{formatCurrency(p.price)}</p>
                     <span className="text-[10px] text-stone-400">
-                      Seller: {p.seller?.full_name || 'Student'} • {p.pickup_location} • Status: {p.availability}
+                      Seller: {p.seller?.full_name || 'User'} • {p.area ? `${p.area}, ` : ''}{p.county} • Status: {p.availability}
                     </span>
                   </div>
                 </div>
@@ -409,7 +411,7 @@ export default function AdminPage() {
                     </div>
                     <span className="text-stone-500 text-[11px]">{u.email}</span>
                     <span className="text-stone-400 text-[10px] block">
-                      {u.campus_location || 'Main Campus'} • Joined {formatDate(u.created_at)}
+                      {u.area ? `${u.area}, ` : ''}{u.county || 'Kenya'} • Joined {formatDate(u.created_at)}
                     </span>
                   </div>
                 </div>

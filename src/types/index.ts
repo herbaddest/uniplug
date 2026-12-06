@@ -2,16 +2,6 @@ export type ProductCondition = 'Brand New' | 'Like New' | 'Good' | 'Fair' | 'Ref
 export type ProductAvailability = 'available' | 'sold' | 'unavailable';
 export type ListingType = 'product' | 'service';
 
-export interface University {
-  id: string;
-  name: string;
-  short_code: string;
-  city: string;
-  country: string;
-  is_active: boolean;
-  created_at: string;
-}
-
 export interface Profile {
   id: string;
   full_name: string;
@@ -20,12 +10,14 @@ export interface Profile {
   whatsapp_number?: string | null;
   allow_whatsapp: boolean;
   allow_phone_calls: boolean;
+  avatar_key?: string | null;
   avatar_url?: string | null;
   bio?: string | null;
-  university_id?: string | null;
-  campus_location?: string | null;
+  area?: string | null;
+  county?: string | null;
+  terms_accepted_at?: string | null;
+  terms_version?: string | null;
   is_verified_seller?: boolean;
-  is_verified_student?: boolean;
   rating?: number; // 1.0 to 5.0
   reviews_count?: number;
   is_suspended: boolean;
@@ -38,13 +30,14 @@ export interface Review {
   id: string;
   seller_id: string;
   reviewer_id: string;
-  reviewer_name: string;
+  reviewer_name?: string;
   reviewer_avatar?: string | null;
   rating: number; // 1 to 5
   comment: string;
   product_id?: string | null;
   product_title?: string | null;
   created_at: string;
+  reviewer?: Profile;
 }
 
 export interface Category {
@@ -69,26 +62,26 @@ export interface Subcategory {
 export interface ProductImage {
   id: string;
   product_id: string;
-  image_url: string;
+  image_key: string;
+  image_url?: string;
   display_order: number;
   is_primary: boolean;
+  created_at?: string;
 }
 
 export interface Product {
   id: string;
   seller_id: string;
-  university_id?: string | null;
   category_id: string;
   subcategory_id?: string | null;
   title: string;
   description: string;
   price: number; // in KSh (for services: starting price or base rate)
-  original_price?: number; // optional crossed-out deal price in KSh
-  condition?: ProductCondition; // applicable for products
+  condition?: ProductCondition | null; // applicable for products
   availability: ProductAvailability;
-  area?: string;
-  county?: string;
-  pickup_location: string; // for services: coverage area / service location
+  listing_type: ListingType; // 'product' | 'service'
+  area?: string | null;
+  county: string;
   brand?: string | null;
   keywords: string[];
   views_count: number;
@@ -96,11 +89,9 @@ export interface Product {
   rating?: number;
   reviews_count?: number;
   is_featured: boolean;
-  is_student_business?: boolean;
-  listing_type?: ListingType; // 'product' | 'service'
-  service_pricing_type?: 'starting_at' | 'fixed' | 'hourly';
-  working_hours?: string; // e.g. "Mon - Sat: 9 AM - 6 PM"
-  coverage_area?: string; // e.g. "Hostels, Campus & Surrounding Area"
+  service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | null;
+  working_hours?: string | null;
+  coverage_area?: string | null;
   created_at: string;
   updated_at: string;
   // Joined fields
@@ -129,6 +120,7 @@ export interface Message {
   conversation_id: string;
   sender_id: string;
   content: string;
+  image_key?: string | null;
   image_url?: string | null;
   is_read: boolean;
   created_at: string;
@@ -172,6 +164,8 @@ export interface Report {
 export interface FilterOptions {
   category?: string;
   subcategory?: string;
+  county?: string;
+  area?: string;
   minPrice?: number;
   maxPrice?: number;
   condition?: ProductCondition[];
@@ -179,6 +173,13 @@ export interface FilterOptions {
   search?: string;
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'rating';
   minRating?: number;
-  is_student_business?: boolean;
   listing_type?: 'product' | 'service' | 'all';
+}
+
+export interface PaginatedProducts {
+  products: Product[];
+  totalCount: number;
+  totalPages: number;
+  page: number;
+  pageSize: number;
 }

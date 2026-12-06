@@ -20,7 +20,7 @@ export default async function HomePage() {
 
   // 2. Services & Skills (Dedicated discovery section)
   const serviceListings = allListings
-    .filter((p) => p.listing_type === 'service' || p.id.startsWith('serv-'))
+    .filter((p) => p.listing_type === 'service')
     .slice(0, 4);
   const serviceIds = new Set(serviceListings.map((p) => p.id));
 

@@ -12,7 +12,7 @@ export default function RecentlyViewed() {
   useEffect(() => {
     async function loadRecent() {
       try {
-        const storedIdsStr = localStorage.getItem('campus_market_recent_views');
+        const storedIdsStr = localStorage.getItem('uniplug_recent_views');
         if (storedIdsStr) {
           const ids: string[] = JSON.parse(storedIdsStr);
           if (ids && ids.length > 0) {

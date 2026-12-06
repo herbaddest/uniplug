@@ -39,15 +39,9 @@ export default function CategoryDetailPage({ params }: Props) {
       let items = await MarketplaceService.getProducts({
         category: category.slug,
         subcategory: selectedSub || undefined,
+        county: selectedCounty !== 'all' ? selectedCounty : undefined,
         sort: sortOption,
       });
-
-      if (selectedCounty && selectedCounty !== 'all') {
-        const qCounty = selectedCounty.toLowerCase();
-        items = items.filter((p) =>
-          p.pickup_location.toLowerCase().includes(qCounty)
-        );
-      }
 
       setProducts(items);
       setLoading(false);

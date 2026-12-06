@@ -10,12 +10,25 @@ import {
   Package,
   Sparkles,
   ArrowRight,
+  RotateCcw,
+  Loader2,
 } from 'lucide-react';
 import { ProductCondition, ListingType } from '@/types';
 import { useAuth } from '@/context/auth-context';
 import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
 import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
+import { processAndUploadImage } from '@/lib/utils/image-processor';
+
+interface PhotoItem {
+  id: string;
+  file: File;
+  previewUrl: string;
+  key?: string;
+  uploading: boolean;
+  progress: number;
+  error?: string;
+}
 
 export default function SellPage() {
   const router = useRouter();
@@ -44,8 +57,8 @@ export default function SellPage() {
   const [workingHours, setWorkingHours] = useState('Mon - Sat: 9:00 AM - 6:00 PM');
   const [coverageArea, setCoverageArea] = useState('Mobile visits & in-studio');
 
-  // Images state
-  const [images, setImages] = useState<string[]>([]);
+  // Cloudflare R2 uploaded photos state
+  const [photoItems, setPhotoItems] = useState<PhotoItem[]>([]);
   const [imageError, setImageError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -53,7 +66,7 @@ export default function SellPage() {
   // Redirect signed-out user directly to sign in with no error, preserving returnUrl
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      router.push('/auth/login?returnUrl=/sell');
+      router.replace('/auth/login?returnUrl=/sell');
     }
   }, [authLoading, isAuthenticated, router]);
 
@@ -76,7 +89,6 @@ export default function SellPage() {
         if (d.brand) setBrand(d.brand);
         if (d.workingHours) setWorkingHours(d.workingHours);
         if (d.coverageArea) setCoverageArea(d.coverageArea);
-        if (d.images && Array.isArray(d.images)) setImages(d.images);
       }
     } catch (e) {
       console.error(e);
@@ -99,7 +111,6 @@ export default function SellPage() {
         brand,
         workingHours,
         coverageArea,
-        images,
         ...fields,
       };
       sessionStorage.setItem('uniplug_sell_draft', JSON.stringify(current));
@@ -130,44 +141,85 @@ export default function SellPage() {
     (s) => s.category_id === categoryId
   );
 
+  const uploadSinglePhoto = async (item: PhotoItem) => {
+    setPhotoItems((prev) =>
+      prev.map((p) => (p.id === item.id ? { ...p, uploading: true, error: undefined, progress: 10 } : p))
+    );
+
+    try {
+      const { key, publicUrl } = await processAndUploadImage(item.file, {
+        type: 'listing',
+        onProgress: (pct) => {
+          setPhotoItems((prev) =>
+            prev.map((p) => (p.id === item.id ? { ...p, progress: pct } : p))
+          );
+        },
+      });
+
+      setPhotoItems((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? { ...p, key, previewUrl: publicUrl, uploading: false, progress: 100 }
+            : p
+        )
+      );
+    } catch (err: any) {
+      setPhotoItems((prev) =>
+        prev.map((p) =>
+          p.id === item.id
+            ? { ...p, uploading: false, error: err.message || 'Upload failed' }
+            : p
+        )
+      );
+    }
+  };
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setImageError('');
     if (!e.target.files) return;
 
     const files = Array.from(e.target.files);
-    if (images.length + files.length > 5) {
+    if (photoItems.length + files.length > 5) {
       setImageError('You can upload a maximum of 5 images per listing.');
       return;
     }
 
+    const newItems: PhotoItem[] = [];
+
     files.forEach((file) => {
       if (!file.type.startsWith('image/')) {
-        setImageError('Please select valid image files only (PNG, JPG, JPEG).');
+        setImageError('Please select valid image files only (PNG, JPG, WebP).');
         return;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        setImageError('Each image must be under 5MB.');
+      if (file.size > 10 * 1024 * 1024) {
+        setImageError('Each image must be under 10MB.');
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          setImages((prev) => {
-            const updated = [...prev, event.target!.result as string];
-            saveDraft({ images: updated });
-            return updated;
-          });
-        }
+      const item: PhotoItem = {
+        id: `photo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+        uploading: true,
+        progress: 10,
       };
-      reader.readAsDataURL(file);
+      newItems.push(item);
     });
+
+    setPhotoItems((prev) => [...prev, ...newItems]);
+    newItems.forEach((item) => uploadSinglePhoto(item));
   };
 
-  const removeImage = (index: number) => {
-    const updated = images.filter((_, i) => i !== index);
-    setImages(updated);
-    saveDraft({ images: updated });
+  const removeImage = (id: string) => {
+    const item = photoItems.find((p) => p.id === id);
+    if (item?.key) {
+      fetch('/api/upload/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keys: [item.key] }),
+      }).catch(() => {});
+    }
+    setPhotoItems((prev) => prev.filter((p) => p.id !== id));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -176,6 +228,16 @@ export default function SellPage() {
 
     if (!user) {
       router.push('/auth/login?returnUrl=/sell');
+      return;
+    }
+
+    if (photoItems.some((p) => p.uploading)) {
+      setFormError('Please wait for all photos to finish uploading.');
+      return;
+    }
+
+    if (photoItems.some((p) => p.error)) {
+      setFormError('Please remove or retry any failed photo uploads before submitting.');
       return;
     }
 
@@ -207,69 +269,49 @@ export default function SellPage() {
 
     setIsSubmitting(true);
     try {
-      const fallbackImage =
-        listingType === 'service'
-          ? 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'
-          : 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&q=80';
-
-      const finalImages =
-        images.length > 0
-          ? images.map((url, idx) => ({
-              id: `img-${Date.now()}-${idx}`,
-              product_id: '',
-              image_url: url,
-              display_order: idx,
-              is_primary: idx === 0,
-            }))
-          : [
-              {
-                id: `img-${Date.now()}-0`,
-                product_id: '',
-                image_url: fallbackImage,
-                display_order: 0,
-                is_primary: true,
-              },
-            ];
+      const finalImages = photoItems
+        .filter((p) => p.key)
+        .map((p, idx) => ({
+          image_key: p.key!,
+          display_order: idx,
+          is_primary: idx === 0,
+        }));
 
       const splitKeywords = keywords
         .split(',')
         .map((k) => k.trim())
         .filter(Boolean);
 
-      const combinedLocation = `${areaTown.trim()}, ${county}${mapPin.trim() ? ` (${mapPin.trim()})` : ''}`;
-
       const created = await MarketplaceService.createProduct({
         seller_id: user.id,
-        university_id: user.university_id,
         category_id: categoryId,
         subcategory_id: subcategoryId || null,
         title: title.trim(),
         description: description.trim(),
         price: numPrice,
-        condition: listingType === 'service' ? undefined : condition,
+        condition: listingType === 'service' ? null : condition,
         availability: 'available',
         area: areaTown.trim(),
         county,
-        pickup_location: `${areaTown.trim()}, ${county}`,
         brand: listingType === 'service' ? (brand.trim() || user.full_name) : (brand.trim() || null),
         keywords: splitKeywords,
         is_featured: false,
         listing_type: listingType || 'product',
-        working_hours: listingType === 'service' ? workingHours.trim() : undefined,
-        coverage_area: listingType === 'service' ? `${coverageArea.trim()} (${combinedLocation})` : undefined,
-        seller: {
-          ...user,
-          allow_whatsapp: showContactDirectly ? user.allow_whatsapp : false,
-          allow_phone_calls: showContactDirectly ? user.allow_phone_calls : false,
-        },
+        service_pricing_type: listingType === 'service' ? 'starting_at' : null,
+        working_hours: listingType === 'service' ? workingHours.trim() : null,
+        coverage_area: listingType === 'service' ? `${coverageArea.trim()} (${areaTown.trim()}, ${county})` : null,
         images: finalImages,
       });
 
+      if (!created) {
+        throw new Error('Listing creation returned no data.');
+      }
+
       sessionStorage.removeItem('uniplug_sell_draft');
       router.push(`/listings/${created.id}`);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error posting listing:', err);
-      setFormError('Failed to publish listing. Please check your inputs and try again.');
+      setFormError(err.message || 'Failed to publish listing. Please check your inputs and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -397,35 +439,69 @@ export default function SellPage() {
             <span className="font-semibold text-stone-700">
               {listingType === 'service' ? 'Portfolio Photos (Up to 5)' : 'Product Photos (Up to 5)'}
             </span>
-            <span className="text-[10px] text-stone-400">PNG, JPG up to 5MB</span>
+            <span className="text-[10px] text-stone-400">WebP, PNG, JPG up to 10MB</span>
           </div>
 
           {imageError && <p className="text-xs text-red-600 font-medium">{imageError}</p>}
 
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-            {images.map((imgUrl, index) => (
+            {photoItems.map((item) => (
               <div
-                key={index}
-                className="relative aspect-square rounded-lg overflow-hidden border border-stone-200"
+                key={item.id}
+                className="relative aspect-square rounded-lg overflow-hidden border border-stone-200 bg-stone-50 flex flex-col items-center justify-center"
               >
-                <img src={imgUrl} alt="Upload" className="w-full h-full object-cover" />
+                <img
+                  src={item.previewUrl}
+                  alt="Upload preview"
+                  className={`w-full h-full object-cover ${item.uploading ? 'opacity-40' : ''}`}
+                />
+
+                {item.uploading && (
+                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center p-2 text-white">
+                    <Loader2 className="w-4 h-4 animate-spin mb-1" />
+                    <div className="w-full bg-white/30 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-[#D97745] h-full transition-all duration-150"
+                        style={{ width: `${item.progress}%` }}
+                      />
+                    </div>
+                    <span className="text-[9px] font-bold mt-0.5">{item.progress}%</span>
+                  </div>
+                )}
+
+                {item.error && !item.uploading && (
+                  <div className="absolute inset-0 bg-red-950/70 flex flex-col items-center justify-center p-1 text-white text-center">
+                    <span className="text-[9px] text-red-200 line-clamp-2 mb-1">{item.error}</span>
+                    <button
+                      type="button"
+                      onClick={() => uploadSinglePhoto(item)}
+                      className="px-1.5 py-0.5 rounded bg-white text-stone-900 font-bold text-[9px] flex items-center gap-0.5 hover:bg-stone-100"
+                    >
+                      <RotateCcw className="w-2.5 h-2.5" />
+                      <span>Retry</span>
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => removeImage(index)}
-                  className="absolute top-1 right-1 p-1 rounded-full bg-red-600 text-white"
+                  onClick={() => removeImage(item.id)}
+                  className="absolute top-1 right-1 p-1 rounded-full bg-black/60 text-white hover:bg-red-600 transition-colors z-10"
+                  title="Remove"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </div>
             ))}
 
-            {images.length < 5 && (
+            {photoItems.length < 5 && (
               <label className="aspect-square rounded-lg border border-dashed border-stone-300 hover:border-[#D97745] flex flex-col items-center justify-center p-2 text-center cursor-pointer transition-colors bg-white">
                 <Upload className="w-4 h-4 text-[#D97745] mb-1" />
                 <span className="text-[10px] font-semibold text-stone-700">Add Photo</span>
+                <span className="text-[9px] text-stone-400">({photoItems.length}/5)</span>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   multiple
                   onChange={handleImageUpload}
                   className="hidden"

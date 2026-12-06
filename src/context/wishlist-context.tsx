@@ -19,19 +19,22 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (user) {
-      const items = MarketplaceService.getWishlist(user.id);
-      setWishlistIds(items);
-    } else {
-      setWishlistIds([]);
+    async function loadWishlist() {
+      if (user) {
+        const items = await MarketplaceService.getWishlist(user.id);
+        setWishlistIds(items);
+      } else {
+        setWishlistIds([]);
+      }
     }
+    loadWishlist();
   }, [user]);
 
   const isInWishlist = (productId: string): boolean => {
     return wishlistIds.includes(productId);
   };
 
-  const toggleWishlist = (productId: string) => {
+  const toggleWishlist = async (productId: string) => {
     if (!user) {
       if (typeof window !== 'undefined') {
         window.location.href = `/auth/login?returnUrl=${encodeURIComponent(
@@ -40,13 +43,13 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
       }
       return;
     }
-    const result = MarketplaceService.toggleWishlist(user.id, productId);
+    const result = await MarketplaceService.toggleWishlist(user.id, productId);
     setWishlistIds(result.items);
   };
 
-  const removeFromWishlist = (productId: string) => {
+  const removeFromWishlist = async (productId: string) => {
     if (!user) return;
-    const result = MarketplaceService.toggleWishlist(user.id, productId);
+    const result = await MarketplaceService.toggleWishlist(user.id, productId);
     setWishlistIds(result.items);
   };
 

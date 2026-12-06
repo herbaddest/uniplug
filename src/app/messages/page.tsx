@@ -14,10 +14,10 @@ import { Conversation, Message, Profile } from '@/types';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
+import { getImageUrl } from '@/lib/r2/client';
 
 function getOtherParticipant(conv: Conversation, currentUserId?: string) {
-  const effectiveUserId = currentUserId || 'user-001';
-  const isMeBuyer = Boolean(conv.buyer_id === effectiveUserId);
+  const isMeBuyer = Boolean(currentUserId && conv.buyer_id === currentUserId);
   const otherProfile = isMeBuyer ? conv.seller : conv.buyer;
   const otherId = isMeBuyer ? conv.seller_id : conv.buyer_id;
 
@@ -26,10 +26,10 @@ function getOtherParticipant(conv: Conversation, currentUserId?: string) {
     otherProfile?.full_name ||
     (isMeBuyer ? conv.seller?.full_name : conv.buyer?.full_name) ||
     fallbackName;
-  const avatarUrl =
-    otherProfile?.avatar_url ||
-    (isMeBuyer ? conv.seller?.avatar_url : conv.buyer?.avatar_url) ||
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80';
+  const avatarUrl = getImageUrl(
+    otherProfile?.avatar_key || otherProfile?.avatar_url || (isMeBuyer ? conv.seller?.avatar_url : conv.buyer?.avatar_url),
+    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'
+  );
 
   return { id: otherId, name, avatarUrl, profile: otherProfile };
 }
@@ -71,7 +71,7 @@ function MessagesContent() {
       const returnUrl = requestedConvId
         ? `/messages?id=${encodeURIComponent(requestedConvId)}`
         : '/messages';
-      router.push(`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`);
+      router.replace(`/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`);
     }
   }, [authLoading, isAuthenticated, requestedConvId, router]);
 
@@ -290,10 +290,7 @@ function MessagesContent() {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <img
-                  src={
-                    activeConv.product.images?.[0]?.image_url ||
-                    'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=100&q=80'
-                  }
+                  src={getImageUrl(activeConv.product.images?.[0])}
                   alt={activeConv.product.title}
                   className="w-7 h-7 rounded object-cover border border-stone-200 shrink-0"
                 />

@@ -57,17 +57,16 @@ export default function ProductDetailView({
   const [commentInput, setCommentInput] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
 
-  const isService =
-    currentProduct.listing_type === 'service' || currentProduct.id.startsWith('serv-');
+  const isService = currentProduct.listing_type === 'service';
   const isOwnListing = Boolean(user && user.id === currentProduct.seller_id);
   const isSold = currentProduct.availability === 'sold';
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem('campus_market_recent_views');
+      const stored = localStorage.getItem('uniplug_recent_views');
       let ids: string[] = stored ? JSON.parse(stored) : [];
       ids = [currentProduct.id, ...ids.filter((id) => id !== currentProduct.id)].slice(0, 8);
-      localStorage.setItem('campus_market_recent_views', JSON.stringify(ids));
+      localStorage.setItem('uniplug_recent_views', JSON.stringify(ids));
     } catch (e) {
       console.error('Failed to update recent views:', e);
     }
@@ -147,15 +146,15 @@ export default function ProductDetailView({
 
   const seller: Profile = currentProduct.seller || {
     id: currentProduct.seller_id,
-    full_name: 'Verified Seller',
-    email: 'seller@campus.ac.ke',
+    full_name: 'Seller',
+    email: '',
     allow_whatsapp: true,
     allow_phone_calls: true,
-    phone_number: '0712345678',
-    whatsapp_number: '0712345678',
+    phone_number: null,
+    whatsapp_number: null,
     is_verified_seller: true,
     rating: 5.0,
-    reviews_count: 24,
+    reviews_count: 0,
     is_suspended: false,
     is_admin: false,
     created_at: '',
@@ -185,7 +184,7 @@ export default function ProductDetailView({
   const locationText =
     currentProduct.area && currentProduct.county
       ? `${currentProduct.area}, ${currentProduct.county}`
-      : currentProduct.pickup_location;
+      : currentProduct.county || currentProduct.area || 'Kenya';
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-3 sm:py-5 space-y-5 pb-20 sm:pb-8">

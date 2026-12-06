@@ -19,9 +19,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  const refresh = () => {
+  const refresh = async () => {
     if (user) {
-      const items = MarketplaceService.getNotifications(user.id);
+      const items = await MarketplaceService.getNotifications(user.id);
       setNotifications(items);
     } else {
       setNotifications([]);
@@ -32,16 +32,16 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     refresh();
   }, [user]);
 
-  const markAsRead = (id: string) => {
-    MarketplaceService.markNotificationRead(id);
+  const markAsRead = async (id: string) => {
+    await MarketplaceService.markNotificationRead(id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     );
   };
 
-  const markAllAsRead = () => {
+  const markAllAsRead = async () => {
     if (!user) return;
-    MarketplaceService.markAllNotificationsRead(user.id);
+    await MarketplaceService.markAllNotificationsRead(user.id);
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
   };
 

@@ -46,7 +46,7 @@ function SearchContent() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 12;
+  const pageSize = 24;
 
   // Sync state if URL changes
   useEffect(() => {
@@ -71,6 +71,7 @@ function SearchContent() {
         search: searchTerm,
         category: selectedCategory || undefined,
         subcategory: selectedSubcategory || undefined,
+        county: selectedCounty && selectedCounty !== 'all' ? selectedCounty : undefined,
         minPrice: minPrice ? parseInt(minPrice, 10) : undefined,
         maxPrice: maxPrice ? parseInt(maxPrice, 10) : undefined,
         condition: selectedConditions.length > 0 ? selectedConditions : undefined,
@@ -79,16 +80,7 @@ function SearchContent() {
         listing_type: listingType,
       };
 
-      let result = await MarketplaceService.getProducts(filters);
-
-      // Optional county filter
-      if (selectedCounty && selectedCounty !== 'all') {
-        const qCounty = selectedCounty.toLowerCase();
-        result = result.filter((p) =>
-          p.pickup_location.toLowerCase().includes(qCounty)
-        );
-      }
-
+      const result = await MarketplaceService.getProducts(filters, 1, 100);
       setProducts(result);
       setCurrentPage(1);
       setLoading(false);

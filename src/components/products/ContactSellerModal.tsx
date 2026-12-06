@@ -30,16 +30,15 @@ export default function ContactSellerModal({
 
   const seller: Profile = product.seller || {
     id: product.seller_id,
-    full_name: 'Verified Seller',
-    email: 'seller@campus.ac.ke',
+    full_name: 'Seller',
+    email: 'seller@uniplug.ke',
     allow_whatsapp: true,
     allow_phone_calls: true,
     phone_number: '0712345678',
     whatsapp_number: '0712345678',
     is_verified_seller: true,
-    is_verified_student: true,
-    rating: 4.9,
-    reviews_count: 18,
+    rating: 5.0,
+    reviews_count: 0,
     is_suspended: false,
     is_admin: false,
     created_at: '',
@@ -187,7 +186,7 @@ export default function ContactSellerModal({
         {/* Safety Note */}
         <div className="bg-[#FAF7F2] px-5 py-3 border-t border-[#E3DAC9] flex items-center gap-2 text-[11px] text-stone-600">
           <AlertCircle className="w-4 h-4 text-[#E5B94B] shrink-0" />
-          <span>Always arrange meetups in daytime in public campus areas (e.g. Student Center).</span>
+          <span>Always arrange meetups in daytime in public areas (e.g. coffee shop or shopping centre). Inspect before payment.</span>
         </div>
       </div>
     </div>

@@ -56,6 +56,14 @@ function RegisterContent() {
     }
   };
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && document.referrer && !document.referrer.includes('/auth/')) {
+      router.back();
+    } else {
+      router.push('/');
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -77,7 +85,6 @@ function RegisterContent() {
       password,
       phone_number: phone.trim(),
       whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
-      campus_location: 'Nairobi',
     });
     setLoading(false);
 
@@ -85,41 +92,53 @@ function RegisterContent() {
       sessionStorage.removeItem('uniplug_register_draft');
       router.push(returnUrl);
     } else {
-      setError('Registration failed. Please check your details.');
+      setError('Registration failed. Please check your details and try again.');
     }
   };
 
   return (
-    <div className="max-w-sm mx-auto px-4 py-6 space-y-5">
-      {/* Header: Back arrow and short title */}
-      <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
-          title="Back"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </button>
-        <h1 className="text-base sm:text-lg font-bold text-[#242B32]">
-          Create account
-        </h1>
-        <Link
-          href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
-          className="ml-auto text-xs text-[#D97745] font-semibold hover:underline"
-        >
-          Sign in
-        </Link>
-      </div>
-
-      {error && (
-        <div className="p-2.5 rounded-lg bg-red-50 text-xs text-red-600">
-          {error}
+    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
+      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+        {/* Header: Back arrow and link */}
+        <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] transition-colors"
+            title="Back to Marketplace"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Marketplace</span>
+          </button>
+          <Link
+            href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+            className="text-xs text-[#D97745] font-semibold hover:underline"
+          >
+            Sign in
+          </Link>
         </div>
-      )}
 
-      {/* Flat Form (No outer box) */}
-      <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
+        {/* Brand & Heading */}
+        <div className="text-center space-y-1.5 pt-1">
+          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs">
+            UP
+          </div>
+          <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
+            Create an account
+          </h1>
+          <p className="text-xs text-stone-500">
+            Join UniPlug to buy, sell, message, and book services near you.
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600">
+            {error}
+          </div>
+        )}
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
           <label className="block font-semibold text-stone-700 mb-1">
             Full name *
@@ -256,13 +275,24 @@ function RegisterContent() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+          className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>{loading ? 'Creating account...' : 'Create account'}</span>
         </button>
       </form>
+
+      <p className="text-center text-xs text-stone-500 pt-2 border-t border-stone-100">
+        Already have an account?{' '}
+        <Link
+          href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+          className="font-bold text-[#D97745] hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
     </div>
+  </div>
   );
 }
 

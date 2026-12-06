@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { ProductImage } from '@/types';
+import { getImageUrl } from '@/lib/r2/client';
 
 interface ProductGalleryProps {
   images: ProductImage[];
@@ -9,37 +10,33 @@ interface ProductGalleryProps {
 }
 
 export default function ProductGallery({ images, title }: ProductGalleryProps) {
-  const defaultList =
-    images && images.length > 0
-      ? images
-      : [
-          {
-            id: 'default',
-            product_id: 'default',
-            image_url:
-              'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80',
-            display_order: 0,
-            is_primary: true,
-          },
-        ];
-
   const [selectedIndex, setSelectedIndex] = useState(0);
+
+  if (!images || images.length === 0) {
+    return (
+      <div className="relative aspect-4/3 max-h-[340px] sm:max-h-[380px] w-full bg-[#F6F1E8]/40 rounded-xl border border-[#E3DAC9] overflow-hidden flex items-center justify-center text-stone-400 text-xs">
+        No photos available
+      </div>
+    );
+  }
+
+  const mainImageUrl = getImageUrl(images[selectedIndex] || images[0]);
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* Compact Main Image Box */}
+      {/* Main Image */}
       <div className="relative aspect-4/3 max-h-[340px] sm:max-h-[380px] w-full bg-[#F6F1E8]/40 rounded-xl border border-[#E3DAC9] overflow-hidden flex items-center justify-center">
         <img
-          src={defaultList[selectedIndex]?.image_url || defaultList[0].image_url}
+          src={mainImageUrl}
           alt={title}
           className="w-full h-full object-cover transition-transform duration-200"
         />
       </div>
 
       {/* Thumbnails */}
-      {defaultList.length > 1 && (
+      {images.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-          {defaultList.map((img, idx) => (
+          {images.map((img, idx) => (
             <button
               key={img.id || idx}
               type="button"
@@ -51,9 +48,10 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
               }`}
             >
               <img
-                src={img.image_url}
+                src={getImageUrl(img)}
                 alt={`${title} thumbnail ${idx + 1}`}
                 className="w-full h-full object-cover"
+                loading="lazy"
               />
             </button>
           ))}
@@ -62,3 +60,4 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
     </div>
   );
 }
+

@@ -6,6 +6,7 @@ import { Heart, ImageOff } from 'lucide-react';
 import { Product } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useWishlist } from '@/context/wishlist-context';
+import { getImageUrl } from '@/lib/r2/client';
 
 interface ProductCardProps {
   product: Product;
@@ -18,14 +19,14 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const primaryImage =
     !imageError && product.images && product.images.length > 0
-      ? product.images[0].image_url
+      ? getImageUrl(product.images[0])
       : null;
 
   const isSold = product.availability === 'sold';
   const locationText =
     product.area && product.county
       ? `${product.area}, ${product.county}`
-      : product.pickup_location;
+      : product.county || product.area || 'Kenya';
 
   return (
     <div className="group w-full text-left">
