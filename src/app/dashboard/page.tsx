@@ -2,27 +2,28 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Package,
   Heart,
   Settings,
   Shield,
+  AlertCircle,
+  ExternalLink,
+  Star,
+  Check,
   Trash2,
   Edit,
-  AlertCircle,
-  Check,
-  Star,
   LogOut,
-  ExternalLink,
+  ChevronRight,
 } from 'lucide-react';
-import { Product, ProductAvailability } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { useWishlist } from '@/context/wishlist-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
 import { getImageUrl } from '@/lib/r2/client';
+import { Product, ProductAvailability } from '@/types';
 
 type AccountTab = 'listings' | 'saved' | 'settings' | 'security';
 
@@ -147,123 +148,114 @@ function AccountContent() {
   const locationText = user.area && user.county ? `${user.area}, ${user.county}` : (user.county || user.area || 'Kenya');
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-4 sm:py-6 space-y-6 pb-24 sm:pb-8">
-      {/* 1. Profile Section Header (Clean open layout, no oversized box!) */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E3DAC9]">
-        <div className="flex items-center gap-3">
+    <div className="max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-4 pb-24 sm:pb-8">
+      {/* 1. Compact Profile Section Header */}
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200">
+        <div className="flex items-center gap-3 min-w-0">
           <img
             src={
               getImageUrl(user.avatar_key || user.avatar_url, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80')
             }
             alt={user.full_name}
-            className="w-12 h-12 rounded-full object-cover border border-stone-200"
+            className="w-11 h-11 rounded-full object-cover border border-stone-200 shrink-0"
           />
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-[#242B32] leading-tight">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-bold text-[#242B32] truncate">
               {user.full_name}
             </h1>
-            <p className="text-xs text-stone-600 mt-1">
-              {user.email}
+            <p className="text-[11px] text-stone-500 truncate">
+              {locationText} • ★ {user.rating || 5.0}
             </p>
-            <p className="text-xs text-stone-600 mt-0.5">
-              {locationText}
-            </p>
-            <div className="flex items-center gap-1 text-[11px] text-amber-700 font-medium mt-1">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-              <span>{user.rating || 5.0}</span>
-              <span className="text-stone-400">({user.reviews_count || 0} reviews)</span>
-            </div>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('settings')}
-          className="text-xs font-semibold text-stone-700 hover:text-[#D97745] bg-white px-3 py-1.5 rounded-lg border border-stone-200 transition-colors"
-        >
-          Edit Profile
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className="text-xs font-semibold text-stone-700 hover:text-[#D97745] bg-white px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={logout}
+            className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50/50 px-2.5 py-1 rounded-lg border border-red-200/60 transition-colors"
+            title="Sign out"
+          >
+            Logout
+          </button>
+        </div>
       </div>
 
-      {/* 2. Account Tabs */}
-      <div className="flex items-center gap-1 border-b border-stone-200 pb-1 text-xs font-semibold overflow-x-auto no-scrollbar">
+      {/* 2. Compact Grid Tabs (Fits 100% width on all phones without horizontal sprawl) */}
+      <div className="grid grid-cols-4 gap-1 p-1 bg-stone-100 rounded-xl text-xs font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab('listings')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
             activeTab === 'listings'
-              ? 'bg-[#242B32] text-white font-bold'
+              ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
           }`}
         >
           <Package className="w-3.5 h-3.5" />
-          <span>My Listings ({userProducts.length})</span>
+          <span className="truncate">Listings ({userProducts.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('saved')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
             activeTab === 'saved'
-              ? 'bg-[#242B32] text-white font-bold'
+              ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
           }`}
         >
           <Heart className="w-3.5 h-3.5" />
-          <span>Saved Items ({wishlistIds.length})</span>
+          <span className="truncate">Saved ({savedProducts.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
             activeTab === 'settings'
-              ? 'bg-[#242B32] text-white font-bold'
+              ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
           }`}
         >
           <Settings className="w-3.5 h-3.5" />
-          <span>Settings</span>
+          <span className="truncate">Profile</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
+          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
             activeTab === 'security'
-              ? 'bg-[#242B32] text-white font-bold'
+              ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
           }`}
         >
           <Shield className="w-3.5 h-3.5" />
-          <span>Privacy & Security</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={logout}
-          className="ml-auto text-xs text-red-600 hover:text-red-700 font-semibold px-2.5 py-1 rounded hover:bg-red-50 flex items-center gap-1 shrink-0 whitespace-nowrap"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Logout</span>
+          <span className="truncate">Security</span>
         </button>
       </div>
 
-      {/* 3. Tab Contents (Open clean surface, no card-in-card nesting!) */}
+      {/* 3. Tab Contents */}
       <main className="space-y-4">
         {/* TAB A: MY LISTINGS */}
         {activeTab === 'listings' && (
-          <div className="space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-2 border-b border-stone-100">
-              <span className="text-xs font-semibold text-stone-500">
-                Manage your active goods and service listings
-              </span>
-
-              {/* Status Filter */}
-              <div className="flex items-center gap-1 text-xs">
+          <div className="space-y-3">
+            {/* Status Filter Bar */}
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-100 text-xs">
+              <span className="text-stone-500 text-[11px] font-medium">Filter status:</span>
+              <div className="flex items-center gap-1">
                 {(['all', 'available', 'sold', 'unavailable'] as const).map((status) => (
                   <button
                     key={status}
+                    type="button"
                     onClick={() => setListingFilter(status)}
                     className={`px-2 py-0.5 rounded capitalize text-[11px] transition-colors ${
                       listingFilter === status
@@ -278,9 +270,15 @@ function AccountContent() {
             </div>
 
             {filteredListings.length === 0 ? (
-              <div className="text-center py-8 text-xs text-stone-500">
-                <Package className="w-7 h-7 text-stone-300 mx-auto mb-1.5" />
+              <div className="text-center py-8 text-xs text-stone-500 space-y-2">
+                <Package className="w-8 h-8 text-stone-300 mx-auto" />
                 <p>No listings match this filter.</p>
+                <Link
+                  href="/sell"
+                  className="inline-block px-3 py-1.5 bg-[#D97745] text-white rounded-lg font-bold text-xs hover:bg-[#C26332] transition-colors"
+                >
+                  Post a Listing
+                </Link>
               </div>
             ) : (
               <div className="divide-y divide-stone-100">
@@ -288,45 +286,53 @@ function AccountContent() {
                   const isService = product.listing_type === 'service';
 
                   return (
-                    <div
-                      key={product.id}
-                      className="py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="flex items-center gap-3">
+                    <div key={product.id} className="py-2.5 space-y-2">
+                      <div className="flex items-start gap-2.5">
                         <img
                           src={getImageUrl(product.images[0])}
                           alt={product.title}
-                          className="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0"
+                          className="w-14 h-14 rounded-lg object-cover border border-stone-200 shrink-0"
                         />
-                        <div>
-                          <div className="flex items-center gap-2 text-[11px] text-stone-500 mb-0.5">
-                            <span className="font-semibold text-stone-700 capitalize">
-                              {isService ? 'Service' : (product.condition || 'Product')}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1 mb-0.5">
+                            <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wide">
+                              {isService ? 'Service' : product.condition || 'Product'}
                             </span>
-                            <span>•</span>
-                            <span className={product.availability === 'sold' ? 'text-red-600 font-bold uppercase' : 'text-stone-500'}>
-                              {product.availability === 'sold' ? 'Sold' : 'Active'}
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                product.availability === 'sold'
+                                  ? 'bg-red-50 text-red-600'
+                                  : product.availability === 'unavailable'
+                                  ? 'bg-stone-100 text-stone-600'
+                                  : 'bg-emerald-50 text-emerald-700'
+                              }`}
+                            >
+                              {product.availability === 'sold'
+                                ? 'Sold'
+                                : product.availability === 'unavailable'
+                                ? 'Paused'
+                                : 'Active'}
                             </span>
                           </div>
                           <Link
                             href={`/listings/${product.id}`}
-                            className="font-semibold text-[#242B32] hover:text-[#D97745] line-clamp-1 text-xs sm:text-sm"
+                            className="font-semibold text-xs sm:text-sm text-[#242B32] hover:text-[#D97745] truncate block"
                           >
                             {product.title}
                           </Link>
-                          <span className="text-[#D97745] font-bold">{formatCurrency(product.price)}</span>
+                          <span className="font-bold text-[#D97745] text-xs">
+                            {formatCurrency(product.price)}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 self-end sm:self-center">
-                        <span className="text-[11px] text-stone-400 mr-2 hidden sm:block">
-                          {product.views_count} views
-                        </span>
-
+                      {/* Action Buttons: Unified, tidy row below item info */}
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-stone-100 text-xs">
                         {!isService && product.availability === 'available' && (
                           <button
+                            type="button"
                             onClick={() => handleStatusChange(product.id, 'sold')}
-                            className="px-2 py-1 rounded bg-stone-100 text-stone-700 hover:bg-stone-200 font-semibold text-[11px]"
+                            className="flex-1 py-1 px-2 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-semibold text-center transition-colors"
                           >
                             Mark Sold
                           </button>
@@ -334,15 +340,17 @@ function AccountContent() {
 
                         {product.availability === 'available' ? (
                           <button
+                            type="button"
                             onClick={() => handleStatusChange(product.id, 'unavailable')}
-                            className="px-2 py-1 rounded bg-stone-100 text-stone-600 hover:bg-stone-200 text-[11px]"
+                            className="flex-1 py-1 px-2 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-600 text-[11px] font-semibold text-center transition-colors"
                           >
                             Pause
                           </button>
                         ) : (
                           <button
+                            type="button"
                             onClick={() => handleStatusChange(product.id, 'available')}
-                            className="px-2 py-1 rounded bg-[#D97745]/10 text-[#D97745] font-semibold text-[11px]"
+                            className="flex-1 py-1 px-2 rounded-md bg-[#D97745]/10 hover:bg-[#D97745]/20 text-[#D97745] text-[11px] font-semibold text-center transition-colors"
                           >
                             Reactivate
                           </button>
@@ -350,16 +358,17 @@ function AccountContent() {
 
                         <Link
                           href={`/listings/${product.id}/edit`}
-                          className="p-1 text-stone-400 hover:text-[#242B32]"
-                          title="Edit"
+                          className="py-1 px-2.5 rounded-md border border-stone-200 text-stone-600 hover:text-[#242B32] hover:bg-stone-50 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                         >
-                          <Edit className="w-3.5 h-3.5" />
+                          <Edit className="w-3 h-3" />
+                          <span>Edit</span>
                         </Link>
 
                         <button
+                          type="button"
                           onClick={() => handleDeleteListing(product.id)}
-                          className="p-1 text-stone-400 hover:text-red-600"
-                          title="Delete"
+                          className="p-1 rounded-md text-stone-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          title="Delete listing"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -374,18 +383,18 @@ function AccountContent() {
 
         {/* TAB B: SAVED ITEMS */}
         {activeTab === 'saved' && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <span className="text-xs font-semibold text-stone-500 block pb-1 border-b border-stone-100">
               {savedProducts.length} Saved {savedProducts.length === 1 ? 'Item' : 'Items'}
             </span>
 
             {savedProducts.length === 0 ? (
-              <div className="text-center py-8 text-xs text-stone-500">
-                <Heart className="w-7 h-7 text-stone-300 mx-auto mb-1.5" />
-                <p className="mb-2">No saved items yet.</p>
+              <div className="text-center py-8 text-xs text-stone-500 space-y-2">
+                <Heart className="w-8 h-8 text-stone-300 mx-auto" />
+                <p>No saved items yet.</p>
                 <Link
                   href="/search"
-                  className="text-xs font-bold text-[#D97745] hover:underline"
+                  className="inline-block text-xs font-bold text-[#D97745] hover:underline"
                 >
                   Browse Marketplace
                 </Link>
@@ -554,11 +563,11 @@ function AccountContent() {
                   <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
                 </Link>
                 <Link href="/terms" className="text-stone-700 hover:text-[#D97745] hover:underline flex items-center justify-between py-1">
-                  <span>Terms of Service (Draft)</span>
+                  <span>Terms of Service</span>
                   <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
                 </Link>
                 <Link href="/privacy" className="text-stone-700 hover:text-[#D97745] hover:underline flex items-center justify-between py-1">
-                  <span>Privacy Policy (Draft)</span>
+                  <span>Privacy Policy</span>
                   <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
                 </Link>
               </div>
