@@ -164,7 +164,7 @@ function SearchContent() {
   }, [products, currentPage, pageSize]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3">
+    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 sm:pb-8">
       {/* Category Name as Title (No breadcrumb clutter, flat layout) */}
       <div className="flex items-center gap-2">
         <button

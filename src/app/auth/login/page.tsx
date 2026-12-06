@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, LogIn, Sparkles } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
 
 function LoginContent() {
   const router = useRouter();
@@ -16,18 +17,23 @@ function LoginContent() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const isSupabase = isSupabaseConfigured();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    const success = await login(email.trim());
+    const success = await login(email.trim(), password);
     setLoading(false);
     if (success) {
       router.push(returnUrl);
     } else {
-      setError('Invalid credentials. Please try again or select a demo account below.');
+      setError(
+        isSupabase
+          ? 'Invalid email or password. Please try again or create an account.'
+          : 'Invalid credentials. Please try again or select a demo account below.'
+      );
     }
   };
 
@@ -105,34 +111,36 @@ function LoginContent() {
         </button>
       </form>
 
-      {/* Demo logins (Development mode, NO admin label) */}
-      <div className="pt-4 border-t border-stone-200/80 space-y-2">
-        <span className="text-[11px] font-semibold text-stone-500 block">
-          Quick demo sign in:
-        </span>
-        <div className="space-y-1.5">
-          {availableUsers.map((u) => (
-            <button
-              key={u.id}
-              type="button"
-              onClick={() => handleDemoSelect(u.id)}
-              className="w-full text-left p-2 rounded-lg border border-stone-200 hover:border-[#D97745] hover:bg-stone-50 flex items-center justify-between text-xs transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <img
-                  src={u.avatar_url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80'}
-                  alt={u.full_name}
-                  className="w-6 h-6 rounded-full object-cover"
-                />
-                <span className="font-medium text-[#242B32]">{u.full_name}</span>
-              </div>
-              <span className="text-[11px] text-[#D97745] font-semibold">
-                Continue →
-              </span>
-            </button>
-          ))}
+      {/* Demo logins (Shown only in development mode when Supabase is not configured) */}
+      {!isSupabase && (
+        <div className="pt-4 border-t border-stone-200/80 space-y-2">
+          <span className="text-[11px] font-semibold text-stone-500 block">
+            Quick demo sign in:
+          </span>
+          <div className="space-y-1.5">
+            {availableUsers.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => handleDemoSelect(u.id)}
+                className="w-full text-left p-2 rounded-lg border border-stone-200 hover:border-[#D97745] hover:bg-stone-50 flex items-center justify-between text-xs transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <img
+                    src={u.avatar_url || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80'}
+                    alt={u.full_name}
+                    className="w-6 h-6 rounded-full object-cover"
+                  />
+                  <span className="font-medium text-[#242B32]">{u.full_name}</span>
+                </div>
+                <span className="text-[11px] text-[#D97745] font-semibold">
+                  Continue →
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

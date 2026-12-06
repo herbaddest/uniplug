@@ -74,7 +74,9 @@ function RegisterContent() {
     const success = await register({
       full_name: fullName.trim(),
       email: email.trim(),
+      password,
       phone_number: phone.trim(),
+      whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
       campus_location: 'Nairobi',
     });
     setLoading(false);

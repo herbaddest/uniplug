@@ -112,7 +112,7 @@ export function initLocalData() {
     setLocalItem(STORAGE_KEYS.USERS, localUsers);
   }
 
-  localConversations = getLocalItem<Conversation[]>(STORAGE_KEYS.CONVERSATIONS, [
+  const defaultConversations: Conversation[] = [
     {
       id: 'conv-001',
       product_id: 'prod-001',
@@ -126,9 +126,43 @@ export function initLocalData() {
       seller: localUsers.find((u) => u.id === 'user-001'),
       unread_count: 1,
     },
-  ]);
+    {
+      id: 'conv-002',
+      product_id: 'prod-002',
+      buyer_id: 'user-001',
+      seller_id: 'user-003',
+      last_message_at: '2026-03-01T10:00:00Z',
+      last_message_preview: 'Hi Kevin, is the study desk still available for pickup today?',
+      created_at: '2026-03-01T10:00:00Z',
+      product: localProducts.find((p) => p.id === 'prod-002'),
+      buyer: localUsers.find((u) => u.id === 'user-001'),
+      seller: localUsers.find((u) => u.id === 'user-003'),
+      unread_count: 0,
+    },
+    {
+      id: 'conv-003',
+      product_id: 'prod-003',
+      buyer_id: 'user-004',
+      seller_id: 'user-001',
+      last_message_at: '2026-03-02T16:20:00Z',
+      last_message_preview: 'Great, see you in 10 minutes at the entrance!',
+      created_at: '2026-03-02T14:00:00Z',
+      product: localProducts.find((p) => p.id === 'prod-003'),
+      buyer: localUsers.find((u) => u.id === 'user-004'),
+      seller: localUsers.find((u) => u.id === 'user-001'),
+      unread_count: 0,
+    },
+  ];
 
-  localMessages = getLocalItem<Record<string, Message[]>>(STORAGE_KEYS.MESSAGES, {
+  localConversations = getLocalItem<Conversation[]>(STORAGE_KEYS.CONVERSATIONS, defaultConversations);
+  for (const defC of defaultConversations) {
+    if (!localConversations.some((c) => c.id === defC.id)) {
+      localConversations.push(defC);
+    }
+  }
+  setLocalItem(STORAGE_KEYS.CONVERSATIONS, localConversations);
+
+  const defaultMessages: Record<string, Message[]> = {
     'conv-001': [
       {
         id: 'msg-001',
@@ -155,7 +189,187 @@ export function initLocalData() {
         created_at: '2026-02-28T14:30:00Z',
       },
     ],
-  });
+    'conv-002': [
+      {
+        id: 'msg-201',
+        conversation_id: 'conv-002',
+        sender_id: 'user-001',
+        content: 'Hi Kevin, is the study desk still available for pickup today?',
+        is_read: true,
+        created_at: '2026-03-01T10:00:00Z',
+      },
+    ],
+    'conv-003': [
+      {
+        id: 'msg-301',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Hello! Is the Sony WH-1000XM4 headphone still available?',
+        is_read: true,
+        created_at: '2026-03-02T14:00:00Z',
+      },
+      {
+        id: 'msg-302',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'Hi Mercy! Yes, it is still available.',
+        is_read: true,
+        created_at: '2026-03-02T14:05:00Z',
+      },
+      {
+        id: 'msg-303',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Awesome. What is the battery health like?',
+        is_read: true,
+        created_at: '2026-03-02T14:08:00Z',
+      },
+      {
+        id: 'msg-304',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'It easily lasts 28-30 hours with ANC turned on. Almost like new.',
+        is_read: true,
+        created_at: '2026-03-02T14:12:00Z',
+      },
+      {
+        id: 'msg-305',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Does it come with the original carrying case and airplane adapter?',
+        is_read: true,
+        created_at: '2026-03-02T14:15:00Z',
+      },
+      {
+        id: 'msg-306',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'Yes, everything that was in the box is included.',
+        is_read: true,
+        created_at: '2026-03-02T14:20:00Z',
+      },
+      {
+        id: 'msg-307',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Great. Are there any scratches on the earcups?',
+        is_read: true,
+        created_at: '2026-03-02T14:25:00Z',
+      },
+      {
+        id: 'msg-308',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'No scratches, clean padding and properly sanitised.',
+        is_read: true,
+        created_at: '2026-03-02T14:30:00Z',
+      },
+      {
+        id: 'msg-309',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Can you do KSh 17,000 for it?',
+        is_read: true,
+        created_at: '2026-03-02T14:40:00Z',
+      },
+      {
+        id: 'msg-310',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'KSh 18,500 is the best I can do considering its condition.',
+        is_read: true,
+        created_at: '2026-03-02T14:45:00Z',
+      },
+      {
+        id: 'msg-311',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'How about KSh 18,000? I can pick it up today.',
+        is_read: true,
+        created_at: '2026-03-02T14:50:00Z',
+      },
+      {
+        id: 'msg-312',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'Alright, KSh 18,000 works if you can meet today.',
+        is_read: true,
+        created_at: '2026-03-02T14:55:00Z',
+      },
+      {
+        id: 'msg-313',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Deal! Where are you located?',
+        is_read: true,
+        created_at: '2026-03-02T15:00:00Z',
+      },
+      {
+        id: 'msg-314',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'I am in Westlands, near Sarit Centre.',
+        is_read: true,
+        created_at: '2026-03-02T15:10:00Z',
+      },
+      {
+        id: 'msg-315',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'That is super close to me. Can we meet around 4 PM at the food court?',
+        is_read: true,
+        created_at: '2026-03-02T15:20:00Z',
+      },
+      {
+        id: 'msg-316',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: '4 PM at Java House Sarit Centre works well.',
+        is_read: true,
+        created_at: '2026-03-02T15:25:00Z',
+      },
+      {
+        id: 'msg-317',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Sounds perfect. Will I be able to pair it with my phone to test ANC and sound?',
+        is_read: true,
+        created_at: '2026-03-02T15:35:00Z',
+      },
+      {
+        id: 'msg-318',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'Yes, absolutely! I will have it charged up so you can test thoroughly.',
+        is_read: true,
+        created_at: '2026-03-02T15:40:00Z',
+      },
+      {
+        id: 'msg-319',
+        conversation_id: 'conv-003',
+        sender_id: 'user-004',
+        content: 'Thanks Brian, heading there now in a cab.',
+        is_read: true,
+        created_at: '2026-03-02T16:10:00Z',
+      },
+      {
+        id: 'msg-320',
+        conversation_id: 'conv-003',
+        sender_id: 'user-001',
+        content: 'Great, see you in 10 minutes at the entrance!',
+        is_read: true,
+        created_at: '2026-03-02T16:20:00Z',
+      },
+    ],
+  };
+
+  localMessages = getLocalItem<Record<string, Message[]>>(STORAGE_KEYS.MESSAGES, defaultMessages);
+  for (const [cId, msgs] of Object.entries(defaultMessages)) {
+    if (!localMessages[cId] || localMessages[cId].length === 0) {
+      localMessages[cId] = msgs;
+    }
+  }
+  setLocalItem(STORAGE_KEYS.MESSAGES, localMessages);
 
   localNotifications = getLocalItem<Notification[]>(STORAGE_KEYS.NOTIFICATIONS, [
     {
@@ -232,11 +446,16 @@ export const MarketplaceService = {
         }
 
         const { data, error } = await query;
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           return data as Product[];
         }
+        if (error) {
+          console.error('Supabase getProducts error:', error);
+          return [];
+        }
       } catch (err) {
-        console.warn('Falling back to local store:', err);
+        console.error('Supabase getProducts error:', err);
+        return [];
       }
     }
 
@@ -413,6 +632,28 @@ export const MarketplaceService = {
   },
 
   async getSellerProducts(sellerId: string): Promise<Product[]> {
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from('products')
+          .select('*, seller:profiles(*), category:categories(*), images:product_images(*)')
+          .eq('seller_id', sellerId)
+          .order('created_at', { ascending: false });
+
+        if (!error && data) {
+          return data as Product[];
+        }
+        if (error) {
+          console.error('Supabase getSellerProducts error:', error);
+          return [];
+        }
+      } catch (err) {
+        console.error('Supabase getSellerProducts error:', err);
+        return [];
+      }
+    }
+
     if (typeof window !== 'undefined') initLocalData();
     const all = localProducts.length > 0 ? localProducts : MOCK_PRODUCTS;
     return all.filter((p) => p.seller_id === sellerId);
@@ -466,6 +707,12 @@ export const MarketplaceService = {
             keywords: newProduct.keywords,
             is_featured: newProduct.is_featured,
             is_student_business: newProduct.is_student_business,
+            listing_type: newProduct.listing_type || 'product',
+            area: newProduct.area || null,
+            county: newProduct.county || null,
+            service_pricing_type: newProduct.service_pricing_type || null,
+            working_hours: newProduct.working_hours || null,
+            coverage_area: newProduct.coverage_area || null,
           },
         ]);
       } catch (err) {
@@ -558,6 +805,32 @@ export const MarketplaceService = {
   async getConversations(userId: string): Promise<Conversation[]> {
     if (typeof window !== 'undefined') initLocalData();
 
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from('conversations')
+          .select(`
+            *,
+            product:products(*),
+            buyer:profiles!conversations_buyer_id_fkey(*),
+            seller:profiles!conversations_seller_id_fkey(*)
+          `)
+          .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+          .order('last_message_at', { ascending: false });
+
+        if (!error && data) {
+          return data as Conversation[];
+        }
+        if (error) {
+          console.error('Supabase getConversations error:', error);
+          return [];
+        }
+      } catch (err) {
+        console.error('Supabase getConversations error:', err);
+      }
+    }
+
     return localConversations
       .filter((c) => c.buyer_id === userId || c.seller_id === userId)
       .map((conv) => {
@@ -566,12 +839,12 @@ export const MarketplaceService = {
             localProducts.find((p) => p.id === conv.product_id) ||
             MOCK_PRODUCTS.find((p) => p.id === conv.product_id);
         }
-        if (!conv.buyer && conv.buyer_id) {
+        if (!conv.buyer || !conv.buyer.full_name || !conv.buyer.avatar_url) {
           conv.buyer =
             localUsers.find((u) => u.id === conv.buyer_id) ||
             MOCK_USERS.find((u) => u.id === conv.buyer_id);
         }
-        if (!conv.seller && conv.seller_id) {
+        if (!conv.seller || !conv.seller.full_name || !conv.seller.avatar_url) {
           conv.seller =
             localUsers.find((u) => u.id === conv.seller_id) ||
             MOCK_USERS.find((u) => u.id === conv.seller_id);
@@ -586,6 +859,29 @@ export const MarketplaceService = {
 
   async getConversationById(id: string): Promise<Conversation | null> {
     if (typeof window !== 'undefined') initLocalData();
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from('conversations')
+          .select(`
+            *,
+            product:products(*),
+            buyer:profiles!conversations_buyer_id_fkey(*),
+            seller:profiles!conversations_seller_id_fkey(*)
+          `)
+          .eq('id', id)
+          .maybeSingle();
+
+        if (!error && data) {
+          return data as Conversation;
+        }
+      } catch (err) {
+        console.error('Supabase getConversationById error:', err);
+      }
+    }
+
     const conv = localConversations.find((c) => c.id === id);
     if (!conv) return null;
     if (!conv.product && conv.product_id) {
@@ -593,12 +889,12 @@ export const MarketplaceService = {
         localProducts.find((p) => p.id === conv.product_id) ||
         MOCK_PRODUCTS.find((p) => p.id === conv.product_id);
     }
-    if (!conv.buyer && conv.buyer_id) {
+    if (!conv.buyer || !conv.buyer.full_name || !conv.buyer.avatar_url) {
       conv.buyer =
         localUsers.find((u) => u.id === conv.buyer_id) ||
         MOCK_USERS.find((u) => u.id === conv.buyer_id);
     }
-    if (!conv.seller && conv.seller_id) {
+    if (!conv.seller || !conv.seller.full_name || !conv.seller.avatar_url) {
       conv.seller =
         localUsers.find((u) => u.id === conv.seller_id) ||
         MOCK_USERS.find((u) => u.id === conv.seller_id);
@@ -608,6 +904,27 @@ export const MarketplaceService = {
 
   async getMessages(conversationId: string): Promise<Message[]> {
     if (typeof window !== 'undefined') initLocalData();
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true });
+
+        if (!error && data) {
+          return data as Message[];
+        }
+        if (error) {
+          console.error('Supabase getMessages error:', error);
+          return [];
+        }
+      } catch (err) {
+        console.error('Supabase getMessages error:', err);
+      }
+    }
 
     return localMessages[conversationId] || [];
   },
@@ -654,6 +971,29 @@ export const MarketplaceService = {
       });
     }
 
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        await supabase.from('messages').insert({
+          id: newMessage.id,
+          conversation_id: conversationId,
+          sender_id: senderId,
+          content,
+          image_url: imageUrl || null,
+          is_read: false,
+        });
+        await supabase
+          .from('conversations')
+          .update({
+            last_message_at: newMessage.created_at,
+            last_message_preview: content,
+          })
+          .eq('id', conversationId);
+      } catch (err) {
+        console.error('Supabase message insert error:', err);
+      }
+    }
+
     return newMessage;
   },
 
@@ -663,6 +1003,41 @@ export const MarketplaceService = {
     sellerId: string
   ): Promise<Conversation> {
     if (typeof window !== 'undefined') initLocalData();
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data: existingDb } = await supabase
+          .from('conversations')
+          .select('*, product:products(*), buyer:profiles!conversations_buyer_id_fkey(*), seller:profiles!conversations_seller_id_fkey(*)')
+          .eq('product_id', productId)
+          .eq('buyer_id', buyerId)
+          .eq('seller_id', sellerId)
+          .maybeSingle();
+
+        if (existingDb) {
+          return existingDb as Conversation;
+        }
+
+        const { data: newDb } = await supabase
+          .from('conversations')
+          .insert({
+            product_id: productId,
+            buyer_id: buyerId,
+            seller_id: sellerId,
+            last_message_at: new Date().toISOString(),
+            last_message_preview: 'New conversation',
+          })
+          .select('*, product:products(*), buyer:profiles!conversations_buyer_id_fkey(*), seller:profiles!conversations_seller_id_fkey(*)')
+          .single();
+
+        if (newDb) {
+          return newDb as Conversation;
+        }
+      } catch (err) {
+        console.error('Supabase conversation creation error:', err);
+      }
+    }
 
     let existing = localConversations.find(
       (c) => c.product_id === productId && c.buyer_id === buyerId && c.seller_id === sellerId

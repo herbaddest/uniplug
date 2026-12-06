@@ -86,16 +86,22 @@ CREATE TABLE products (
     subcategory_id UUID REFERENCES subcategories(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
-    price INTEGER NOT NULL CHECK (price >= 0), -- Price in KSh
-    condition TEXT NOT NULL CHECK (condition IN ('Brand New', 'Like New', 'Good', 'Fair', 'Refurbished')),
+    price INTEGER NOT NULL CHECK (price >= 0), -- Price in KSh (or base service fee)
+    condition TEXT CHECK (condition IN ('Brand New', 'Like New', 'Good', 'Fair', 'Refurbished')),
     availability TEXT NOT NULL DEFAULT 'available' CHECK (availability IN ('available', 'sold', 'unavailable')),
-    pickup_location TEXT NOT NULL, -- e.g. "Library Gate / Student Center"
+    listing_type TEXT NOT NULL DEFAULT 'product' CHECK (listing_type IN ('product', 'service')),
+    area TEXT,
+    county TEXT,
+    pickup_location TEXT NOT NULL, -- e.g. "Westlands, Nairobi"
     brand TEXT,
     keywords TEXT[] DEFAULT '{}',
     views_count INTEGER NOT NULL DEFAULT 0,
     enquiries_count INTEGER NOT NULL DEFAULT 0,
     is_featured BOOLEAN NOT NULL DEFAULT false,
     is_student_business BOOLEAN NOT NULL DEFAULT false,
+    service_pricing_type TEXT CHECK (service_pricing_type IN ('starting_at', 'fixed', 'hourly')),
+    working_hours TEXT,
+    coverage_area TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

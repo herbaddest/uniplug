@@ -10,8 +10,15 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
-  login: (email: string) => Promise<boolean>;
-  register: (data: { full_name: string; email: string; phone_number: string; campus_location: string }) => Promise<boolean>;
+  login: (email: string, password?: string) => Promise<boolean>;
+  register: (data: {
+    full_name: string;
+    email: string;
+    phone_number: string;
+    whatsapp_number?: string;
+    password?: string;
+    campus_location?: string;
+  }) => Promise<boolean>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
   switchUser: (userId: string) => void;
@@ -28,41 +35,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [availableUsers, setAvailableUsers] = useState<Profile[]>(MOCK_USERS);
 
   useEffect(() => {
-    // Check saved user in localStorage
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem(AUTH_STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setUser(parsed);
-        } else {
-          // Default to Brian Mwangi (active student & seller) for seamless initial dev exploration
-          setUser(MOCK_USERS[0]);
-          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(MOCK_USERS[0]));
+    async function initAuth() {
+      if (typeof window !== 'undefined') {
+        if (isSupabaseConfigured()) {
+          try {
+            const supabase = createClient();
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session?.user) {
+              const { data: profile } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', session.user.id)
+                .maybeSingle();
+
+              if (profile) {
+                setUser(profile as Profile);
+                localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(profile));
+                setLoading(false);
+                return;
+              }
+            }
+          } catch (e) {
+            console.error('Supabase session load error:', e);
+          }
+          // Supabase configured: start signed out if no active session
+          setUser(null);
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+          setLoading(false);
+          return;
         }
-      } catch (e) {
-        console.error('Failed to load user session:', e);
-        setUser(MOCK_USERS[0]);
+
+        // Demo mode (Supabase not yet configured):
+        try {
+          const saved = localStorage.getItem(AUTH_STORAGE_KEY);
+          if (saved) {
+            setUser(JSON.parse(saved));
+          } else {
+            setUser(null);
+          }
+        } catch {
+          setUser(null);
+        }
       }
+      setLoading(false);
     }
-    setLoading(false);
+
+    initAuth();
   }, []);
 
-  const login = async (email: string): Promise<boolean> => {
+  const login = async (email: string, password = 'password123'): Promise<boolean> => {
     setLoading(true);
     try {
       if (isSupabaseConfigured()) {
         const supabase = createClient();
         const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password: 'password123',
+          email: email.trim(),
+          password,
         });
         if (!error && data.user) {
           const { data: profile } = await supabase
             .from('profiles')
             .select('*')
             .eq('id', data.user.id)
-            .single();
+            .maybeSingle();
           if (profile) {
             setUser(profile as Profile);
             localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(profile));
@@ -70,9 +105,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return true;
           }
         }
+        setLoading(false);
+        return false;
       }
 
-      // Fallback matching
+      // Fallback matching for local demo
       const found = availableUsers.find(
         (u) => u.email.toLowerCase() === email.toLowerCase()
       );
@@ -83,29 +120,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return true;
       }
 
-      // Create new profile on the fly if not found
-      const newProfile: Profile = {
-        id: `user-${Date.now()}`,
-        full_name: email.split('@')[0],
-        email,
-        phone_number: '0700000000',
-        whatsapp_number: '0700000000',
-        allow_whatsapp: true,
-        allow_phone_calls: true,
-        is_verified_seller: true,
-        is_verified_student: true,
-        rating: 5.0,
-        reviews_count: 0,
-        is_suspended: false,
-        is_admin: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
-      setUser(newProfile);
-      setAvailableUsers((prev) => [...prev, newProfile]);
-      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(newProfile));
       setLoading(false);
-      return true;
+      return false;
     } catch {
       setLoading(false);
       return false;
@@ -116,9 +132,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     full_name: string;
     email: string;
     phone_number: string;
-    campus_location: string;
+    whatsapp_number?: string;
+    password?: string;
+    campus_location?: string;
   }): Promise<boolean> => {
     setLoading(true);
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        const { data: authData, error: authErr } = await supabase.auth.signUp({
+          email: data.email,
+          password: 'password123',
+        });
+
+        if (!authErr && authData.user) {
+          const profileData: Partial<Profile> = {
+            id: authData.user.id,
+            full_name: data.full_name,
+            email: data.email,
+            phone_number: data.phone_number,
+            whatsapp_number: data.phone_number,
+            allow_whatsapp: true,
+            allow_phone_calls: true,
+            campus_location: data.campus_location,
+            is_verified_seller: true,
+            is_verified_student: true,
+            rating: 5.0,
+            reviews_count: 0,
+            is_suspended: false,
+            is_admin: false,
+          };
+          await supabase.from('profiles').insert(profileData);
+          const newProfile = profileData as Profile;
+          setUser(newProfile);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(newProfile));
+          }
+          setLoading(false);
+          return true;
+        }
+      } catch (err) {
+        console.error('Supabase registration error:', err);
+      }
+    }
+
     const newProfile: Profile = {
       id: `user-${Date.now()}`,
       full_name: data.full_name,
@@ -148,6 +206,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        await supabase.auth.signOut();
+      } catch (err) {
+        console.error('Supabase signout error:', err);
+      }
+    }
     setUser(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem(AUTH_STORAGE_KEY);
@@ -156,6 +222,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = async (updates: Partial<Profile>) => {
     if (!user) return;
+
+    if (isSupabaseConfigured()) {
+      try {
+        const supabase = createClient();
+        await supabase.from('profiles').update(updates).eq('id', user.id);
+      } catch (err) {
+        console.error('Supabase updateProfile error:', err);
+      }
+    }
+
     const updated: Profile = {
       ...user,
       ...updates,
