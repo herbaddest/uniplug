@@ -31,27 +31,27 @@ export default async function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-2 sm:py-4 space-y-6 sm:space-y-8 pb-24 md:pb-8">
-      {/* 1. Compact Hero with Integrated Search */}
+      {/* 1. Hero Banner */}
       <HeroBanner />
 
-      {/* 2. Compact Category Discovery */}
+      {/* 2. Category Discovery */}
       <CategoryShowcase />
 
       {/* 3. Real Listings or Clean Empty State for New Launch */}
       {allListings.length === 0 ? (
         <div className="py-12 px-4 text-center max-w-md mx-auto space-y-3">
-          <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center mx-auto text-stone-400">
+          <div className="w-10 h-10 rounded-full border-2 border-[#D97745] flex items-center justify-center mx-auto text-[#D97745]">
             <PlusCircle className="w-6 h-6 text-[#D97745]" />
           </div>
-          <h2 className="text-base font-bold text-[#242B32]">
+          <h2 className="text-base sm:text-lg font-bold text-[#242B32]">
             Welcome to UniPlug!
           </h2>
-          <p className="text-xs text-stone-500 leading-relaxed">
+          <p className="text-xs text-stone-500 leading-relaxed max-w-sm mx-auto">
             There are no listings posted yet. Be the first to sell a product or offer a service near you!
           </p>
           <Link
             href="/sell"
-            className="inline-flex items-center gap-1.5 bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors shadow-xs"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Post the First Listing</span>
