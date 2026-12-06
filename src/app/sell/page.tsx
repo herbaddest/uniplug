@@ -394,7 +394,7 @@ export default function SellPage() {
 
   // STEP 2: TAILORED FORM (Flat, open layout, no outer box, no struck-through/original price)
   return (
-    <div className="max-w-xl mx-auto px-4 py-4 space-y-5 pb-24 sm:pb-8">
+    <div className="max-w-xl mx-auto px-4 py-4 space-y-5 pb-28 sm:pb-8">
       {/* Header: One back arrow and title, no outer box */}
       <div className="flex items-center justify-between pb-3 border-b border-stone-200">
         <div className="flex items-center gap-2.5">

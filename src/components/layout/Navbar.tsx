@@ -219,7 +219,7 @@ function NavbarContent() {
             {/* Messages Shortcut (Desktop only; on mobile it's in bottom nav) */}
             <Link
               href="/messages"
-              className="hidden sm:flex relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
+              className="hidden md:flex relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
               title="Messages"
             >
               <MessageSquare className="w-5 h-5" />
@@ -258,7 +258,7 @@ function NavbarContent() {
 
               {/* Exact Account Menu Structure: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout */}
               {isUserMenuOpen && user && (
-                <div className="absolute right-0 mt-2 w-[220px] max-w-[calc(100vw-2rem)] bg-white border border-stone-200 rounded-xl shadow-xl py-2 z-50 text-xs">
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-xl py-2 z-50 text-xs">
                   <div className="px-4 py-2 border-b border-stone-100">
                     <p className="font-bold text-[#242B32] truncate">{user.full_name}</p>
                     <p className="text-[11px] text-stone-400 truncate">{user.email}</p>

@@ -164,7 +164,7 @@ function SearchContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 sm:pb-8">
+    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 md:pb-8">
       {/* Category Name as Title */}
       <div className="flex items-center gap-2">
         <button

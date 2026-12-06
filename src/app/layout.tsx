@@ -19,8 +19,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  viewportFit: 'cover',
-  interactiveWidget: 'resizes-content',
+  maximumScale: 5,
 };
 
 export default function RootLayout({
@@ -30,7 +29,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} min-h-screen min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased`}>
+      <body className={`${inter.className} min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased max-w-full overflow-x-hidden`}>
         <AuthProvider>
           <WishlistProvider>
             <NotificationProvider>

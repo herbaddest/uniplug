@@ -260,7 +260,7 @@ function RegisterContent() {
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
       <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
         {/* Top bar */}
-        <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+        <div className="flex items-center pb-3 border-b border-stone-100">
           <button
             type="button"
             onClick={handleBack}
@@ -270,12 +270,6 @@ function RegisterContent() {
             <ArrowLeft className="w-4 h-4" />
             <span>{step === 'verify' ? 'Change Details' : 'Back to Marketplace'}</span>
           </button>
-          <Link
-            href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
-            className="text-xs text-[#D97745] font-semibold hover:underline"
-          >
-            Sign in
-          </Link>
         </div>
 
         {/* Brand & Heading */}

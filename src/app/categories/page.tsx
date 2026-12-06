@@ -48,7 +48,7 @@ export default function CategoriesPage() {
   });
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 sm:py-6 space-y-4 pb-24 sm:pb-8">
+    <div className="max-w-3xl mx-auto px-4 py-4 sm:py-6 space-y-4 pb-24 md:pb-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div className="flex items-center gap-3">

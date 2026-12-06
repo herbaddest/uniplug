@@ -31,7 +31,7 @@ function MobileNavContent() {
   ];
 
   return (
-    <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-stone-200 py-1 px-2 flex items-center justify-around shadow-lg">
+    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 w-full max-w-full bg-white border-t border-stone-200 py-1 px-1 sm:px-2 flex items-center justify-around shadow-lg">
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive =
