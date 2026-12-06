@@ -30,7 +30,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased`}>
+      <body className={`${inter.className} min-h-screen min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased`}>
         <AuthProvider>
           <WishlistProvider>
             <NotificationProvider>
