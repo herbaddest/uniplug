@@ -23,6 +23,7 @@ import { useWishlist } from '@/context/wishlist-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
 import { getImageUrl } from '@/lib/r2/client';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { Product, ProductAvailability } from '@/types';
 
 type AccountTab = 'listings' | 'saved' | 'settings' | 'security';
@@ -146,25 +147,29 @@ function AccountContent() {
   });
 
   const locationText = user.area && user.county ? `${user.area}, ${user.county}` : (user.county || user.area || 'Kenya');
+  const hasReviews = Boolean(user.reviews_count && user.reviews_count > 0);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-4 pb-24 md:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
+      {/* Page Title */}
+      <h1 className="text-xl font-bold text-[#242B32]">Account</h1>
+
       {/* 1. Compact Profile Section Header */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div className="flex items-center gap-3 min-w-0">
-          <img
-            src={
-              getImageUrl(user.avatar_key || user.avatar_url, 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80')
-            }
-            alt={user.full_name}
-            className="w-11 h-11 rounded-full object-cover border border-stone-200 shrink-0"
+          <UserAvatar
+            name={user.full_name}
+            avatarKey={user.avatar_key}
+            avatarUrl={user.avatar_url}
+            size="w-11 h-11"
+            textSize="text-xs"
           />
           <div className="min-w-0">
-            <h1 className="text-sm sm:text-base font-bold text-[#242B32] truncate">
+            <h2 className="text-sm sm:text-base font-bold text-[#242B32] truncate">
               {user.full_name}
-            </h1>
+            </h2>
             <p className="text-[11px] text-stone-500 truncate">
-              {locationText} • ★ {user.rating || 5.0}
+              {locationText} • {hasReviews ? `★ ${user.rating || 5.0} (${user.reviews_count} reviews)` : <span className="font-semibold text-emerald-700">New</span>}
             </p>
           </div>
         </div>

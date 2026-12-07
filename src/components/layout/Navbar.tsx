@@ -6,7 +6,6 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
   Search,
   MessageSquare,
-  User,
   PlusCircle,
   ChevronDown,
   LogOut,
@@ -19,6 +18,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 function NavbarContent() {
   const router = useRouter();
@@ -54,13 +54,13 @@ function NavbarContent() {
   if (pathname.startsWith('/admin')) {
     return (
       <header className="sticky top-0 z-40 w-full bg-[#242B32] text-white border-b border-stone-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+        <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between min-w-0">
           <Link href="/" className="flex items-center gap-2 group">
             <div className="w-8 h-8 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-sm">
               UP
             </div>
             <span className="font-bold text-sm sm:text-base text-white tracking-tight">
-              UniPlug <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin Portal</span>
+              UniPlug <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin</span>
             </span>
           </Link>
 
@@ -70,11 +70,11 @@ function NavbarContent() {
               className="flex items-center gap-1.5 text-xs text-stone-300 hover:text-white px-3 py-1.5 rounded-lg border border-stone-700 hover:border-stone-500 transition-colors"
             >
               <Store className="w-3.5 h-3.5 text-[#D97745]" />
-              <span>Exit to Marketplace</span>
+              <span>Marketplace</span>
             </Link>
 
             {user && (
-              <span className="text-xs font-semibold text-stone-400 hidden sm:inline border-l border-stone-700 pl-3">
+              <span className="text-xs font-semibold text-stone-400 hidden md:inline border-l border-stone-700 pl-3">
                 {user.full_name}
               </span>
             )}
@@ -84,8 +84,8 @@ function NavbarContent() {
     );
   }
 
-  // 2. PAGES WITH DEDICATED COMPACT HEADERS (Just back arrow & short title inside page):
-  // Login, Sign up, Sell, Edit, Chat, Listing detail, Terms, Privacy, Safety, Seller profile
+  // 2. PAGES WITH COMPACT/INTERNAL HEADERS:
+  // Login, Sign up, Sell, Edit, Chat, Listing detail, Terms, Privacy, Safety, Seller profile, Messages list, Account/Dashboard
   const isMinimalPage =
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/sell') ||
@@ -93,88 +93,19 @@ function NavbarContent() {
     pathname.startsWith('/privacy') ||
     pathname.startsWith('/safety') ||
     pathname.startsWith('/sellers/') ||
+    pathname.startsWith('/messages') ||
+    pathname.startsWith('/dashboard') ||
     (pathname.startsWith('/listings/') && !pathname.includes('/edit')) ||
-    pathname.includes('/edit') ||
-    (pathname === '/messages' && Boolean(searchParams.get('id')));
+    pathname.includes('/edit');
 
   if (isMinimalPage) {
     return null;
   }
 
-  // 3. DEDICATED MESSAGES LIST HEADER
-  if (pathname === '/messages' && !searchParams.get('id')) {
-    return (
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-stone-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
-              title="Back to Marketplace"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
-                UP
-              </div>
-              <span className="font-bold text-sm text-[#242B32]">
-                Uni<span className="text-[#D97745]">Plug</span>
-                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Messages</span>
-              </span>
-            </Link>
-          </div>
-
-          <Link
-            href="/"
-            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
-          >
-            Marketplace
-          </Link>
-        </div>
-      </header>
-    );
-  }
-
-  // 4. DEDICATED ACCOUNT TOPBAR (`/dashboard`)
-  if (pathname.startsWith('/dashboard')) {
-    return (
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-stone-200 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="p-1 rounded text-stone-600 hover:text-[#D97745] transition-colors"
-              title="Back to Marketplace"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-xs">
-                UP
-              </div>
-              <span className="font-bold text-sm text-[#242B32]">
-                Uni<span className="text-[#D97745]">Plug</span>
-                <span className="text-stone-400 font-normal text-xs ml-1.5">/ Account</span>
-              </span>
-            </Link>
-          </div>
-
-          <Link
-            href="/"
-            className="text-xs font-semibold text-stone-600 hover:text-[#D97745] px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
-          >
-            Marketplace
-          </Link>
-        </div>
-      </header>
-    );
-  }
-
-  // 5. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
+  // 3. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-4 py-2.5 sm:py-3">
+      <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2.5 sm:py-3 min-w-0">
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
@@ -191,7 +122,7 @@ function NavbarContent() {
             </div>
           </Link>
 
-          {/* Search Bar */}
+          {/* Desktop Search Bar */}
           <div className="relative flex-1 max-w-xl hidden md:block">
             <form
               onSubmit={handleSearchSubmit}
@@ -216,7 +147,7 @@ function NavbarContent() {
 
           {/* Header Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Messages Shortcut (Desktop only; on mobile it's in bottom nav) */}
+            {/* Messages Shortcut (Desktop only) */}
             <Link
               href="/messages"
               className="hidden md:flex relative p-2 text-[#242B32] hover:text-[#D97745] transition-colors rounded-lg hover:bg-stone-50"
@@ -225,7 +156,7 @@ function NavbarContent() {
               <MessageSquare className="w-5 h-5" />
             </Link>
 
-            {/* Account Menu (Dropdown: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout) */}
+            {/* Account Menu */}
             <div ref={menuRef} className="relative">
               {isAuthenticated && user ? (
                 <button
@@ -233,76 +164,80 @@ function NavbarContent() {
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                   className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-stone-100 transition-colors border border-stone-200"
                 >
-                  <img
-                    src={
-                      user.avatar_url ||
-                      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80'
-                    }
-                    alt={user.full_name}
-                    className="w-7 h-7 rounded-full object-cover border border-stone-300"
+                  <UserAvatar
+                    name={user.full_name}
+                    avatarKey={user.avatar_key}
+                    avatarUrl={user.avatar_url}
+                    size="w-7 h-7"
+                    textSize="text-[10px]"
                   />
                   <span className="text-xs font-bold text-[#242B32] hidden lg:inline max-w-[90px] truncate">
                     {user.full_name.split(' ')[0]}
                   </span>
-                  <ChevronDown className="w-3 h-3 text-stone-500" />
+                  <ChevronDown className="w-3.5 h-3.5 text-stone-500 hidden sm:block" />
                 </button>
               ) : (
-                <Link
-                  href="/auth/login"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#242B32] hover:text-[#D97745] border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
-                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/auth/login"
+                    className="text-xs font-bold text-stone-700 hover:text-[#D97745] px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-stone-300 transition-colors"
+                  >
+                    Sign In
+                  </Link>
+                </div>
               )}
 
-              {/* Exact Account Menu Structure: Profile, My Listings, Saved Items, Settings, Privacy & Security, Logout */}
+              {/* User Dropdown */}
               {isUserMenuOpen && user && (
-                <div className="absolute right-0 mt-2 w-56 bg-white border border-stone-200 rounded-xl shadow-xl py-2 z-50 text-xs">
-                  <div className="px-4 py-2 border-b border-stone-100">
-                    <p className="font-bold text-[#242B32] truncate">{user.full_name}</p>
-                    <p className="text-[11px] text-stone-400 truncate">{user.email}</p>
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#E3DAC9] py-1 z-50 text-xs animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-3 py-2 border-b border-stone-100 flex items-center gap-2">
+                    <UserAvatar
+                      name={user.full_name}
+                      avatarKey={user.avatar_key}
+                      avatarUrl={user.avatar_url}
+                      size="w-8 h-8"
+                      textSize="text-xs"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#242B32] truncate text-xs">{user.full_name}</p>
+                      <p className="text-[11px] text-stone-500 truncate">{user.email}</p>
+                    </div>
                   </div>
 
                   <div className="py-1">
                     <Link
-                      href="/dashboard?tab=profile"
+                      href="/dashboard"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                      className="flex items-center gap-2 px-3 py-1.5 text-stone-700 hover:bg-[#FAF8F5] hover:text-[#D97745]"
                     >
-                      <User className="w-4 h-4 text-stone-400" />
-                      <span>Profile</span>
-                    </Link>
-                    <Link
-                      href="/dashboard?tab=listings"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
-                    >
-                      <Package className="w-4 h-4 text-stone-400" />
+                      <Package className="w-3.5 h-3.5" />
                       <span>My Listings</span>
                     </Link>
+
                     <Link
                       href="/dashboard?tab=saved"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                      className="flex items-center gap-2 px-3 py-1.5 text-stone-700 hover:bg-[#FAF8F5] hover:text-[#D97745]"
                     >
-                      <Heart className="w-4 h-4 text-stone-400" />
+                      <Heart className="w-3.5 h-3.5" />
                       <span>Saved Items</span>
                     </Link>
+
                     <Link
                       href="/dashboard?tab=settings"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                      className="flex items-center gap-2 px-3 py-1.5 text-stone-700 hover:bg-[#FAF8F5] hover:text-[#D97745]"
                     >
-                      <Settings className="w-4 h-4 text-stone-400" />
+                      <Settings className="w-3.5 h-3.5" />
                       <span>Settings</span>
                     </Link>
+
                     <Link
                       href="/dashboard?tab=security"
                       onClick={() => setIsUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-[#242B32] hover:bg-[#F6F1E8]"
+                      className="flex items-center gap-2 px-3 py-1.5 text-stone-700 hover:bg-[#FAF8F5] hover:text-[#D97745]"
                     >
-                      <Shield className="w-4 h-4 text-stone-400" />
+                      <Shield className="w-3.5 h-3.5" />
                       <span>Privacy & Security</span>
                     </Link>
 
@@ -310,10 +245,10 @@ function NavbarContent() {
                       <Link
                         href="/admin"
                         onClick={() => setIsUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-[#D97745] font-bold hover:bg-[#F6F1E8] border-t border-stone-100"
+                        className="flex items-center gap-2 px-3 py-1.5 text-[#D97745] font-bold hover:bg-[#FAF8F5]"
                       >
-                        <ShieldAlert className="w-4 h-4" />
-                        <span>Admin Console</span>
+                        <ShieldAlert className="w-3.5 h-3.5" />
+                        <span>Admin Portal</span>
                       </Link>
                     )}
                   </div>
@@ -322,20 +257,20 @@ function NavbarContent() {
                     <button
                       type="button"
                       onClick={() => {
-                        logout();
                         setIsUserMenuOpen(false);
+                        logout();
                       }}
-                      className="w-full text-left flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50"
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-red-600 hover:bg-red-50 text-left font-medium"
                     >
                       <LogOut className="w-3.5 h-3.5" />
-                      <span>Logout</span>
+                      <span>Sign Out</span>
                     </button>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Desktop Sell Button */}
+            {/* Sell Button */}
             <Link
               href="/sell"
               className="hidden md:flex bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-3.5 py-2 rounded-lg items-center gap-1.5 shadow-xs transition-colors shrink-0"
@@ -346,7 +281,7 @@ function NavbarContent() {
           </div>
         </div>
 
-        {/* Compact Mobile Search Bar (Only on public shopping routes!) */}
+        {/* Mobile Search Bar */}
         <div className="mt-2 md:hidden">
           <form onSubmit={handleSearchSubmit} className="flex items-center">
             <div className="relative flex-1">

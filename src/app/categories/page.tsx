@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Smartphone,
@@ -21,6 +21,8 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '@/lib/data/categories';
+import { MarketplaceService } from '@/lib/services/marketplace-service';
+import { Category } from '@/types';
 
 const iconMap: Record<string, React.ElementType> = {
   Smartphone,
@@ -41,14 +43,23 @@ const iconMap: Record<string, React.ElementType> = {
 
 export default function CategoriesPage() {
   const [filterType, setFilterType] = useState<'all' | 'product' | 'service'>('all');
+  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
 
-  const filteredCategories = INITIAL_CATEGORIES.filter((cat) => {
+  useEffect(() => {
+    async function load() {
+      const cats = await MarketplaceService.getCategories();
+      setCategories(cats);
+    }
+    load();
+  }, []);
+
+  const filteredCategories = categories.filter((cat) => {
     if (filterType === 'all') return true;
     return cat.type === filterType;
   });
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-4 sm:py-6 space-y-4 pb-24 md:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-4 pb-24 md:pb-8 min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div className="flex items-center gap-3">
@@ -102,15 +113,12 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Flat One-Column List with Thin Dividers (Full names show with zero clipping) */}
+      {/* Flat One-Column List with Thin Dividers */}
       <div className="divide-y divide-stone-200/80">
         {filteredCategories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           const count = cat.item_count || 0;
-          const countLabel =
-            cat.type === 'service'
-              ? `${count} ${count === 1 ? 'service' : 'services'}`
-              : `${count} ${count === 1 ? 'item' : 'items'}`;
+          const countLabel = count > 0 ? (cat.type === 'service' ? `${count} ${count === 1 ? 'service' : 'services'}` : `${count} ${count === 1 ? 'item' : 'items'}`) : '0 listings';
 
           return (
             <Link

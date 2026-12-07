@@ -320,7 +320,7 @@ export default function SellPage() {
   // STEP 1: CHOICE SCREEN (What would you like to list?)
   if (!listingType) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-6 space-y-6">
+      <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 min-w-0">
         <button
           type="button"
           onClick={() => router.push('/')}
@@ -394,7 +394,7 @@ export default function SellPage() {
 
   // STEP 2: TAILORED FORM (Flat, open layout, no outer box, no struck-through/original price)
   return (
-    <div className="max-w-xl mx-auto px-4 py-4 space-y-5 pb-28 sm:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-5 pb-28 sm:pb-8 min-w-0">
       {/* Header: One back arrow and title, no outer box */}
       <div className="flex items-center justify-between pb-3 border-b border-stone-200">
         <div className="flex items-center gap-2.5">

@@ -28,6 +28,7 @@ import ProductGallery from './ProductGallery';
 import ContactSellerModal from './ContactSellerModal';
 import ReportListingModal from './ReportListingModal';
 import ProductCard from './ProductCard';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 interface ProductDetailViewProps {
   product: Product;
@@ -195,7 +196,7 @@ export default function ProductDetailView({
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-3 sm:py-5 space-y-5 pb-20 sm:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-5 pb-20 sm:pb-8 min-w-0">
       {/* 1. Compact Header: Back, Share, Save, Report (No large logo/search header on listing details) */}
       <div className="flex items-center justify-between pb-2.5 border-b border-stone-200">
         <button
@@ -296,22 +297,25 @@ export default function ProductDetailView({
           <div className="py-1.5 text-xs">
             <Link
               href={`/sellers/${seller.id}`}
-              className="inline-flex items-center gap-2 hover:opacity-85 transition-opacity"
+              className="inline-flex items-center gap-2.5 hover:opacity-85 transition-opacity"
             >
-              <img
-                src={
-                  seller.avatar_url ||
-                  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'
-                }
-                alt={seller.full_name}
-                className="w-7 h-7 rounded-full object-cover border border-stone-200"
+              <UserAvatar
+                name={seller.full_name}
+                avatarKey={seller.avatar_key}
+                avatarUrl={seller.avatar_url}
+                size="w-8 h-8"
+                textSize="text-[11px]"
               />
               <div>
                 <span className="font-bold text-[#242B32] block leading-tight hover:text-[#D97745] hover:underline">
                   {seller.full_name}
                 </span>
                 <span className="text-[11px] text-stone-500">
-                  ★ {sellerRating} ({sellerReviewsCount} reviews)
+                  {sellerReviewsCount > 0 ? (
+                    `★ ${sellerRating} (${sellerReviewsCount} reviews)`
+                  ) : (
+                    <span className="font-semibold text-emerald-700">New</span>
+                  )}
                 </span>
               </div>
             </Link>
@@ -405,9 +409,13 @@ export default function ProductDetailView({
             <h3 className="text-sm font-bold text-[#242B32]">
               Customer Reviews ({reviews.length})
             </h3>
-            <span className="text-xs text-stone-500">
-              ★ {sellerRating}
-            </span>
+            {reviews.length > 0 ? (
+              <span className="text-xs text-stone-500">
+                ★ {sellerRating}
+              </span>
+            ) : (
+              <span className="text-xs font-semibold text-emerald-700">New</span>
+            )}
           </div>
 
           {!isOwnListing && (

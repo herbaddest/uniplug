@@ -70,7 +70,7 @@ export default function CategoryDetailPage({ params }: Props) {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 md:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-3 pb-24 md:pb-8 min-w-0">
       {/* 1. Header: Back Arrow, Category Name and Count */}
       <div className="flex items-center gap-2.5 pb-2 border-b border-stone-200">
         <button
@@ -91,7 +91,7 @@ export default function CategoryDetailPage({ params }: Props) {
 
       {/* 2. Subcategories as one horizontal scroll row */}
       {subcategories.length > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs">
+        <div className="w-full max-w-full min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs">
           <button
             type="button"
             onClick={() => setSelectedSub('')}

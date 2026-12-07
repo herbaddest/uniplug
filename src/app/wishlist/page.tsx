@@ -26,7 +26,7 @@ export default function WishlistPage() {
   }, [wishlistIds]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E3DAC9]">
         <div className="flex items-center gap-3">

@@ -408,17 +408,33 @@ export const MarketplaceService = {
   // 2. CATEGORIES
   async getCategories(): Promise<Category[]> {
     const supabase = createClient();
-    const { data, error } = await supabase
+    const { data: dbCategories } = await supabase
       .from('categories')
       .select('*')
       .order('display_order', { ascending: true });
 
-    if (error || !data || data.length === 0) {
-      // Fallback to static category directory definition
-      return INITIAL_CATEGORIES;
-    }
+    const baseList = (dbCategories && dbCategories.length > 0 ? dbCategories : INITIAL_CATEGORIES) as Category[];
 
-    return data as Category[];
+    try {
+      const { data: products } = await supabase
+        .from('products')
+        .select('category_id')
+        .eq('availability', 'available');
+
+      const counts: Record<string, number> = {};
+      (products || []).forEach((p) => {
+        if (p.category_id) {
+          counts[p.category_id] = (counts[p.category_id] || 0) + 1;
+        }
+      });
+
+      return baseList.map((cat) => ({
+        ...cat,
+        item_count: counts[cat.id] || counts[cat.slug] || 0,
+      }));
+    } catch {
+      return baseList.map((cat) => ({ ...cat, item_count: 0 }));
+    }
   },
 
   getCategoryBySlug(slug: string): Category | undefined {

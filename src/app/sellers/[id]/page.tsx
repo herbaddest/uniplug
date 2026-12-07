@@ -8,7 +8,7 @@ import { Product, Profile, Review } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
-import { getImageUrl } from '@/lib/r2/client';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 export default function SellerProfilePage() {
   const router = useRouter();
@@ -67,7 +67,7 @@ export default function SellerProfilePage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-4 sm:py-6 space-y-6 pb-28 sm:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-6 pb-28 sm:pb-8 min-w-0">
       {/* Header: Back arrow and short title */}
       <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200">
         <button
@@ -85,12 +85,12 @@ export default function SellerProfilePage() {
 
       {/* Seller Header Info (Flat open layout) */}
       <div className="flex items-center gap-3.5 pb-4 border-b border-stone-200">
-        <img
-          src={
-            getImageUrl(seller.avatar_key || seller.avatar_url, 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80')
-          }
-          alt={seller.full_name}
-          className="w-14 h-14 rounded-full object-cover border border-stone-200 shrink-0"
+        <UserAvatar
+          name={seller.full_name}
+          avatarKey={seller.avatar_key}
+          avatarUrl={seller.avatar_url}
+          size="w-14 h-14"
+          textSize="text-sm"
         />
         <div className="space-y-0.5">
           <h2 className="text-base sm:text-lg font-bold text-[#242B32]">
@@ -99,10 +99,16 @@ export default function SellerProfilePage() {
           <p className="text-xs text-stone-600">
             {seller.area && seller.county ? `${seller.area}, ${seller.county}` : (seller.county || seller.area || 'Kenya')}
           </p>
-          <div className="flex items-center gap-1 text-xs text-amber-700 font-semibold pt-0.5">
-            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-            <span>{rating}</span>
-            <span className="text-stone-400 font-normal">({reviewsCount} reviews)</span>
+          <div className="pt-0.5">
+            {reviewsCount > 0 ? (
+              <div className="flex items-center gap-1 text-xs text-amber-700 font-semibold">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
+                <span>{rating}</span>
+                <span className="text-stone-400 font-normal">({reviewsCount} reviews)</span>
+              </div>
+            ) : (
+              <span className="text-xs font-semibold text-emerald-700">New Seller</span>
+            )}
           </div>
           {seller.bio && (
             <p className="text-xs text-stone-600 pt-1 leading-relaxed max-w-lg">

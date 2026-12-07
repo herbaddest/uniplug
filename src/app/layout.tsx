@@ -19,7 +19,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 5,
 };
 
 export default function RootLayout({
@@ -28,13 +27,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={`${inter.className} min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased max-w-full overflow-x-hidden`}>
+    <html lang="en" className="w-full overflow-x-hidden">
+      <body className={`${inter.className} w-full min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased overflow-x-hidden`}>
         <AuthProvider>
           <WishlistProvider>
             <NotificationProvider>
               <Navbar />
-              <main className="flex-1 flex flex-col min-h-0">{children}</main>
+              <main className="flex-1 flex flex-col min-h-0 w-full overflow-x-hidden">{children}</main>
               <Footer />
               <MobileNav />
             </NotificationProvider>

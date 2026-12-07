@@ -30,7 +30,7 @@ export default async function HomePage() {
     .slice(0, 4);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-2 sm:py-4 space-y-6 sm:space-y-8 pb-24 md:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2 sm:py-4 space-y-6 sm:space-y-8 pb-24 md:pb-8 min-w-0">
       {/* 1. Hero Banner */}
       <HeroBanner />
 

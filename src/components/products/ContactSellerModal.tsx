@@ -7,6 +7,7 @@ import { Product, Profile } from '@/types';
 import { generateWhatsAppLink, formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 interface ContactSellerModalProps {
   product: Product;
@@ -93,20 +94,23 @@ export default function ContactSellerModal({
         {/* Header */}
         <div className="p-4 sm:p-5 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img
-              src={
-                seller.avatar_url ||
-                'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'
-              }
-              alt={seller.full_name}
-              className="w-10 h-10 rounded-full object-cover border border-stone-300"
+            <UserAvatar
+              name={seller.full_name}
+              avatarKey={seller.avatar_key}
+              avatarUrl={seller.avatar_url}
+              size="w-10 h-10"
+              textSize="text-xs"
             />
             <div>
               <h3 className="font-bold text-sm text-[#242B32]">
                 Contact {seller.full_name}
               </h3>
               <p className="text-[11px] text-stone-500">
-                ★ {seller.rating || 5.0} ({seller.reviews_count || 0} reviews)
+                {(seller.reviews_count || 0) > 0 ? (
+                  `★ ${seller.rating || 5.0} (${seller.reviews_count} reviews)`
+                ) : (
+                  <span className="font-semibold text-emerald-700">New Seller</span>
+                )}
               </p>
             </div>
           </div>

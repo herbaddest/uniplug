@@ -157,7 +157,7 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 min-w-0">
       {/* Admin Title & Navigation Bar */}
       <div className="bg-white border border-[#E3DAC9] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>

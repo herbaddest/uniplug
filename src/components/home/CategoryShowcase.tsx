@@ -39,7 +39,7 @@ const iconMap: Record<string, React.ElementType> = {
 
 export default function CategoryShowcase() {
   return (
-    <section className="py-2">
+    <section className="w-full max-w-full min-w-0 py-2">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-sm font-bold text-[#242B32] uppercase tracking-wider">
           Explore Categories
@@ -52,8 +52,8 @@ export default function CategoryShowcase() {
         </Link>
       </div>
 
-      {/* Single Horizontal Scroll Row (Names never cut off) */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      {/* Single Horizontal Scroll Row (Names never cut off, bounded within container) */}
+      <div className="w-full max-w-full min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
         {INITIAL_CATEGORIES.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           return (

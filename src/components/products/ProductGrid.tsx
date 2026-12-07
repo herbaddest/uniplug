@@ -24,7 +24,7 @@ export default function ProductGrid({
   emptyMessage = 'There are no items matching this criteria yet. Check back soon or be the first to post a listing!',
 }: ProductGridProps) {
   return (
-    <section className="w-full">
+    <section className="w-full max-w-full min-w-0">
       {/* Header if title provided */}
       {title && (
         <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-stone-200/80">
@@ -53,7 +53,7 @@ export default function ProductGrid({
           <p className="leading-relaxed">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
+        <div className="w-full max-w-full min-w-0 grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-start">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

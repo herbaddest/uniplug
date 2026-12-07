@@ -15,6 +15,7 @@ import { formatDate, formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { getImageUrl } from '@/lib/r2/client';
+import UserAvatar from '@/components/ui/UserAvatar';
 
 function getOtherParticipant(conv: Conversation, currentUserId?: string) {
   const isMeBuyer = Boolean(currentUserId && conv.buyer_id === currentUserId);
@@ -241,10 +242,12 @@ function MessagesContent() {
                 <ArrowLeft className="w-5 h-5" />
               </Link>
 
-              <img
-                src={partner.avatarUrl}
-                alt={partner.name}
-                className="w-8 h-8 rounded-full object-cover shrink-0 border border-stone-200"
+              <UserAvatar
+                name={partner.name}
+                avatarKey={partner.profile?.avatar_key}
+                avatarUrl={partner.profile?.avatar_url}
+                size="w-8 h-8"
+                textSize="text-[11px]"
               />
 
               <h2 className="font-bold text-xs sm:text-sm text-[#242B32] truncate">
@@ -384,7 +387,7 @@ function MessagesContent() {
   });
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-4 space-y-3 pb-28 sm:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-3 pb-24 md:pb-8 min-w-0">
       {/* Simple "Messages" title */}
       <h1 className="text-xl font-bold text-[#242B32]">
         Messages
@@ -422,11 +425,13 @@ function MessagesContent() {
                 href={`/messages?id=${conv.id}`}
                 className="py-3 flex items-start gap-3 hover:bg-stone-50 px-1 transition-colors"
               >
-                {/* Avatar */}
-                <img
-                  src={partner.avatarUrl}
-                  alt={partner.name}
-                  className="w-11 h-11 rounded-full object-cover shrink-0 border border-stone-200"
+                {/* Avatar with initials on orange circle fallback */}
+                <UserAvatar
+                  name={partner.name}
+                  avatarKey={partner.profile?.avatar_key}
+                  avatarUrl={partner.profile?.avatar_url}
+                  size="w-11 h-11"
+                  textSize="text-xs"
                 />
 
                 {/* Name & time, item title, one-line last message */}

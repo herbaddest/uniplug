@@ -9,7 +9,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Smartphone',
     description: 'Smartphones, cases, power banks, chargers & earbuds',
     display_order: 1,
-    item_count: 38,
     type: 'product',
   },
   {
@@ -19,7 +18,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Laptop',
     description: 'Laptops, keyboards, monitors, hard drives & accessories',
     display_order: 2,
-    item_count: 24,
     type: 'product',
   },
   {
@@ -29,7 +27,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'BookOpen',
     description: 'Course textbooks, past papers, drawing sets & novels',
     display_order: 3,
-    item_count: 52,
     type: 'product',
   },
   {
@@ -39,7 +36,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Shirt',
     description: 'Hoodies, jackets, sneakers, casual wear, thrift & bags',
     display_order: 4,
-    item_count: 45,
     type: 'product',
   },
   {
@@ -49,7 +45,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Home',
     description: 'Mattresses, kettles, hotplates, laundry baskets & bedding',
     display_order: 5,
-    item_count: 31,
     type: 'product',
   },
   {
@@ -59,7 +54,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Armchair',
     description: 'Study desks, ergonomic study chairs, bookshelves & shoe racks',
     display_order: 6,
-    item_count: 19,
     type: 'product',
   },
   {
@@ -69,7 +63,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Tv',
     description: 'Bluetooth speakers, small TVs, irons, extension cords & gaming',
     display_order: 7,
-    item_count: 27,
     type: 'product',
   },
   {
@@ -79,7 +72,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Package',
     description: 'Bicycles, gym gear, lab coats, instruments & tools',
     display_order: 8,
-    item_count: 16,
     type: 'product',
   },
 
@@ -91,7 +83,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Scissors',
     description: 'Knotless braids, dreadlocks, hair cuts, styling & barber services',
     display_order: 9,
-    item_count: 21,
     type: 'service',
   },
   {
@@ -101,7 +92,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Sparkles',
     description: 'Event makeup, gel nails, acrylics, lash extensions & manicures',
     display_order: 10,
-    item_count: 18,
     type: 'service',
   },
   {
@@ -111,7 +101,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Camera',
     description: 'Portraits, graduation shoots, event video & product photography',
     display_order: 11,
-    item_count: 15,
     type: 'service',
   },
   {
@@ -121,7 +110,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Wrench',
     description: 'Laptop screens, OS installation, phone repairs & hardware servicing',
     display_order: 12,
-    item_count: 14,
     type: 'service',
   },
   {
@@ -131,7 +119,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'GraduationCap',
     description: 'Math, calculus, programming, revision coaching & writing assistance',
     display_order: 13,
-    item_count: 12,
     type: 'service',
   },
   {
@@ -141,7 +128,6 @@ export const INITIAL_CATEGORIES: Category[] = [
     icon: 'Paintbrush',
     description: 'Logos, flyers, poster design, hoodie printing & custom merchandise',
     display_order: 14,
-    item_count: 16,
     type: 'service',
   },
 ];

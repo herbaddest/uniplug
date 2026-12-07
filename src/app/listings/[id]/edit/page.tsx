@@ -100,7 +100,7 @@ export default function EditListingPage() {
   }
 
   return (
-    <div className="max-w-xl mx-auto px-4 py-6 space-y-5 pb-28 sm:pb-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-5 pb-28 sm:pb-8 min-w-0">
       {/* Header */}
       <div className="flex items-center gap-3 pb-3 border-b border-stone-200">
         <button

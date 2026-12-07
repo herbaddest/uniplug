@@ -12,7 +12,7 @@ import {
 
 export default function SafetyPage() {
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6 space-y-8">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-8 min-w-0">
       {/* Back button */}
       <div>
         <Link

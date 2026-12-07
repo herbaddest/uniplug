@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-8 space-y-6 min-w-0">
       {/* Header */}
       <div className="flex items-center gap-2.5 pb-3 border-b border-stone-200">
         <button
