@@ -126,7 +126,7 @@ function RegisterContent() {
     router.refresh();
   };
 
-  // Step 1: supabase.auth.signUp
+  // Step 1: create the account; the code is emailed through Resend
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     clearMessages();
@@ -165,7 +165,6 @@ function RegisterContent() {
         fullName,
         phone,
         whatsapp: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber : phone,
-        returnUrl,
       });
     } catch {
       setLoading(false);
@@ -194,21 +193,18 @@ function RegisterContent() {
         setError(ACCOUNT_EXISTS_MESSAGE);
         setAccountExists(true);
         return;
-      case 'signed_in':
-        await finishSignedIn();
-        return;
       case 'error':
         setError(result.message);
         return;
     }
   };
 
-  // Resend the sign-up code with supabase.auth.resend
+  // Resend the sign-up code (emailed through Resend)
   const handleResendCode = async () => {
     if (resendCooldown > 0) return;
     clearMessages();
     setLoading(true);
-    const { error: resendError, retryAfter } = await resendSignupCode(email, returnUrl);
+    const { error: resendError, retryAfter } = await resendSignupCode(email, password);
     setLoading(false);
 
     if (resendError) {

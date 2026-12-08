@@ -105,13 +105,13 @@ function LoginContent() {
     setLoading(false);
   };
 
-  // CONFIRM (unconfirmed email): resend + verifyOtp type 'signup'
+  // CONFIRM (unconfirmed email): resend code + verifyOtp type 'signup'
   const handleResendConfirmation = async () => {
     if (resendCooldown > 0 || !email.trim()) return;
     setError('');
     setNotice('');
     setLoading(true);
-    const { error: resendError, retryAfter } = await resendSignupCode(email, returnUrl);
+    const { error: resendError, retryAfter } = await resendSignupCode(email, password);
     setLoading(false);
     if (resendError) {
       setError(resendError.message);
@@ -137,7 +137,7 @@ function LoginContent() {
     setLoading(false);
   };
 
-  // FORGOT PASSWORD: resetPasswordForEmail -> code (or link) -> new password
+  // FORGOT PASSWORD: emailed reset code -> verifyOtp type 'recovery' -> new password
   const handleForgotSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (resendCooldown > 0) return;
@@ -193,7 +193,7 @@ function LoginContent() {
     },
     'forgot-code': {
       title: 'Check your email',
-      subtitle: 'Enter the code we emailed you, or open the link in that email.',
+      subtitle: 'Enter the code we emailed you.',
     },
   };
 

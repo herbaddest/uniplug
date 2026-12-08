@@ -8,9 +8,9 @@ import { useAuth } from '@/context/auth-context';
 import { updatePassword } from '@/lib/auth/actions';
 
 /**
- * New-password screen. Reached after verifying a recovery code on the login
- * page, or after clicking the recovery link (/auth/confirm). Either way the
- * user has a recovery session, which lets supabase.auth.updateUser set it.
+ * New-password screen. Reached after verifying the emailed reset code on the
+ * login page; that gives the user a recovery session, which lets
+ * supabase.auth.updateUser set the new password.
  */
 function ResetPasswordContent() {
   const router = useRouter();
@@ -60,7 +60,7 @@ function ResetPasswordContent() {
         {!isAuthenticated ? (
           <div className="space-y-3 text-center text-xs">
             <p className="text-stone-600">
-              This reset session has expired or was opened in a different browser. Request a new code to continue.
+              This reset session has expired. Request a new code to continue.
             </p>
             <Link
               href="/auth/login?forgot=1"
