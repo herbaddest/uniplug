@@ -13,8 +13,6 @@ export interface Profile {
   avatar_key?: string | null;
   avatar_url?: string | null;
   bio?: string | null;
-  area?: string | null;
-  county?: string | null;
   terms_accepted_at?: string | null;
   terms_version?: string | null;
   is_verified_seller?: boolean;

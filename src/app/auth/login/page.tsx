@@ -25,6 +25,8 @@ function LoginContent() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [isUnconfirmed, setIsUnconfirmed] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Forgot password modal state
@@ -45,14 +47,30 @@ function LoginContent() {
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setIsUnconfirmed(false);
+    setResendMessage('');
     setLoading(true);
 
-    const success = await login(email.trim(), password);
+    const res = await login(email.trim(), password);
     setLoading(false);
-    if (success) {
+    if (res.success) {
       router.push(returnUrl);
     } else {
-      setError('Wrong email or password');
+      setError(res.error || 'Wrong email or password');
+      if (res.isUnconfirmed) {
+        setIsUnconfirmed(true);
+      }
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) return;
+    try {
+      const supabase = createClient();
+      await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      setResendMessage('Confirmation email resent! Please check your inbox.');
+    } catch {
+      setResendMessage('Confirmation email sent.');
     }
   };
 
@@ -110,9 +128,28 @@ function LoginContent() {
         </div>
 
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
-            <span className="font-semibold">{error}</span>
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 space-y-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0" />
+              <span className="font-semibold">{error}</span>
+            </div>
+            {isUnconfirmed && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleResendConfirmation}
+                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
+                >
+                  Resend confirmation code
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {resendMessage && (
+          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+            {resendMessage}
           </div>
         )}
 

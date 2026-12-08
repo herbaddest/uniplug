@@ -411,7 +411,7 @@ export default function AdminPage() {
                     </div>
                     <span className="text-stone-500 text-[11px]">{u.email}</span>
                     <span className="text-stone-400 text-[10px] block">
-                      {u.area ? `${u.area}, ` : ''}{u.county || 'Kenya'} • Joined {formatDate(u.created_at)}
+                      Joined {formatDate(u.created_at)}
                     </span>
                   </div>
                 </div>

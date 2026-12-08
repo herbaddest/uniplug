@@ -53,8 +53,6 @@ function AccountContent() {
   const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsapp_number || '');
   const [allowWhatsapp, setAllowWhatsapp] = useState(user?.allow_whatsapp ?? true);
   const [allowPhoneCalls, setAllowPhoneCalls] = useState(user?.allow_phone_calls ?? true);
-  const [area, setArea] = useState(user?.area || '');
-  const [county, setCounty] = useState(user?.county || 'Nairobi');
   const [bio, setBio] = useState(user?.bio || '');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -73,8 +71,6 @@ function AccountContent() {
       setWhatsappNumber(user.whatsapp_number || user.phone_number || '');
       setAllowWhatsapp(user.allow_whatsapp);
       setAllowPhoneCalls(user.allow_phone_calls);
-      setArea(user.area || '');
-      setCounty(user.county || 'Nairobi');
       setBio(user.bio || '');
 
       loadData();
@@ -115,8 +111,6 @@ function AccountContent() {
       whatsapp_number: whatsappNumber,
       allow_whatsapp: allowWhatsapp,
       allow_phone_calls: allowPhoneCalls,
-      area,
-      county,
       bio,
     });
     setSaveSuccess(true);
@@ -146,7 +140,6 @@ function AccountContent() {
     return p.availability === listingFilter;
   });
 
-  const locationText = user.area && user.county ? `${user.area}, ${user.county}` : (user.county || user.area || 'Kenya');
   const hasReviews = Boolean(user.reviews_count && user.reviews_count > 0);
 
   return (
@@ -169,7 +162,7 @@ function AccountContent() {
               {user.full_name}
             </h2>
             <p className="text-[11px] text-stone-500 truncate">
-              {locationText} • {hasReviews ? `★ ${user.rating || 5.0} (${user.reviews_count} reviews)` : <span className="font-semibold text-emerald-700">New</span>}
+              {user.email} • {hasReviews ? `★ ${user.rating || 5.0} (${user.reviews_count} reviews)` : <span className="font-semibold text-emerald-700">New Member</span>}
             </p>
           </div>
         </div>
@@ -459,29 +452,6 @@ function AccountContent() {
                     placeholder="0712345678"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
-                    className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Area / Town</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Westlands, Kilimani, CBD"
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">County</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Nairobi, Kiambu, Mombasa"
-                    value={county}
-                    onChange={(e) => setCounty(e.target.value)}
                     className="w-full p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                   />
                 </div>

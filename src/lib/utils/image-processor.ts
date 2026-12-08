@@ -6,6 +6,8 @@
  * - Tracks upload progress & retries on transient network errors
  */
 
+import { createClient } from '@/lib/supabase/client';
+
 export interface UploadProgressCallback {
   (percentage: number): void;
 }
@@ -108,16 +110,16 @@ function uploadToPresignedUrl(
         if (onProgress) onProgress(100);
         resolve();
       } else {
-        reject(new Error(`Upload failed with status code ${xhr.status}: ${xhr.statusText}`));
+        reject(new Error(`Storage error (${xhr.status}): Could not save to bucket.`));
       }
     };
 
     xhr.onerror = () => {
-      reject(new Error('Network error during direct image upload.'));
+      reject(new Error('Network error: Could not reach storage. Check your internet connection.'));
     };
 
     xhr.ontimeout = () => {
-      reject(new Error('Upload timed out.'));
+      reject(new Error('Upload timed out after 60s. Please retry.'));
     };
 
     xhr.timeout = 60000; // 60 seconds timeout
@@ -128,7 +130,7 @@ function uploadToPresignedUrl(
 /**
  * Full pipeline:
  * 1. Resizes to WebP (max 1200px for listings, 400px for avatars)
- * 2. Fetches presigned URL from API
+ * 2. Fetches presigned URL from API (attaching Supabase session token)
  * 3. Uploads directly to R2 with retry
  */
 export async function processAndUploadImage(
@@ -148,10 +150,21 @@ export async function processAndUploadImage(
   const webpBlob = await resizeImageToWebP(file, maxDimension, quality);
   if (onProgress) onProgress(20);
 
-  // 2. Request presigned URL from API
+  // 2. Request presigned URL from API, sending auth header if session exists
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      headers['Authorization'] = `Bearer ${session.access_token}`;
+    }
+  } catch {}
+
   const presignRes = await fetch('/api/upload/presigned', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       contentType: 'image/webp',
       size: webpBlob.size,
@@ -161,7 +174,7 @@ export async function processAndUploadImage(
 
   if (!presignRes.ok) {
     const err = await presignRes.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to acquire upload authorization.');
+    throw new Error(err.error || `Upload authorization failed with status ${presignRes.status}`);
   }
 
   const { uploadUrl, key, publicUrl } = await presignRes.json();

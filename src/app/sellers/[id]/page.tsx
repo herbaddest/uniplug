@@ -97,7 +97,7 @@ export default function SellerProfilePage() {
             {seller.full_name}
           </h2>
           <p className="text-xs text-stone-600">
-            {seller.area && seller.county ? `${seller.area}, ${seller.county}` : (seller.county || seller.area || 'Kenya')}
+            {listings[0]?.county ? `${listings[0].area ? `${listings[0].area}, ` : ''}${listings[0].county}` : 'Kenya'}
           </p>
           <div className="pt-0.5">
             {reviewsCount > 0 ? (

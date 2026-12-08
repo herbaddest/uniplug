@@ -95,6 +95,27 @@ export default function SellPage() {
     }
   }, []);
 
+  // Prefill County and Area/Town from the seller's last listing if no draft was saved
+  useEffect(() => {
+    async function prefillLastLocation() {
+      if (!user) return;
+      try {
+        const saved = sessionStorage.getItem('uniplug_sell_draft');
+        if (saved) return; // Keep draft if available
+
+        const sellerProducts = await MarketplaceService.getSellerProducts(user.id);
+        if (sellerProducts.length > 0) {
+          const last = sellerProducts[0];
+          if (last.county) setCounty(last.county);
+          if (last.area) setAreaTown(last.area);
+        }
+      } catch (err) {
+        console.error('Error prefilling location:', err);
+      }
+    }
+    prefillLastLocation();
+  }, [user]);
+
   const saveDraft = (fields: Record<string, any>) => {
     try {
       const current = {
@@ -509,6 +530,18 @@ export default function SellPage() {
               </label>
             )}
           </div>
+
+          {/* Detailed Photo Upload Failure Explanation */}
+          {photoItems.some((p) => p.error) && (
+            <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 space-y-1">
+              <span className="font-semibold block">Photo upload issues:</span>
+              {photoItems.filter((p) => p.error).map((p, idx) => (
+                <p key={p.id} className="text-[11px] leading-relaxed">
+                  • Photo {idx + 1}: {p.error}
+                </p>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Section 2: Details */}

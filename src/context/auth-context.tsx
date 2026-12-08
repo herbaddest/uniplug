@@ -9,16 +9,21 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
-  login: (email: string, password?: string) => Promise<boolean>;
+  login: (
+    email: string,
+    password?: string
+  ) => Promise<{ success: boolean; error?: string; isUnconfirmed?: boolean }>;
   register: (data: {
     full_name: string;
     email: string;
     phone_number: string;
     whatsapp_number?: string;
     password?: string;
-    area?: string;
-    county?: string;
-  }) => Promise<boolean>;
+  }) => Promise<{
+    success: boolean;
+    error?: string;
+    code?: 'exists_confirmed' | 'exists_unconfirmed';
+  }>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
 }
@@ -29,27 +34,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
+  async function loadUserProfile(userId: string, authUser?: any): Promise<Profile | null> {
+    const supabase = createClient();
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (data) {
+        return data as Profile;
+      }
+
+      // If a profile row is missing for a signed-in user, create it automatically instead of failing
+      const autoProfile: Profile = {
+        id: userId,
+        full_name: authUser?.user_metadata?.full_name || authUser?.email?.split('@')[0] || 'User',
+        email: authUser?.email || '',
+        phone_number: authUser?.user_metadata?.phone_number || null,
+        whatsapp_number: authUser?.user_metadata?.whatsapp_number || authUser?.user_metadata?.phone_number || null,
+        allow_whatsapp: true,
+        allow_phone_calls: true,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '1.0',
+        is_verified_seller: true,
+        rating: 5.0,
+        reviews_count: 0,
+        is_suspended: false,
+        is_admin: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      await supabase.from('profiles').upsert(autoProfile);
+      return autoProfile;
+    } catch (err) {
+      console.error('Error fetching or creating user profile:', err);
+      return null;
+    }
+  }
+
   useEffect(() => {
     const supabase = createClient();
-
-    async function loadUserProfile(userId: string) {
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', userId)
-          .maybeSingle();
-
-        if (error) {
-          console.error('Failed to load profile:', error.message);
-          return null;
-        }
-        return data as Profile;
-      } catch (err) {
-        console.error('Error fetching user profile:', err);
-        return null;
-      }
-    }
 
     async function initAuth() {
       try {
@@ -58,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } = await supabase.auth.getSession();
 
         if (session?.user) {
-          const profile = await loadUserProfile(session.user.id);
+          const profile = await loadUserProfile(session.user.id, session.user);
           setUser(profile);
         } else {
           setUser(null);
@@ -78,7 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
-        const profile = await loadUserProfile(session.user.id);
+        const profile = await loadUserProfile(session.user.id, session.user);
         setUser(profile);
       } else {
         setUser(null);
@@ -91,7 +118,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (email: string, password = 'password123'): Promise<boolean> => {
+  const login = async (
+    email: string,
+    password = 'password123'
+  ): Promise<{ success: boolean; error?: string; isUnconfirmed?: boolean }> => {
     setLoading(true);
     try {
       const supabase = createClient();
@@ -100,25 +130,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
       });
 
-      if (error || !data.user) {
-        console.error('Supabase login error:', error?.message);
+      if (error) {
         setLoading(false);
-        return false;
+        const msg = error.message.toLowerCase();
+        if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
+          return {
+            success: false,
+            error: 'Check your email to confirm, or resend the code',
+            isUnconfirmed: true,
+          };
+        }
+        return {
+          success: false,
+          error: 'Wrong email or password',
+        };
       }
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .maybeSingle();
+      if (!data.user) {
+        setLoading(false);
+        return { success: false, error: 'Wrong email or password' };
+      }
 
-      setUser(profile as Profile);
+      const profile = await loadUserProfile(data.user.id, data.user);
+      setUser(profile);
       setLoading(false);
-      return true;
-    } catch (err) {
-      console.error('Login error:', err);
+      return { success: true };
+    } catch {
       setLoading(false);
-      return false;
+      return { success: false, error: 'Wrong email or password' };
     }
   };
 
@@ -128,9 +167,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone_number: string;
     whatsapp_number?: string;
     password?: string;
-    area?: string;
-    county?: string;
-  }): Promise<boolean> => {
+  }): Promise<{
+    success: boolean;
+    error?: string;
+    code?: 'exists_confirmed' | 'exists_unconfirmed';
+  }> => {
     setLoading(true);
     try {
       const supabase = createClient();
@@ -142,20 +183,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             full_name: data.full_name.trim(),
             phone_number: data.phone_number.trim(),
             whatsapp_number: (data.whatsapp_number || data.phone_number).trim(),
-            area: data.area || null,
-            county: data.county || 'Nairobi',
             terms_version: '1.0',
           },
         },
       });
 
-      if (authErr || !authData.user) {
-        console.error('Supabase registration error:', authErr?.message);
+      if (authErr) {
         setLoading(false);
-        return false;
+        const msg = authErr.message.toLowerCase();
+        if (msg.includes('already registered') || msg.includes('already exists')) {
+          return {
+            success: false,
+            code: 'exists_confirmed',
+            error: 'Account exists, sign in or reset password',
+          };
+        }
+        if (msg.includes('unconfirmed')) {
+          return {
+            success: false,
+            code: 'exists_unconfirmed',
+            error: 'Check your email to confirm, or resend the code',
+          };
+        }
+        return { success: false, error: authErr.message };
       }
 
-      // Ensure profile exists (in case trigger was delayed or manually upsert)
+      // When email is already registered in Supabase, identities array is returned empty
+      if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
+        setLoading(false);
+        return {
+          success: false,
+          code: 'exists_confirmed',
+          error: 'Account exists, sign in or reset password',
+        };
+      }
+
+      if (!authData.user) {
+        setLoading(false);
+        return { success: false, error: 'Registration failed. Please check your details.' };
+      }
+
+      // Ensure profile row exists
       const profileData: Partial<Profile> = {
         id: authData.user.id,
         full_name: data.full_name.trim(),
@@ -164,8 +232,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         whatsapp_number: (data.whatsapp_number || data.phone_number).trim(),
         allow_whatsapp: true,
         allow_phone_calls: true,
-        area: data.area || null,
-        county: data.county || 'Nairobi',
         terms_accepted_at: new Date().toISOString(),
         terms_version: '1.0',
         is_verified_seller: true,
@@ -176,14 +242,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
 
       await supabase.from('profiles').upsert(profileData);
-
       setUser(profileData as Profile);
       setLoading(false);
-      return true;
-    } catch (err) {
+      return { success: true };
+    } catch (err: any) {
       console.error('Registration exception:', err);
       setLoading(false);
-      return false;
+      return { success: false, error: err.message || 'Registration failed.' };
     }
   };
 

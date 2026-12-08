@@ -11,13 +11,28 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export async function POST(request: Request) {
   try {
     const supabase = createClient();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
 
-    if (!session?.user) {
+    // 1. Authenticate user from cookie or Authorization header
+    let user = null;
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const { data: tokenUser } = await supabase.auth.getUser(token);
+      if (tokenUser?.user) {
+        user = tokenUser.user;
+      }
+    }
+
+    if (!user) {
+      const { data: cookieUser } = await supabase.auth.getUser();
+      if (cookieUser?.user) {
+        user = cookieUser.user;
+      }
+    }
+
+    if (!user) {
       return NextResponse.json(
-        { error: 'Unauthorized. You must be logged in to upload images.' },
+        { error: 'Unauthorized: You must be logged in to upload photos. Please sign in and try again.' },
         { status: 401 }
       );
     }
@@ -27,19 +42,20 @@ export async function POST(request: Request) {
 
     if (!contentType || !ALLOWED_MIME_TYPES.has(contentType)) {
       return NextResponse.json(
-        { error: 'Invalid content type. Only JPEG, PNG, and WebP are allowed.' },
+        { error: `Invalid image type (${contentType || 'unknown'}). Allowed formats: JPEG, PNG, WebP.` },
         { status: 400 }
       );
     }
 
     if (typeof size === 'number' && size > MAX_FILE_SIZE) {
+      const sizeMB = (size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
-        { error: 'File size exceeds maximum limit of 5MB.' },
+        { error: `File too large (${sizeMB}MB). Maximum allowed size is 5MB.` },
         { status: 400 }
       );
     }
 
-    const userId = session.user.id;
+    const userId = user.id;
     const fileId = crypto.randomUUID();
     const key =
       type === 'avatar'
@@ -65,7 +81,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('Presigned URL generation error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to generate upload URL.' },
+      { error: error.message || 'Storage error while preparing upload.' },
       { status: 500 }
     );
   }

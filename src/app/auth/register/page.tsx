@@ -13,10 +13,11 @@ import {
   Mail,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  KeyRound,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
-import { KENYAN_COUNTIES } from '@/lib/data/counties';
+import { createClient } from '@/lib/supabase/client';
 
 function RegisterContent() {
   const router = useRouter();
@@ -27,13 +28,11 @@ function RegisterContent() {
   // Step 1: Form details, Step 2: Verify email code
   const [step, setStep] = useState<'form' | 'verify'>('form');
 
-  // Form fields
+  // Form fields (Full name, Phone (WhatsApp), Email, Password, Terms checkbox only)
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [useSeparateWhatsApp, setUseSeparateWhatsApp] = useState(false);
   const [whatsAppNumber, setWhatsAppNumber] = useState('');
-  const [county, setCounty] = useState('Nairobi');
-  const [area, setArea] = useState('Westlands');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,6 +45,8 @@ function RegisterContent() {
 
   // Status state
   const [error, setError] = useState('');
+  const [accountStatus, setAccountStatus] = useState<'none' | 'confirmed' | 'unconfirmed'>('none');
+  const [resendSuccess, setResendSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Cooldown timer
@@ -67,8 +68,6 @@ function RegisterContent() {
         if (d.phone) setPhone(d.phone);
         if (d.useSeparateWhatsApp) setUseSeparateWhatsApp(d.useSeparateWhatsApp);
         if (d.whatsAppNumber) setWhatsAppNumber(d.whatsAppNumber);
-        if (d.county) setCounty(d.county);
-        if (d.area) setArea(d.area);
         if (d.email) setEmail(d.email);
       }
     } catch (e) {
@@ -83,8 +82,6 @@ function RegisterContent() {
         phone,
         useSeparateWhatsApp,
         whatsAppNumber,
-        county,
-        area,
         email,
         ...data,
       };
@@ -98,9 +95,10 @@ function RegisterContent() {
     if (step === 'verify') {
       setStep('form');
       setError('');
+      setAccountStatus('none');
       return;
     }
-    if (typeof window !== 'undefined' && document.referrer && !document.referrer.includes('/auth/')) {
+    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('/auth/')) {
       router.back();
     } else {
       router.push('/');
@@ -113,9 +111,11 @@ function RegisterContent() {
   const handleRequestVerificationCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setAccountStatus('none');
+    setResendSuccess('');
 
     if (!fullName.trim() || fullName.trim().length < 2) {
-      setError('Please enter your real full name.');
+      setError('Please enter your full name.');
       return;
     }
 
@@ -140,6 +140,26 @@ function RegisterContent() {
     }
 
     setLoading(true);
+
+    // Pre-check if email already exists in Supabase
+    try {
+      const supabase = createClient();
+      const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password: 'dummy-check-pre-signup-probe-xyz',
+      });
+
+      if (signInErr) {
+        const msg = signInErr.message.toLowerCase();
+        if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
+          setLoading(false);
+          setError('Check your email to confirm, or resend the code');
+          setAccountStatus('unconfirmed');
+          return;
+        }
+      }
+    } catch {}
+
     try {
       const res = await fetch('/api/auth/send-code', {
         method: 'POST',
@@ -167,10 +187,11 @@ function RegisterContent() {
     }
   };
 
-  // Step 2: Resend code
+  // Resend code via Resend
   const handleResendCode = async () => {
     if (resendCooldown > 0) return;
     setError('');
+    setResendSuccess('');
     setLoading(true);
 
     try {
@@ -193,16 +214,33 @@ function RegisterContent() {
 
       setVerificationToken(data.verificationToken);
       setResendCooldown(60);
+      setResendSuccess('New verification code sent to your email!');
     } catch {
       setLoading(false);
       setError('Network error. Please try again.');
     }
   };
 
-  // Step 3: Verify code & complete Supabase registration
+  // Resend Supabase signup confirmation email
+  const handleResendSignupConfirmation = async () => {
+    if (!email.trim()) return;
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      setResendSuccess('Confirmation code/link resent! Please check your email.');
+    } catch {
+      setResendSuccess('Confirmation code sent.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Step 2: Verify code & complete registration
   const handleVerifyAndRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setAccountStatus('none');
 
     if (!enteredCode.trim() || enteredCode.trim().length < 6) {
       setError('Please enter the 6-digit code sent to your email.');
@@ -236,30 +274,36 @@ function RegisterContent() {
     }
 
     // 2. Code is verified! Create account in Supabase
-    const success = await register({
+    const res = await register({
       full_name: fullName.trim(),
       email: email.trim(),
       password,
       phone_number: phone.trim(),
       whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
-      county,
-      area: area.trim(),
     });
 
     setLoading(false);
 
-    if (success) {
+    if (res.success) {
       sessionStorage.removeItem('uniplug_register_draft');
       router.push(returnUrl);
     } else {
-      setError('Could not finish creating account. If this email is already registered, please sign in.');
+      if (res.code === 'exists_confirmed') {
+        setError('Account exists, sign in or reset password');
+        setAccountStatus('confirmed');
+      } else if (res.code === 'exists_unconfirmed') {
+        setError('Check your email to confirm, or resend the code');
+        setAccountStatus('unconfirmed');
+      } else {
+        setError(res.error || 'Registration failed. Please check your details.');
+      }
     }
   };
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
       <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
-        {/* Top bar */}
+        {/* Top bar (Only back button, no duplicate sign in link) */}
         <div className="flex items-center pb-3 border-b border-stone-100">
           <button
             type="button"
@@ -287,10 +331,51 @@ function RegisterContent() {
           </p>
         </div>
 
+        {/* Error / Status Messages */}
         {error && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{error}</span>
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 space-y-2">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+              <span className="leading-relaxed font-semibold">{error}</span>
+            </div>
+
+            {/* If email is already registered and confirmed */}
+            {accountStatus === 'confirmed' && (
+              <div className="flex items-center gap-2 pt-1 border-t border-red-100">
+                <Link
+                  href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/login"
+                  className="px-2.5 py-1 rounded border border-stone-200 bg-white text-stone-700 font-semibold text-[11px] hover:bg-stone-50"
+                >
+                  Reset password
+                </Link>
+              </div>
+            )}
+
+            {/* If email is registered but unconfirmed */}
+            {accountStatus === 'unconfirmed' && (
+              <div className="pt-1 border-t border-red-100">
+                <button
+                  type="button"
+                  onClick={handleResendSignupConfirmation}
+                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
+                >
+                  Resend confirmation code
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {resendSuccess && (
+          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{resendSuccess}</span>
           </div>
         )}
 
@@ -366,46 +451,6 @@ function RegisterContent() {
               )}
             </div>
 
-            {/* Location (County & Area) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">
-                  County *
-                </label>
-                <select
-                  value={county}
-                  onChange={(e) => {
-                    setCounty(e.target.value);
-                    saveDraft({ county: e.target.value });
-                  }}
-                  className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
-                >
-                  {KENYAN_COUNTIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-stone-700 mb-1">
-                  Area / Town *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Westlands, CBD, Roysambu"
-                  value={area}
-                  onChange={(e) => {
-                    setArea(e.target.value);
-                    saveDraft({ area: e.target.value });
-                  }}
-                  className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                />
-              </div>
-            </div>
-
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
                 Email address *
@@ -448,7 +493,7 @@ function RegisterContent() {
                 </button>
               </div>
 
-              {/* Friendly password rule helper */}
+              {/* Password rule helper */}
               <div className="flex items-center gap-1.5 mt-1.5 text-[11px]">
                 <div
                   className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-white ${
