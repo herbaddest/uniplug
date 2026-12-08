@@ -12,8 +12,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
-import { createClient } from '@/lib/supabase/client';
-import { requestPasswordReset, verifyRecoveryCode } from '@/lib/auth/actions';
+import { requestPasswordReset, verifyRecoveryCode, resendSignupCode, verifySignupCode } from '@/lib/auth/actions';
 
 function LoginContent() {
   const router = useRouter();
@@ -28,6 +27,8 @@ function LoginContent() {
   const [error, setError] = useState('');
   const [isUnconfirmed, setIsUnconfirmed] = useState(false);
   const [resendMessage, setResendMessage] = useState('');
+  const [confirmCodeSent, setConfirmCodeSent] = useState(false);
+  const [confirmCode, setConfirmCode] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Forgot password modal state
@@ -50,6 +51,7 @@ function LoginContent() {
     e.preventDefault();
     setError('');
     setIsUnconfirmed(false);
+    setConfirmCodeSent(false);
     setResendMessage('');
     setLoading(true);
 
@@ -67,12 +69,42 @@ function LoginContent() {
 
   const handleResendConfirmation = async () => {
     if (!email.trim()) return;
-    try {
-      const supabase = createClient();
-      await supabase.auth.resend({ type: 'signup', email: email.trim() });
-      setResendMessage('Confirmation email resent! Please check your inbox.');
-    } catch {
-      setResendMessage('Confirmation email sent.');
+    setResendMessage('');
+    setLoading(true);
+    const { error: sendError } = await resendSignupCode(email);
+    setLoading(false);
+    if (sendError) {
+      setResendMessage(sendError.message);
+      if (!sendError.message.startsWith('Please wait')) return;
+    } else {
+      setResendMessage('We emailed you a confirmation code. Enter it below.');
+    }
+    setConfirmCode('');
+    setConfirmCodeSent(true);
+  };
+
+  const handleConfirmAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = confirmCode.replace(/\D/g, '');
+    if (cleanCode.length < 6 || cleanCode.length > 10) {
+      setResendMessage('Please enter the full code from your email.');
+      return;
+    }
+    setLoading(true);
+    const { error: verifyError } = await verifySignupCode(email, cleanCode);
+    if (verifyError) {
+      setLoading(false);
+      setResendMessage('Invalid or expired code. Check the latest email or resend the code.');
+      return;
+    }
+    const res = await login(email.trim(), password);
+    setLoading(false);
+    if (res.success) {
+      router.push(returnUrl);
+    } else {
+      setIsUnconfirmed(false);
+      setConfirmCodeSent(false);
+      setError('Email confirmed. Please sign in.');
     }
   };
 
@@ -151,13 +183,46 @@ function LoginContent() {
             </div>
             {isUnconfirmed && (
               <div className="pt-1">
-                <button
-                  type="button"
-                  onClick={handleResendConfirmation}
-                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
-                >
-                  Resend confirmation code
-                </button>
+                {confirmCodeSent ? (
+                  <form onSubmit={handleConfirmAccount} className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      placeholder="Code"
+                      value={confirmCode}
+                      onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, ''))}
+                      className="flex-1 min-w-0 px-2 py-1 border border-stone-200 rounded bg-white text-stone-800 font-mono tracking-widest focus:outline-none focus:border-[#D97745]"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loading || confirmCode.length < 6}
+                      className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] disabled:opacity-50"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={loading}
+                      className="px-2.5 py-1 rounded border border-stone-200 bg-white text-stone-600 font-bold text-[11px] hover:bg-stone-50 disabled:opacity-50"
+                    >
+                      Resend
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResendConfirmation}
+                    disabled={loading}
+                    className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors disabled:opacity-50"
+                  >
+                    Send confirmation code
+                  </button>
+                )}
               </div>
             )}
           </div>
