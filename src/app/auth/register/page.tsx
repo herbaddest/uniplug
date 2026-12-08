@@ -23,7 +23,7 @@ function RegisterContent() {
   const returnUrl = searchParams.get('returnUrl') || '/dashboard';
   const { register, verifyEmailCode, resendVerificationCode } = useAuth();
 
-  // Step 1: Form details, Step 2: Verify 6-digit email code
+  // Step 1: Form details, Step 2: Verify emailed code
   const [step, setStep] = useState<'form' | 'verify'>('form');
 
   // Form fields
@@ -173,7 +173,7 @@ function RegisterContent() {
     }
   };
 
-  // Resend 6-digit code
+  // Resend code
   const handleResend = async () => {
     if (resendCooldown > 0) return;
     setError('');
@@ -185,21 +185,21 @@ function RegisterContent() {
 
     if (res.success) {
       setResendCooldown(60);
-      setResendSuccess('New 6-digit verification code sent to your email!');
+      setResendSuccess('New verification code sent to your email!');
     } else {
       setError(res.error || 'Failed to resend code. Please try again in a moment.');
     }
   };
 
-  // Step 2: Verify 6-digit code & complete registration
+  // Step 2: Verify code & complete registration
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setAccountStatus('none');
 
     const cleanCode = enteredCode.trim().replace(/\D/g, '');
-    if (cleanCode.length !== 6) {
-      setError('Please enter exactly 6 numeric digits.');
+    if (cleanCode.length < 6 || cleanCode.length > 10) {
+      setError('Please enter the full code from your email.');
       return;
     }
 
@@ -219,7 +219,7 @@ function RegisterContent() {
       // Automatically logged in! Redirect straight into UniPlug
       router.push(returnUrl);
     } else {
-      setError(res.error || 'Invalid or expired 6-digit code. Please request a new code.');
+      setError(res.error || 'Invalid or expired code. Please request a new code.');
     }
   };
 
@@ -249,7 +249,7 @@ function RegisterContent() {
           </h1>
           <p className="text-xs text-stone-500">
             {step === 'verify'
-              ? `Enter the 6-digit code sent to ${email.trim()}`
+              ? `Enter the code sent to ${email.trim()}`
               : 'Join UniPlug to buy, sell, message, and book services near you.'}
           </p>
         </div>
@@ -519,29 +519,29 @@ function RegisterContent() {
           </form>
         )}
 
-        {/* STEP 2: 6-DIGIT CODE VERIFICATION ENTRY */}
+        {/* STEP 2: CODE VERIFICATION ENTRY */}
         {step === 'verify' && (
           <form onSubmit={handleVerifyCode} className="space-y-4 text-xs">
             <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200 text-center space-y-1">
               <Mail className="w-5 h-5 text-[#D97745] mx-auto mb-1" />
               <p className="text-stone-700 text-xs">
-                Enter the 6-digit confirmation code sent to:
+                Enter the confirmation code sent to:
               </p>
               <p className="font-bold text-[#242B32] text-xs">{email.trim()}</p>
             </div>
 
             <div>
               <label className="block font-semibold text-stone-700 mb-1.5 text-center">
-                6-Digit Verification Code
+                Verification Code
               </label>
               <input
                 type="text"
                 required
-                maxLength={6}
+                maxLength={10}
                 autoFocus
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder="123456"
+                placeholder="12345678"
                 value={enteredCode}
                 onChange={(e) => setEnteredCode(e.target.value.replace(/\D/g, ''))}
                 className="w-full text-center text-2xl font-mono font-bold tracking-widest p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
@@ -553,7 +553,7 @@ function RegisterContent() {
 
             <button
               type="submit"
-              disabled={loading || enteredCode.trim().length !== 6}
+              disabled={loading || enteredCode.trim().length < 6}
               className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <ShieldCheck className="w-4 h-4" />

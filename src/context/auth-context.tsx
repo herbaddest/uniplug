@@ -188,7 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // 2. Register: creates account in Supabase Auth & dispatches 6-digit code
+  // 2. Register: creates account in Supabase Auth & dispatches emailed code
   const register = async (data: {
     full_name: string;
     email: string;
@@ -219,7 +219,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: false, error: res.message };
   };
 
-  // 3. Verify 6-digit OTP code: validates code, confirms email, establishes session
+  // 3. Verify emailed OTP code: validates code, confirms email, establishes session
   const verifyEmailCode = async (
     email: string,
     code: string,
@@ -230,7 +230,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { user: verifiedUser, error } = await verifySignupCode(email, code);
       if (error || !verifiedUser) {
         setLoading(false);
-        return { success: false, error: error?.message || 'Invalid or expired 6-digit code. Please request a new code.' };
+        return { success: false, error: error?.message || 'Invalid or expired code. Please request a new code.' };
       }
 
       // Set the password only after the code proves inbox ownership.
