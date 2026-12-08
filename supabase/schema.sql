@@ -51,8 +51,10 @@ CREATE TABLE profiles (
 );
 
 -- CATEGORIES
+-- Ids are app-defined strings (see src/lib/data/categories.ts), e.g.
+-- 'c1000000-...', 's1000000-...', 'sub-1-1', so they are TEXT, not UUID.
 CREATE TABLE categories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
     name TEXT NOT NULL UNIQUE,
     slug TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL,
@@ -64,8 +66,8 @@ CREATE TABLE categories (
 
 -- SUBCATEGORIES
 CREATE TABLE subcategories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     slug TEXT NOT NULL,
     display_order INT NOT NULL DEFAULT 0,
@@ -77,8 +79,8 @@ CREATE TABLE subcategories (
 CREATE TABLE products (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     seller_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
-    subcategory_id UUID REFERENCES subcategories(id) ON DELETE SET NULL,
+    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    subcategory_id TEXT REFERENCES subcategories(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     price INTEGER NOT NULL CHECK (price >= 0),
@@ -274,7 +276,7 @@ BEGIN
         updated_at = NOW();
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -294,7 +296,7 @@ BEGIN
     NEW.updated_at := NOW();
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 DROP TRIGGER IF EXISTS trg_protect_profile_fields ON profiles;
 CREATE TRIGGER trg_protect_profile_fields
@@ -313,7 +315,7 @@ BEGIN
     WHERE id = NEW.seller_id;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 DROP TRIGGER IF EXISTS trg_update_seller_rating ON reviews;
 CREATE TRIGGER trg_update_seller_rating
@@ -328,7 +330,7 @@ BEGIN
     SET views_count = views_count + 1
     WHERE id = p_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- ====================================================================
 -- 7. ROW LEVEL SECURITY (RLS) POLICIES
@@ -565,3 +567,22 @@ INSERT INTO subcategories (id, category_id, name, slug, display_order) VALUES
 ('sub-8-3', 'c1000000-0000-0000-0000-000000000008', 'Sports & Fitness Gear', 'sports-fitness', 3),
 ('sub-8-4', 'c1000000-0000-0000-0000-000000000008', 'Musical Instruments', 'instruments', 4)
 ON CONFLICT (category_id, slug) DO NOTHING;
+
+-- ====================================================================
+-- 9. PROFILES FOR ACCOUNTS THAT ALREADY EXIST
+-- ====================================================================
+-- The on_auth_user_created trigger only covers new sign-ups.
+INSERT INTO public.profiles (id, full_name, email, phone_number, whatsapp_number, terms_version)
+SELECT
+    u.id,
+    COALESCE(u.raw_user_meta_data->>'full_name', split_part(u.email, '@', 1)),
+    u.email,
+    u.raw_user_meta_data->>'phone_number',
+    COALESCE(u.raw_user_meta_data->>'whatsapp_number', u.raw_user_meta_data->>'phone_number'),
+    COALESCE(u.raw_user_meta_data->>'terms_version', '1.0')
+FROM auth.users u
+WHERE u.email IS NOT NULL
+ON CONFLICT (id) DO NOTHING;
+
+-- Make the new tables visible to the Supabase API immediately.
+NOTIFY pgrst, 'reload schema';
