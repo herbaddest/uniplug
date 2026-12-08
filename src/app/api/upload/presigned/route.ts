@@ -12,23 +12,10 @@ export async function POST(request: Request) {
   try {
     const supabase = createClient();
 
-    // 1. Authenticate user from cookie or Authorization header
-    let user = null;
-    const authHeader = request.headers.get('authorization');
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7);
-      const { data: tokenUser } = await supabase.auth.getUser(token);
-      if (tokenUser?.user) {
-        user = tokenUser.user;
-      }
-    }
-
-    if (!user) {
-      const { data: cookieUser } = await supabase.auth.getUser();
-      if (cookieUser?.user) {
-        user = cookieUser.user;
-      }
-    }
+    // 1. Authenticate from the session cookie (same check as middleware/header).
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
     if (!user) {
       return NextResponse.json(

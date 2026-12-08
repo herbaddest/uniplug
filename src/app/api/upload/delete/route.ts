@@ -7,10 +7,10 @@ export async function POST(request: Request) {
   try {
     const supabase = createClient();
     const {
-      data: { session },
-    } = await supabase.auth.getSession();
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    if (!session?.user) {
+    if (!user) {
       return NextResponse.json(
         { error: 'Unauthorized.' },
         { status: 401 }
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const userId = session.user.id;
+    const userId = user.id;
 
     // Verify ownership: keys must start with listings/{userId}/ or avatars/{userId}/
     const safeKeys = keys.filter(

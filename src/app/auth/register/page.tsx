@@ -13,19 +13,24 @@ import {
   Mail,
   RotateCcw,
   ShieldCheck,
-  KeyRound,
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
-import { createClient } from '@/lib/supabase/client';
+import {
+  ACCOUNT_EXISTS_MESSAGE,
+  resendSignupCode,
+  signUpWithPassword,
+  verifySignupCode,
+  type SignUpResult,
+} from '@/lib/auth/actions';
 
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = searchParams.get('returnUrl') || '/dashboard';
-  const { register } = useAuth();
+  const { refreshUser } = useAuth();
 
-  // Step 1: Form details, Step 2: Verify email code
+  // Step 1: Form details, Step 2: Enter the code Supabase emailed
   const [step, setStep] = useState<'form' | 'verify'>('form');
 
   // Form fields (Full name, Phone (WhatsApp), Email, Password, Terms checkbox only)
@@ -40,13 +45,12 @@ function RegisterContent() {
 
   // Verification code fields
   const [enteredCode, setEnteredCode] = useState('');
-  const [verificationToken, setVerificationToken] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
   // Status state
   const [error, setError] = useState('');
-  const [accountStatus, setAccountStatus] = useState<'none' | 'confirmed' | 'unconfirmed'>('none');
-  const [resendSuccess, setResendSuccess] = useState('');
+  const [accountExists, setAccountExists] = useState(false);
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Cooldown timer
@@ -58,7 +62,7 @@ function RegisterContent() {
     return () => clearTimeout(timer);
   }, [resendCooldown]);
 
-  // Restore draft
+  // Restore draft (never the password)
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem('uniplug_register_draft');
@@ -91,11 +95,17 @@ function RegisterContent() {
     }
   };
 
+  const clearMessages = () => {
+    setError('');
+    setAccountExists(false);
+    setNotice('');
+  };
+
   const handleBack = () => {
     if (step === 'verify') {
       setStep('form');
-      setError('');
-      setAccountStatus('none');
+      setEnteredCode('');
+      clearMessages();
       return;
     }
     if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('/auth/')) {
@@ -107,12 +117,19 @@ function RegisterContent() {
 
   const isPasswordValid = password.length >= 6;
 
-  // Step 1: Send verification code to email via Resend
-  const handleRequestVerificationCode = async (e: React.FormEvent) => {
+  const finishSignedIn = async () => {
+    await refreshUser();
+    try {
+      sessionStorage.removeItem('uniplug_register_draft');
+    } catch {}
+    router.replace(returnUrl);
+    router.refresh();
+  };
+
+  // Step 1: supabase.auth.signUp
+  const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setAccountStatus('none');
-    setResendSuccess('');
+    clearMessages();
 
     if (!fullName.trim() || fullName.trim().length < 2) {
       setError('Please enter your full name.');
@@ -140,164 +157,88 @@ function RegisterContent() {
     }
 
     setLoading(true);
-
-    // Pre-check if email already exists in Supabase
+    let result: SignUpResult;
     try {
-      const supabase = createClient();
-      const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password: 'dummy-check-pre-signup-probe-xyz',
+      result = await signUpWithPassword({
+        email,
+        password,
+        fullName,
+        phone,
+        whatsapp: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber : phone,
+        returnUrl,
       });
-
-      if (signInErr) {
-        const msg = signInErr.message.toLowerCase();
-        if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
-          setLoading(false);
-          setError('Check your email to confirm, or resend the code');
-          setAccountStatus('unconfirmed');
-          return;
-        }
-      }
-    } catch {}
-
-    try {
-      const res = await fetch('/api/auth/send-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          fullName: fullName.trim(),
-        }),
-      });
-
-      const data = await res.json();
-      setLoading(false);
-
-      if (!res.ok || !data.success) {
-        setError(data.error || 'Failed to send verification code. Please check your email.');
-        return;
-      }
-
-      setVerificationToken(data.verificationToken);
-      setResendCooldown(60);
-      setStep('verify');
-    } catch (err: any) {
+    } catch {
       setLoading(false);
       setError('Network error. Please check your connection and try again.');
-    }
-  };
-
-  // Resend code via Resend
-  const handleResendCode = async () => {
-    if (resendCooldown > 0) return;
-    setError('');
-    setResendSuccess('');
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/auth/send-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          fullName: fullName.trim(),
-        }),
-      });
-
-      const data = await res.json();
-      setLoading(false);
-
-      if (!res.ok || !data.success) {
-        setError(data.error || 'Failed to resend code.');
-        return;
-      }
-
-      setVerificationToken(data.verificationToken);
-      setResendCooldown(60);
-      setResendSuccess('New verification code sent to your email!');
-    } catch {
-      setLoading(false);
-      setError('Network error. Please try again.');
-    }
-  };
-
-  // Resend Supabase signup confirmation email
-  const handleResendSignupConfirmation = async () => {
-    if (!email.trim()) return;
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      await supabase.auth.resend({ type: 'signup', email: email.trim() });
-      setResendSuccess('Confirmation code/link resent! Please check your email.');
-    } catch {
-      setResendSuccess('Confirmation code sent.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Step 2: Verify code & complete registration
-  const handleVerifyAndRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setAccountStatus('none');
-
-    if (!enteredCode.trim() || enteredCode.trim().length < 6) {
-      setError('Please enter the 6-digit code sent to your email.');
       return;
     }
-
-    setLoading(true);
-
-    // 1. Verify code
-    try {
-      const verifyRes = await fetch('/api/auth/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          code: enteredCode.trim(),
-          verificationToken,
-        }),
-      });
-
-      const verifyData = await verifyRes.json();
-      if (!verifyRes.ok || !verifyData.verified) {
-        setLoading(false);
-        setError(verifyData.error || 'Incorrect code. Please double-check your email.');
-        return;
-      }
-    } catch {
-      setLoading(false);
-      setError('Failed to verify code. Please try again.');
-      return;
-    }
-
-    // 2. Code is verified! Create account in Supabase
-    const res = await register({
-      full_name: fullName.trim(),
-      email: email.trim(),
-      password,
-      phone_number: phone.trim(),
-      whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
-    });
-
     setLoading(false);
 
-    if (res.success) {
-      sessionStorage.removeItem('uniplug_register_draft');
-      router.push(returnUrl);
-    } else {
-      if (res.code === 'exists_confirmed') {
-        setError('Account exists, sign in or reset password');
-        setAccountStatus('confirmed');
-      } else if (res.code === 'exists_unconfirmed') {
-        setError('Check your email to confirm, or resend the code');
-        setAccountStatus('unconfirmed');
-      } else {
-        setError(res.error || 'Registration failed. Please check your details.');
-      }
+    switch (result.status) {
+      case 'code_sent':
+        setEnteredCode('');
+        setResendCooldown(60);
+        setStep('verify');
+        return;
+      case 'unconfirmed_resent':
+        setEnteredCode('');
+        setResendCooldown(result.retryAfter ?? 60);
+        setNotice(
+          result.retryAfter
+            ? 'This email is registered but not confirmed yet. We emailed you a code less than a minute ago. Enter it below.'
+            : 'This email is registered but not confirmed yet. We emailed you a new code.'
+        );
+        setStep('verify');
+        return;
+      case 'exists':
+        setError(ACCOUNT_EXISTS_MESSAGE);
+        setAccountExists(true);
+        return;
+      case 'signed_in':
+        await finishSignedIn();
+        return;
+      case 'error':
+        setError(result.message);
+        return;
     }
+  };
+
+  // Resend the sign-up code with supabase.auth.resend
+  const handleResendCode = async () => {
+    if (resendCooldown > 0) return;
+    clearMessages();
+    setLoading(true);
+    const { error: resendError, retryAfter } = await resendSignupCode(email, returnUrl);
+    setLoading(false);
+
+    if (resendError) {
+      setError(resendError.message);
+      if (retryAfter) setResendCooldown(retryAfter);
+      return;
+    }
+    setResendCooldown(60);
+    setNotice(`We sent a new code to ${email.trim()}.`);
+  };
+
+  // Step 2: supabase.auth.verifyOtp({ type: 'signup' })
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearMessages();
+
+    if (enteredCode.trim().length < 6) {
+      setError('Please enter the code from your email.');
+      return;
+    }
+
+    setLoading(true);
+    const { user, error: verifyError } = await verifySignupCode(email, enteredCode);
+    if (verifyError || !user) {
+      setLoading(false);
+      setError(verifyError?.message || 'Could not verify the code. Please try again.');
+      return;
+    }
+    await finishSignedIn();
+    setLoading(false);
   };
 
   return (
@@ -326,7 +267,7 @@ function RegisterContent() {
           </h1>
           <p className="text-xs text-stone-500">
             {step === 'verify'
-              ? `We sent a 6-digit confirmation code to ${email.trim()}`
+              ? 'Enter the code we emailed you'
               : 'Join UniPlug to buy, sell, message, and book services near you.'}
           </p>
         </div>
@@ -339,49 +280,36 @@ function RegisterContent() {
               <span className="leading-relaxed font-semibold">{error}</span>
             </div>
 
-            {/* If email is already registered and confirmed */}
-            {accountStatus === 'confirmed' && (
+            {/* Email is already registered and confirmed: no code is ever sent */}
+            {accountExists && (
               <div className="flex items-center gap-2 pt-1 border-t border-red-100">
                 <Link
-                  href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+                  href={`/auth/login?email=${encodeURIComponent(email.trim())}${returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
                   className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
                 >
                   Sign in
                 </Link>
                 <Link
-                  href="/auth/login"
+                  href={`/auth/login?forgot=1&email=${encodeURIComponent(email.trim())}`}
                   className="px-2.5 py-1 rounded border border-stone-200 bg-white text-stone-700 font-semibold text-[11px] hover:bg-stone-50"
                 >
                   Reset password
                 </Link>
               </div>
             )}
-
-            {/* If email is registered but unconfirmed */}
-            {accountStatus === 'unconfirmed' && (
-              <div className="pt-1 border-t border-red-100">
-                <button
-                  type="button"
-                  onClick={handleResendSignupConfirmation}
-                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
-                >
-                  Resend confirmation code
-                </button>
-              </div>
-            )}
           </div>
         )}
 
-        {resendSuccess && (
+        {notice && (
           <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700 flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{resendSuccess}</span>
+            <span>{notice}</span>
           </div>
         )}
 
         {/* STEP 1: REGISTRATION FORM */}
         {step === 'form' && (
-          <form onSubmit={handleRequestVerificationCode} className="space-y-4 text-xs">
+          <form onSubmit={handleSignUp} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
                 Full name *
@@ -547,30 +475,32 @@ function RegisterContent() {
               className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{loading ? 'Sending code...' : 'Continue →'}</span>
+              <span>{loading ? 'Creating account...' : 'Continue →'}</span>
             </button>
           </form>
         )}
 
         {/* STEP 2: VERIFICATION CODE ENTRY */}
         {step === 'verify' && (
-          <form onSubmit={handleVerifyAndRegister} className="space-y-4 text-xs">
+          <form onSubmit={handleVerify} className="space-y-4 text-xs">
             <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-center space-y-1">
               <Mail className="w-5 h-5 text-[#D97745] mx-auto" />
               <p className="text-stone-700 text-xs">
-                Enter the 6-digit verification code sent to:
+                Enter the code we emailed you at:
               </p>
               <p className="font-bold text-[#242B32] text-xs">{email.trim()}</p>
             </div>
 
             <div>
               <label className="block font-semibold text-stone-700 mb-1.5 text-center">
-                6-Digit Code
+                Confirmation code
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 required
-                maxLength={6}
+                maxLength={10}
                 autoFocus
                 placeholder="123456"
                 value={enteredCode}
@@ -585,7 +515,7 @@ function RegisterContent() {
               className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>{loading ? 'Creating account...' : 'Confirm Code & Register'}</span>
+              <span>{loading ? 'Confirming...' : 'Confirm email'}</span>
             </button>
 
             {/* Resend button */}
