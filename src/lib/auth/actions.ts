@@ -10,7 +10,7 @@ import type { AuthError } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 
 export const ACCOUNT_EXISTS_MESSAGE =
-  'This email already has an account. Sign in or reset your password.';
+  'An account with this email already exists. Sign in or reset your password.';
 
 /** Parses "For security purposes, you can only request this after 42 seconds." */
 export function retryAfterSeconds(error: { message?: string } | null | undefined): number | undefined {
