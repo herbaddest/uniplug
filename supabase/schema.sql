@@ -51,10 +51,8 @@ CREATE TABLE profiles (
 );
 
 -- CATEGORIES
--- Ids are app-defined strings (see src/lib/data/categories.ts), e.g.
--- 'c1000000-...', 's1000000-...', 'sub-1-1', so they are TEXT, not UUID.
 CREATE TABLE categories (
-    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE,
     slug TEXT NOT NULL UNIQUE,
     icon TEXT NOT NULL,
@@ -66,8 +64,8 @@ CREATE TABLE categories (
 
 -- SUBCATEGORIES
 CREATE TABLE subcategories (
-    id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     slug TEXT NOT NULL,
     display_order INT NOT NULL DEFAULT 0,
@@ -79,8 +77,8 @@ CREATE TABLE subcategories (
 CREATE TABLE products (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     seller_id UUID NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
-    category_id TEXT NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
-    subcategory_id TEXT REFERENCES subcategories(id) ON DELETE SET NULL,
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
+    subcategory_id UUID REFERENCES subcategories(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     price INTEGER NOT NULL CHECK (price >= 0),
@@ -276,7 +274,7 @@ BEGIN
         updated_at = NOW();
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
@@ -292,11 +290,14 @@ BEGIN
         NEW.is_suspended := OLD.is_suspended;
         NEW.rating := OLD.rating;
         NEW.reviews_count := OLD.reviews_count;
+        NEW.is_verified_seller := OLD.is_verified_seller;
+        NEW.terms_accepted_at := OLD.terms_accepted_at;
+        NEW.created_at := OLD.created_at;
     END IF;
     NEW.updated_at := NOW();
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS trg_protect_profile_fields ON profiles;
 CREATE TRIGGER trg_protect_profile_fields
@@ -315,7 +316,7 @@ BEGIN
     WHERE id = NEW.seller_id;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 DROP TRIGGER IF EXISTS trg_update_seller_rating ON reviews;
 CREATE TRIGGER trg_update_seller_rating
@@ -330,7 +331,7 @@ BEGIN
     SET views_count = views_count + 1
     WHERE id = p_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- ====================================================================
 -- 7. ROW LEVEL SECURITY (RLS) POLICIES
@@ -350,6 +351,12 @@ ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE blocked_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reviews ENABLE ROW LEVEL SECURITY;
 
+-- Admin check usable inside policies (SECURITY DEFINER avoids recursive RLS on profiles)
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+    SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true);
+$$ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public;
+
 -- 1. PROFILES POLICIES
 -- Users can read their own full profile (with email and private settings)
 CREATE POLICY "Users can view own full profile"
@@ -359,7 +366,12 @@ USING (auth.uid() = id);
 -- Users can update only their own profile
 CREATE POLICY "Users can update own profile"
 ON profiles FOR UPDATE
-USING (auth.uid() = id);
+USING (auth.uid() = id)
+WITH CHECK (auth.uid() = id);
+
+CREATE POLICY "Admins can view all profiles"
+ON profiles FOR SELECT
+USING (public.is_admin());
 
 -- 2. CATEGORIES POLICIES (Public read-only)
 CREATE POLICY "Anyone can view categories"
@@ -385,7 +397,8 @@ WITH CHECK (auth.uid() = seller_id);
 -- Sellers can update their own listings
 CREATE POLICY "Sellers can update own products"
 ON products FOR UPDATE
-USING (auth.uid() = seller_id);
+USING (auth.uid() = seller_id)
+WITH CHECK (auth.uid() = seller_id);
 
 -- Sellers can delete their own listings
 CREATE POLICY "Sellers can delete own products"
@@ -428,7 +441,8 @@ WITH CHECK (auth.uid() = buyer_id AND buyer_id != seller_id);
 
 CREATE POLICY "Participants can update conversations"
 ON conversations FOR UPDATE
-USING (auth.uid() = buyer_id OR auth.uid() = seller_id);
+USING (auth.uid() = buyer_id OR auth.uid() = seller_id)
+WITH CHECK (auth.uid() = buyer_id OR auth.uid() = seller_id);
 
 -- 7. MESSAGES POLICIES (Visible only to the two participants)
 CREATE POLICY "Participants can view messages"
@@ -459,7 +473,8 @@ USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage own wishlist"
 ON wishlist FOR ALL
-USING (auth.uid() = user_id);
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
 
 -- 9. NOTIFICATIONS POLICIES
 CREATE POLICY "Users can view own notifications"
@@ -468,7 +483,8 @@ USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can update own notifications"
 ON notifications FOR UPDATE
-USING (auth.uid() = user_id);
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
 
 -- 10. REPORTS POLICIES
 CREATE POLICY "Users can submit reports"
@@ -477,12 +493,12 @@ WITH CHECK (auth.uid() = reporter_id);
 
 CREATE POLICY "Admins can view reports"
 ON reports FOR SELECT
-USING (
-    EXISTS (
-        SELECT 1 FROM profiles
-        WHERE profiles.id = auth.uid() AND profiles.is_admin = true
-    )
-);
+USING (public.is_admin());
+
+CREATE POLICY "Admins can update reports"
+ON reports FOR UPDATE
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
 
 -- 11. BLOCKED USERS POLICIES
 CREATE POLICY "Users can view own blocked users"
@@ -491,7 +507,8 @@ USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage own blocked users"
 ON blocked_users FOR ALL
-USING (auth.uid() = user_id);
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
 
 -- 12. REVIEWS POLICIES
 -- Reviews are publicly readable
@@ -567,22 +584,3 @@ INSERT INTO subcategories (id, category_id, name, slug, display_order) VALUES
 ('sub-8-3', 'c1000000-0000-0000-0000-000000000008', 'Sports & Fitness Gear', 'sports-fitness', 3),
 ('sub-8-4', 'c1000000-0000-0000-0000-000000000008', 'Musical Instruments', 'instruments', 4)
 ON CONFLICT (category_id, slug) DO NOTHING;
-
--- ====================================================================
--- 9. PROFILES FOR ACCOUNTS THAT ALREADY EXIST
--- ====================================================================
--- The on_auth_user_created trigger only covers new sign-ups.
-INSERT INTO public.profiles (id, full_name, email, phone_number, whatsapp_number, terms_version)
-SELECT
-    u.id,
-    COALESCE(u.raw_user_meta_data->>'full_name', split_part(u.email, '@', 1)),
-    u.email,
-    u.raw_user_meta_data->>'phone_number',
-    COALESCE(u.raw_user_meta_data->>'whatsapp_number', u.raw_user_meta_data->>'phone_number'),
-    COALESCE(u.raw_user_meta_data->>'terms_version', '1.0')
-FROM auth.users u
-WHERE u.email IS NOT NULL
-ON CONFLICT (id) DO NOTHING;
-
--- Make the new tables visible to the Supabase API immediately.
-NOTIFY pgrst, 'reload schema';

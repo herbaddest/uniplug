@@ -1,152 +1,308 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
-import { useRouter } from 'next/navigation';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Profile } from '@/types';
 import { createClient } from '@/lib/supabase/client';
-import { fetchProfile } from '@/lib/auth/profile';
+import { signUpWithPassword, verifySignupCode, resendSignupCode } from '@/lib/auth/actions';
 
-/**
- * Single source of truth for "signed in": supabase.auth.getUser(), which
- * validates the cookie session with the Supabase Auth server. The root layout
- * runs the same check on the server and passes the result in, so the first
- * render already matches. Nothing here is read from localStorage.
- */
 interface AuthContextType {
-  /** Profile row of the verified user (null when signed out). */
   user: Profile | null;
-  /** The verified Supabase auth user (null when signed out). */
-  authUser: User | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
-  /** Re-checks getUser() and updates state. Call after sign-in / verifyOtp. */
-  refreshUser: () => Promise<User | null>;
+  login: (
+    email: string,
+    password?: string
+  ) => Promise<{ success: boolean; error?: string; isUnconfirmed?: boolean }>;
+  register: (data: {
+    full_name: string;
+    email: string;
+    phone_number: string;
+    whatsapp_number?: string;
+    password?: string;
+  }) => Promise<{
+    success: boolean;
+    error?: string;
+    code?: 'exists_confirmed' | 'exists_unconfirmed';
+  }>;
+  verifyEmailCode: (
+    email: string,
+    code: string,
+    extraData?: { full_name?: string; phone_number?: string; whatsapp_number?: string; password?: string }
+  ) => Promise<{ success: boolean; error?: string }>;
+  resendVerificationCode: (
+    email: string,
+    fullName?: string
+  ) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Left over from the old localStorage-based auth; removed on sight.
-const LEGACY_STORAGE_KEY = 'campus_market_current_user';
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
 
-export function AuthProvider({
-  children,
-  initialUser = null,
-  initialProfile = null,
-}: {
-  children: React.ReactNode;
-  initialUser?: User | null;
-  initialProfile?: Profile | null;
-}) {
-  const router = useRouter();
-  const [authUser, setAuthUser] = useState<User | null>(initialUser);
-  const [profile, setProfile] = useState<Profile | null>(initialProfile);
-  // The server already ran getUser() for the initial state.
-  const [loading, setLoading] = useState(false);
-  // Refs so refreshUser can read the latest state without re-creating itself.
-  const authUserRef = useRef(authUser);
-  authUserRef.current = authUser;
-  const profileRef = useRef(profile);
-  profileRef.current = profile;
-
-  const refreshUser = useCallback(async (): Promise<User | null> => {
+  async function loadUserProfile(userId: string, authUser?: any): Promise<Profile | null> {
     const supabase = createClient();
-    const { data, error } = await supabase.auth.getUser();
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .maybeSingle();
 
-    // Network failure: we don't know, so keep the last verified state rather
-    // than signing the user out of the UI.
-    if (error && error.name === 'AuthRetryableFetchError') {
-      return authUserRef.current;
-    }
+      if (data) {
+        return data as Profile;
+      }
 
-    const verified = error ? null : data.user;
-    if (!verified) {
-      setAuthUser(null);
-      setProfile(null);
+      // If a profile row is missing for a signed-in user, create it automatically instead of failing
+      const autoProfile: Profile = {
+        id: userId,
+        full_name: authUser?.user_metadata?.full_name || authUser?.email?.split('@')[0] || 'User',
+        email: authUser?.email || '',
+        phone_number: authUser?.user_metadata?.phone_number || null,
+        whatsapp_number: authUser?.user_metadata?.whatsapp_number || authUser?.user_metadata?.phone_number || null,
+        allow_whatsapp: true,
+        allow_phone_calls: true,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '1.0',
+        is_verified_seller: true,
+        rating: 5.0,
+        reviews_count: 0,
+        is_suspended: false,
+        is_admin: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+
+      await supabase.from('profiles').upsert(autoProfile);
+      return autoProfile;
+    } catch (err) {
+      console.error('Error fetching or creating user profile:', err);
       return null;
     }
+  }
 
-    const sameUser = profileRef.current?.id === verified.id;
-    const nextProfile = sameUser ? profileRef.current : await fetchProfile(supabase, verified);
-    setAuthUser(verified);
-    setProfile(nextProfile);
-    return verified;
-  }, []);
+  const refreshUser = async () => {
+    try {
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        const profile = await loadUserProfile(session.user.id, session.user);
+        setUser(profile);
+      } else {
+        setUser(null);
+      }
+    } catch (err) {
+      console.error('Error refreshing user session:', err);
+    }
+  };
 
   useEffect(() => {
-    try {
-      localStorage.removeItem(LEGACY_STORAGE_KEY);
-    } catch {}
-
     const supabase = createClient();
+
+    async function initAuth() {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (session?.user) {
+          const profile = await loadUserProfile(session.user.id, session.user);
+          setUser(profile);
+        } else {
+          setUser(null);
+        }
+      } catch (e) {
+        console.error('Auth initialization error:', e);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    initAuth();
+
+    // Listen for auth state changes across browser sessions and tabs
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') {
-        setAuthUser(null);
-        setProfile(null);
-        return;
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session?.user) {
+        const profile = await loadUserProfile(session.user.id, session.user);
+        setUser(profile);
+      } else {
+        setUser(null);
       }
-      // Don't await Supabase calls inside this callback (it can deadlock the
-      // auth lock); re-verify on the next tick instead.
-      setTimeout(() => {
-        refreshUser().catch((e) => console.error('Auth refresh error:', e));
-      }, 0);
+      setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
-  }, [refreshUser]);
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
 
-  const logout = useCallback(async () => {
+  // 1. Normal email + password login (NO OTP sent for verified users)
+  const login = async (
+    email: string,
+    password = ''
+  ): Promise<{ success: boolean; error?: string; isUnconfirmed?: boolean }> => {
     setLoading(true);
     try {
       const supabase = createClient();
-      // 'local' signs out this browser only, not the user's other devices.
-      await supabase.auth.signOut({ scope: 'local' });
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setLoading(false);
+        const msg = error.message.toLowerCase();
+        if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
+          return {
+            success: false,
+            error: 'Check your email to confirm, or resend the code',
+            isUnconfirmed: true,
+          };
+        }
+        return {
+          success: false,
+          error: 'Wrong email or password',
+        };
+      }
+
+      if (!data.user) {
+        setLoading(false);
+        return { success: false, error: 'Wrong email or password' };
+      }
+
+      const profile = await loadUserProfile(data.user.id, data.user);
+      setUser(profile);
+      setLoading(false);
+      return { success: true };
+    } catch {
+      setLoading(false);
+      return { success: false, error: 'Wrong email or password' };
+    }
+  };
+
+  // 2. Register: creates account in Supabase Auth & dispatches 6-digit code
+  const register = async (data: {
+    full_name: string;
+    email: string;
+    phone_number: string;
+    whatsapp_number?: string;
+    password?: string;
+  }): Promise<{
+    success: boolean;
+    error?: string;
+    code?: 'exists_confirmed' | 'exists_unconfirmed';
+  }> => {
+    setLoading(true);
+    const res = await signUpWithPassword({
+      email: data.email,
+      password: data.password || '',
+      fullName: data.full_name,
+      phone: data.phone_number,
+      whatsapp: data.whatsapp_number,
+    });
+    setLoading(false);
+
+    if (res.status === 'code_sent' || res.status === 'unconfirmed_resent') {
+      return { success: true };
+    }
+    if (res.status === 'exists') {
+      return { success: false, code: 'exists_confirmed', error: 'Account exists, sign in or reset password' };
+    }
+    return { success: false, error: res.message };
+  };
+
+  // 3. Verify 6-digit OTP code: validates code, confirms email, establishes session
+  const verifyEmailCode = async (
+    email: string,
+    code: string,
+    extraData?: { full_name?: string; phone_number?: string; whatsapp_number?: string; password?: string }
+  ): Promise<{ success: boolean; error?: string }> => {
+    setLoading(true);
+    try {
+      const { user: verifiedUser, error } = await verifySignupCode(email, code);
+      if (error || !verifiedUser) {
+        setLoading(false);
+        return { success: false, error: error?.message || 'Invalid or expired 6-digit code. Please request a new code.' };
+      }
+
+      // Set the password only after the code proves inbox ownership.
+      if (extraData?.password) {
+        const { error: pwError } = await createClient().auth.updateUser({ password: extraData.password });
+        if (pwError) console.warn('Password update after verification failed:', pwError.message);
+      }
+
+      const profile = await loadUserProfile(verifiedUser.id, verifiedUser);
+      setUser(profile);
+      setLoading(false);
+      return { success: true };
+    } catch (err: any) {
+      console.error('Code verification exception:', err);
+      setLoading(false);
+      return { success: false, error: 'Verification failed. Please try again.' };
+    }
+  };
+
+  // 4. Resend verification code
+  const resendVerificationCode = async (
+    email: string,
+    fullName = 'there'
+  ): Promise<{ success: boolean; error?: string }> => {
+    const res = await resendSignupCode(email);
+    return res.error ? { success: false, error: res.error.message } : { success: true };
+  };
+
+  const logout = async () => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
     } catch (err) {
       console.error('Supabase signout error:', err);
     }
-    setAuthUser(null);
-    setProfile(null);
-    setLoading(false);
-    router.push('/');
-    router.refresh();
-  }, [router]);
+    setUser(null);
+  };
 
-  const updateProfile = useCallback(
-    async (updates: Partial<Profile>) => {
-      if (!authUser) return;
-      try {
-        const supabase = createClient();
-        const { error } = await supabase.from('profiles').update(updates).eq('id', authUser.id);
-        if (error) {
-          console.error('Profile update error:', error.message);
-          throw new Error(error.message);
-        }
-        setProfile((prev) => (prev ? { ...prev, ...updates } : null));
-      } catch (err) {
-        console.error('Update profile exception:', err);
+  const updateProfile = async (updates: Partial<Profile>) => {
+    if (!user) return;
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from('profiles')
+        .update(updates)
+        .eq('id', user.id);
+
+      if (error) {
+        console.error('Profile update error:', error.message);
+        throw new Error(error.message);
       }
-    },
-    [authUser]
-  );
 
-  const user = authUser ? profile : null;
+      setUser((prev) => (prev ? { ...prev, ...updates } : null));
+    } catch (err) {
+      console.error('Update profile exception:', err);
+    }
+  };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        authUser,
-        isAuthenticated: !!authUser,
+        isAuthenticated: !!user,
         isAdmin: !!user?.is_admin,
         loading,
-        refreshUser,
+        login,
+        register,
+        verifyEmailCode,
+        resendVerificationCode,
         logout,
         updateProfile,
+        refreshUser,
       }}
     >
       {children}

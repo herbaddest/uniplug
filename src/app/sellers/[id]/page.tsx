@@ -67,7 +67,7 @@ export default function SellerProfilePage() {
   };
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-6 pb-28 sm:pb-8 min-w-0">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-28 sm:pb-8 min-w-0">
       {/* Header: Back arrow and short title */}
       <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200">
         <button
@@ -126,7 +126,7 @@ export default function SellerProfilePage() {
         {listings.length === 0 ? (
           <p className="text-xs text-stone-500 py-3">No active listings by this seller.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
             {listings.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

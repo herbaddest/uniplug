@@ -196,7 +196,7 @@ export default function ProductDetailView({
   };
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-5 pb-20 sm:pb-8 min-w-0">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-6 pb-20 sm:pb-8 min-w-0">
       {/* 1. Compact Header: Back, Share, Save, Report (No large logo/search header on listing details) */}
       <div className="flex items-center justify-between pb-2.5 border-b border-stone-200">
         <button

@@ -143,7 +143,7 @@ function AccountContent() {
   const hasReviews = Boolean(user.reviews_count && user.reviews_count > 0);
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 pb-24 md:pb-8 min-w-0">
       {/* Page Title */}
       <h1 className="text-xl font-bold text-[#242B32]">Account</h1>
 

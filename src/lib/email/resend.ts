@@ -86,3 +86,41 @@ export async function sendCodeEmail(
     return { success: false, error: err.message || 'Email delivery failed' };
   }
 }
+
+/** Sent instead of a code when someone signs up with an already-confirmed email. */
+export async function sendAccountExistsEmail(toEmail: string, fullName = 'there'): Promise<{ success: boolean; error?: string }> {
+  const resend = getResendClient();
+  const fromEmail = process.env.RESEND_FROM_EMAIL || 'UniPlug <onboarding@resend.dev>';
+
+  if (!resend) {
+    if (process.env.NODE_ENV === 'production') {
+      return { success: false, error: 'Email is not configured (RESEND_API_KEY missing).' };
+    }
+    console.log(`\n[RESEND EMAIL PREVIEW] account-exists notice for ${toEmail}\n`);
+    return { success: true };
+  }
+
+  try {
+    const { error } = await resend.emails.send({
+      from: fromEmail,
+      to: [toEmail],
+      subject: 'You already have a UniPlug account',
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #e7e5e4; border-radius: 12px; background-color: #ffffff;">
+          <h2 style="color: #242B32; font-size: 20px;">You already have an account</h2>
+          <p style="color: #242B32; font-size: 14px; line-height: 1.5;">Hi ${escapeHtml(fullName)},</p>
+          <p style="color: #57534e; font-size: 14px; line-height: 1.5;">Someone tried to create a UniPlug account with this email, but you already have one. Sign in with your password, or use "Forgot password" on the sign-in page to reset it.</p>
+          <p style="color: #78716c; font-size: 12px; line-height: 1.5;">If this wasn't you, you can safely ignore this email. Your account has not changed.</p>
+        </div>
+      `,
+    });
+    if (error) {
+      console.error('Resend API error:', error);
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  } catch (err: any) {
+    console.error('Resend delivery exception:', err);
+    return { success: false, error: err.message || 'Email delivery failed' };
+  }
+}

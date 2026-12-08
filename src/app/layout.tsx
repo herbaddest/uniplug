@@ -7,8 +7,6 @@ import { NotificationProvider } from '@/context/notification-context';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import MobileNav from '@/components/layout/MobileNav';
-import { createClient } from '@/lib/supabase/server';
-import { fetchProfile } from '@/lib/auth/profile';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -23,33 +21,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-// Auth state is read from request cookies, so every page is rendered per request.
-export const dynamic = 'force-dynamic';
-
-async function getInitialAuth() {
-  try {
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { user: null, profile: null };
-    return { user, profile: await fetchProfile(supabase, user) };
-  } catch {
-    return { user: null, profile: null };
-  }
-}
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, profile } = await getInitialAuth();
-
   return (
     <html lang="en" className="w-full overflow-x-hidden">
       <body className={`${inter.className} w-full min-h-[100dvh] flex flex-col bg-[#FAF8F5] text-[#242B32] antialiased overflow-x-hidden`}>
-        <AuthProvider initialUser={user} initialProfile={profile}>
+        <AuthProvider>
           <WishlistProvider>
             <NotificationProvider>
               <Navbar />

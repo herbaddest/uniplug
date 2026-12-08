@@ -44,9 +44,8 @@ export function secondsUntilResend(user: User | null, kind: CodeKind): number {
 }
 
 /** Records a successful send (app_metadata is writable only with the service role). */
-export async function markCodeSent(admin: SupabaseClient, userId: string, kind: CodeKind, extra: { password?: string } = {}) {
+export async function markCodeSent(admin: SupabaseClient, userId: string, kind: CodeKind) {
   await admin.auth.admin.updateUserById(userId, {
-    ...extra,
     app_metadata: { [sentAtKey(kind)]: new Date().toISOString() },
   });
 }

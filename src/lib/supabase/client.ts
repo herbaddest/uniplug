@@ -20,18 +20,6 @@ export function getSupabaseAnonKey(): string {
   return key;
 }
 
-/**
- * Browser Supabase client. The session lives in cookies (not localStorage) so
- * the middleware, server components and API routes all see the same session.
- * createBrowserClient returns a singleton in the browser.
- */
 export function createClient() {
-  return createBrowserClient(getSupabaseUrl(), getSupabaseAnonKey(), {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      flowType: 'pkce',
-    },
-  });
+  return createBrowserClient(getSupabaseUrl(), getSupabaseAnonKey());
 }

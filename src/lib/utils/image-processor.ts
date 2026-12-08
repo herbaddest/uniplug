@@ -6,6 +6,8 @@
  * - Tracks upload progress & retries on transient network errors
  */
 
+import { createClient } from '@/lib/supabase/client';
+
 export interface UploadProgressCallback {
   (percentage: number): void;
 }
@@ -148,12 +150,21 @@ export async function processAndUploadImage(
   const webpBlob = await resizeImageToWebP(file, maxDimension, quality);
   if (onProgress) onProgress(20);
 
-  // 2. Request presigned URL from API. The session cookie authenticates us;
-  //    the route verifies it with supabase.auth.getUser().
+  // 2. Request presigned URL from API, sending auth header if session exists
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      headers['Authorization'] = `Bearer ${session.access_token}`;
+    }
+  } catch {}
+
   const presignRes = await fetch('/api/upload/presigned', {
     method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       contentType: 'image/webp',
       size: webpBlob.size,

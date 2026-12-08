@@ -12,10 +12,23 @@ export async function POST(request: Request) {
   try {
     const supabase = createClient();
 
-    // 1. Authenticate from the session cookie (same check as middleware/header).
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // 1. Authenticate user from cookie or Authorization header
+    let user = null;
+    const authHeader = request.headers.get('authorization');
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.substring(7);
+      const { data: tokenUser } = await supabase.auth.getUser(token);
+      if (tokenUser?.user) {
+        user = tokenUser.user;
+      }
+    }
+
+    if (!user) {
+      const { data: cookieUser } = await supabase.auth.getUser();
+      if (cookieUser?.user) {
+        user = cookieUser.user;
+      }
+    }
 
     if (!user) {
       return NextResponse.json(
@@ -34,7 +47,11 @@ export async function POST(request: Request) {
       );
     }
 
-    if (typeof size === 'number' && size > MAX_FILE_SIZE) {
+    if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
+      return NextResponse.json({ error: 'A valid file size is required.' }, { status: 400 });
+    }
+
+    if (size > MAX_FILE_SIZE) {
       const sizeMB = (size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
         { error: `File too large (${sizeMB}MB). Maximum allowed size is 5MB.` },
@@ -56,9 +73,13 @@ export async function POST(request: Request) {
       Bucket: bucket,
       Key: key,
       ContentType: 'image/webp',
+      ContentLength: size,
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+    const uploadUrl = await getSignedUrl(r2, command, {
+      expiresIn: 300,
+      signableHeaders: new Set(['content-type', 'content-length']),
+    });
 
     return NextResponse.json({
       uploadUrl,
@@ -68,7 +89,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('Presigned URL generation error:', error);
     return NextResponse.json(
-      { error: error.message || 'Storage error while preparing upload.' },
+      { error: 'Storage error while preparing upload.' },
       { status: 500 }
     );
   }

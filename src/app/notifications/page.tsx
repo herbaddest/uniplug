@@ -30,7 +30,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 pb-24 md:pb-8 min-w-0">
+    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       <div className="flex items-center justify-between pb-4 border-b border-[#E3DAC9]">
         <div className="flex items-center gap-3">
           <Link

@@ -89,9 +89,9 @@ export async function verifySignupCode(email: string, token: string) {
   return { user: data.user, error };
 }
 
-/** "Resend code" for an unconfirmed account (needs the password the user typed). */
-export async function resendSignupCode(email: string, password: string) {
-  const r = await postJson('/api/auth/signup', { email: email.trim(), password });
+/** "Resend code" for an unconfirmed account. */
+export async function resendSignupCode(email: string) {
+  const r = await postJson('/api/auth/signup', { email: email.trim() });
   if (r.status === 'code_sent' || r.status === 'unconfirmed_resent') {
     return { error: null, retryAfter: undefined };
   }

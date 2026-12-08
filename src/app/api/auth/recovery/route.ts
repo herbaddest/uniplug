@@ -29,10 +29,7 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const user = await findAuthUserByEmail(admin, email);
     if (!user) {
-      return NextResponse.json(
-        { status: 'not_found', message: 'No account found with this email.' },
-        { status: 404 }
-      );
+      return NextResponse.json({ status: 'sent' });
     }
 
     const wait = secondsUntilResend(user, 'recovery');
@@ -43,7 +40,7 @@ export async function POST(request: Request) {
     const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email });
     if (error || !data.properties?.email_otp) {
       return NextResponse.json(
-        { status: 'error', message: error?.message || 'Could not create a reset code. Please try again.' },
+        { status: 'error', message: 'Could not create a reset code. Please try again.' },
         { status: 400 }
       );
     }
@@ -51,7 +48,7 @@ export async function POST(request: Request) {
     const sent = await sendCodeEmail('recovery', email, data.properties.email_otp, user.user_metadata?.full_name || 'there');
     if (!sent.success) {
       return NextResponse.json(
-        { status: 'error', message: `We couldn't email your code: ${sent.error}` },
+        { status: 'error', message: "We couldn't email your code. Please try again." },
         { status: 502 }
       );
     }

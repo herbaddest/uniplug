@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/server';
-import { sendCodeEmail } from '@/lib/email/resend';
+import { sendAccountExistsEmail, sendCodeEmail } from '@/lib/email/resend';
 import {
   findAuthUserByEmail,
   isValidEmail,
@@ -18,13 +19,19 @@ export const dynamic = 'force-dynamic';
  * so Supabase's email rate limit never applies. The browser then confirms it
  * with supabase.auth.verifyOtp({ type: 'signup' }).
  *
- * Also used for "Resend code": call again with the same email + password.
+ * Also used for "Resend code": call again with the same email.
+ *
+ * An existing unconfirmed account's password is never changed here: anyone can
+ * call this route, so the password is set by the browser (auth.updateUser) only
+ * after the emailed code has been verified.
  *
  * Responses (status field):
  *   code_sent           new account, code emailed
  *   unconfirmed_resent  account existed but was never confirmed, new code emailed
  *   cooldown            a code was emailed < 60s ago (retryAfter seconds)
- *   exists              confirmed account already uses this email, nothing sent
+ *
+ * A confirmed account gets an "account already exists" email and the same
+ * code_sent response, so this route never reveals which emails are registered.
  *   error               message explains
  */
 export async function POST(request: Request) {
@@ -38,33 +45,39 @@ export async function POST(request: Request) {
   if (!isValidEmail(email)) {
     return NextResponse.json({ status: 'error', message: 'Please enter a valid email address.' }, { status: 400 });
   }
-  if (password.length < 6) {
-    return NextResponse.json({ status: 'error', message: 'Password must be at least 6 characters.' }, { status: 400 });
-  }
-
   try {
     const admin = createAdminClient();
     const existing = await findAuthUserByEmail(admin, email);
 
     if (existing?.email_confirmed_at) {
-      return NextResponse.json({ status: 'exists' });
+      if (secondsUntilResend(existing, 'signup') === 0) {
+        const notice = await sendAccountExistsEmail(email, existing.user_metadata?.full_name || 'there');
+        if (notice.success) await markCodeSent(admin, existing.id, 'signup');
+      }
+      return NextResponse.json({ status: 'code_sent' });
     }
 
     if (existing) {
       const wait = secondsUntilResend(existing, 'signup');
       if (wait > 0) return NextResponse.json({ status: 'cooldown', retryAfter: wait });
-    } else if (fullName.length < 2 || phone.length < 9) {
-      return NextResponse.json(
-        { status: 'error', message: 'Please enter your full name and phone number.' },
-        { status: 400 }
-      );
+    } else {
+      if (password.length < 8) {
+        return NextResponse.json({ status: 'error', message: 'Password must be at least 8 characters.' }, { status: 400 });
+      }
+      if (fullName.length < 2 || phone.length < 9) {
+        return NextResponse.json(
+          { status: 'error', message: 'Please enter your full name and phone number.' },
+          { status: 400 }
+        );
+      }
     }
 
     // Creates the user if needed and returns a fresh one-time code without sending email.
     const { data, error } = await admin.auth.admin.generateLink({
       type: 'signup',
       email,
-      password,
+      // Ignored by Supabase for an existing user; their stored password is untouched.
+      password: existing ? crypto.randomBytes(32).toString('hex') : password,
       options: existing
         ? undefined
         : {
@@ -81,10 +94,10 @@ export async function POST(request: Request) {
 
     if (error || !data?.user || !data.properties?.email_otp) {
       if (error && (error.code === 'email_exists' || /already been registered|already registered/i.test(error.message))) {
-        return NextResponse.json({ status: 'exists' });
+        return NextResponse.json({ status: 'code_sent' });
       }
       return NextResponse.json(
-        { status: 'error', message: error?.message || 'Could not create the account. Please try again.' },
+        { status: 'error', message: 'Could not create the account. Please try again.' },
         { status: 400 }
       );
     }
@@ -93,13 +106,12 @@ export async function POST(request: Request) {
     const sent = await sendCodeEmail('signup', email, data.properties.email_otp, name);
     if (!sent.success) {
       return NextResponse.json(
-        { status: 'error', message: `We couldn't email your code: ${sent.error}` },
+        { status: 'error', message: "We couldn't email your code. Please try again." },
         { status: 502 }
       );
     }
 
-    // For a re-registration, the password typed most recently is the one that works.
-    await markCodeSent(admin, data.user.id, 'signup', existing ? { password } : {});
+    await markCodeSent(admin, data.user.id, 'signup');
 
     // An earlier attempt whose email never went out counts as a fresh sign-up.
     const wasEmailedBefore = existing && lastCodeSentAt(existing, 'signup') !== null;

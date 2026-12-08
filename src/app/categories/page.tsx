@@ -59,7 +59,7 @@ export default function CategoriesPage() {
   });
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-4 pb-24 md:pb-8 min-w-0">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
         <div className="flex items-center gap-3">
@@ -113,8 +113,8 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Flat One-Column List with Thin Dividers */}
-      <div className="divide-y divide-stone-200/80">
+      {/* Responsive: 1-col list on mobile, 2-3 col grid on tablet & desktop */}
+      <div className="divide-y divide-stone-200/80 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-3">
         {filteredCategories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           const count = cat.item_count || 0;
@@ -124,7 +124,7 @@ export default function CategoriesPage() {
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="py-3 flex items-center justify-between group hover:bg-[#FAF8F5] px-1 transition-colors"
+              className="py-3 sm:p-3 sm:border sm:border-stone-200/80 sm:rounded-xl sm:bg-white flex items-center justify-between group hover:bg-[#FAF8F5] px-1 transition-all"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[#F6F1E8] text-[#D97745] flex items-center justify-center shrink-0">

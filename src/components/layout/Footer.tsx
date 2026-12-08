@@ -28,7 +28,7 @@ export default function Footer() {
   // No footer on mobile. Desktop: one slim line with Safety, Terms, Privacy and copyright
   return (
     <footer className="hidden md:block bg-[#242B32] text-stone-300 py-3.5 border-t border-stone-800 text-xs mt-auto">
-      <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 flex items-center justify-between text-xs min-w-0">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs min-w-0">
         <div className="flex items-center gap-2">
           <div className="w-5 h-5 rounded bg-[#D97745] flex items-center justify-center text-white font-black text-[10px]">
             UP

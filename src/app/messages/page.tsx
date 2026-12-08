@@ -387,7 +387,7 @@ function MessagesContent() {
   });
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-4 space-y-3 pb-24 md:pb-8 min-w-0">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-24 md:pb-8 min-w-0">
       {/* Simple "Messages" title */}
       <h1 className="text-xl font-bold text-[#242B32]">
         Messages

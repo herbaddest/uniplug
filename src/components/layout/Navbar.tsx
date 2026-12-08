@@ -105,7 +105,7 @@ function NavbarContent() {
   // 3. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-stone-200">
-      <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2.5 sm:py-3 min-w-0">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 min-w-0">
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">

@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('R2 deletion error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to delete objects.' },
+      { error: 'Failed to delete objects.' },
       { status: 500 }
     );
   }
