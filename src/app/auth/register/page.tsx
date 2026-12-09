@@ -20,7 +20,7 @@ import { useAuth } from '@/context/auth-context';
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get('returnUrl') || '/dashboard';
+  const returnUrl = searchParams.get('returnUrl') || '/';
   const { register, verifyEmailCode, resendVerificationCode } = useAuth();
 
   // Step 1: Form details, Step 2: Verify emailed code

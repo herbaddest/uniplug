@@ -6,7 +6,7 @@ import { getR2Client, getR2Bucket, getImageUrl } from '@/lib/r2/client';
 import crypto from 'crypto';
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: Request) {
   try {
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     if (size > MAX_FILE_SIZE) {
       const sizeMB = (size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
-        { error: `File too large (${sizeMB}MB). Maximum allowed size is 5MB.` },
+        { error: `File too large (${sizeMB}MB). Maximum allowed size is 10MB.` },
         { status: 400 }
       );
     }

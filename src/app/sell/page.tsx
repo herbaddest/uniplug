@@ -42,8 +42,8 @@ export default function SellPage() {
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [price, setPrice] = useState('');
-  const [county, setCounty] = useState('Nairobi');
-  const [areaTown, setAreaTown] = useState('Westlands');
+  const [county, setCounty] = useState('');
+  const [areaTown, setAreaTown] = useState('');
   const [mapPin, setMapPin] = useState('');
   const [showContactDirectly, setShowContactDirectly] = useState(false); // Unticked by default
   const [keywords, setKeywords] = useState('');
@@ -252,6 +252,11 @@ export default function SellPage() {
       return;
     }
 
+    if (photoItems.length === 0 || photoItems.filter((p) => p.key).length === 0) {
+      setFormError('Please add at least one photo for your listing.');
+      return;
+    }
+
     if (photoItems.some((p) => p.uploading)) {
       setFormError('Please wait for all photos to finish uploading.');
       return;
@@ -262,8 +267,13 @@ export default function SellPage() {
       return;
     }
 
-    if (!title.trim() || title.length < 5) {
+    if (!title.trim() || title.trim().length < 5) {
       setFormError('Please provide a title with at least 5 characters.');
+      return;
+    }
+
+    if (title.trim().length > 100) {
+      setFormError('Title must be 100 characters or fewer.');
       return;
     }
 
@@ -273,13 +283,23 @@ export default function SellPage() {
     }
 
     const numPrice = parseInt(price, 10);
-    if (isNaN(numPrice) || numPrice < 0) {
-      setFormError('Please enter a valid price in KSh.');
+    if (isNaN(numPrice) || numPrice <= 0) {
+      setFormError('Please enter a valid positive price in KSh.');
       return;
     }
 
-    if (!description.trim() || description.length < 15) {
+    if (!description.trim() || description.trim().length < 15) {
       setFormError('Please provide a description with at least 15 characters.');
+      return;
+    }
+
+    if (description.trim().length > 2000) {
+      setFormError('Description must be 2000 characters or fewer.');
+      return;
+    }
+
+    if (!county) {
+      setFormError('Please select your county.');
       return;
     }
 
@@ -288,6 +308,7 @@ export default function SellPage() {
       return;
     }
 
+    if (isSubmitting) return;
     setIsSubmitting(true);
     try {
       const finalImages = photoItems
@@ -337,6 +358,16 @@ export default function SellPage() {
       setIsSubmitting(false);
     }
   };
+
+  // Loading state while verifying authentication session
+  if (authLoading) {
+    return (
+      <div className="w-full max-w-2xl mx-auto px-4 py-24 text-center text-xs text-stone-500">
+        <Loader2 className="w-6 h-6 animate-spin text-[#D97745] mx-auto mb-2" />
+        <p>Checking login status...</p>
+      </div>
+    );
+  }
 
   // STEP 1: CHOICE SCREEN (What would you like to list?)
   if (!listingType) {
@@ -748,6 +779,7 @@ export default function SellPage() {
                 }}
                 className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
               >
+                <option value="">Select County *</option>
                 {KENYAN_COUNTIES.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -815,14 +847,17 @@ export default function SellPage() {
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="px-5 py-2 bg-[#D97745] hover:bg-[#C26332] text-white font-bold rounded-lg text-xs shadow-2xs transition-colors disabled:opacity-50"
+            disabled={isSubmitting || photoItems.some((p) => p.uploading)}
+            className="px-5 py-2.5 bg-[#D97745] hover:bg-[#C26332] text-white font-bold rounded-lg text-xs shadow-2xs transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
           >
-            {isSubmitting
-              ? 'Publishing...'
-              : listingType === 'service'
-              ? 'Publish Service'
-              : 'Publish Listing'}
+            {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>
+              {isSubmitting
+                ? 'Publishing listing...'
+                : listingType === 'service'
+                ? 'Publish Service'
+                : 'Publish Listing'}
+            </span>
           </button>
         </div>
       </form>

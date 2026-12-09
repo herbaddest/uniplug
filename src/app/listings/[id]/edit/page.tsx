@@ -21,8 +21,8 @@ export default function EditListingPage() {
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<ProductCondition>('Good');
   const [availability, setAvailability] = useState<ProductAvailability>('available');
-  const [county, setCounty] = useState('Nairobi');
-  const [areaTown, setAreaTown] = useState('Westlands');
+  const [county, setCounty] = useState('');
+  const [areaTown, setAreaTown] = useState('');
   const [mapPin, setMapPin] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -193,6 +193,7 @@ export default function EditListingPage() {
                 onChange={(e) => setCounty(e.target.value)}
                 className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
               >
+                <option value="">Select County *</option>
                 {KENYAN_COUNTIES.map((c) => (
                   <option key={c} value={c}>
                     {c}

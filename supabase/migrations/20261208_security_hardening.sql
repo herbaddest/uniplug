@@ -73,3 +73,8 @@ CREATE POLICY "Admins can update reports"
 ON reports FOR UPDATE
 USING (public.is_admin())
 WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "Users can insert own profile" ON profiles;
+CREATE POLICY "Users can insert own profile"
+ON profiles FOR INSERT
+WITH CHECK (auth.uid() = id);

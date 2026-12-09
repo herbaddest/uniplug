@@ -363,6 +363,11 @@ CREATE POLICY "Users can view own full profile"
 ON profiles FOR SELECT
 USING (auth.uid() = id);
 
+-- Users can insert their own profile
+CREATE POLICY "Users can insert own profile"
+ON profiles FOR INSERT
+WITH CHECK (auth.uid() = id);
+
 -- Users can update only their own profile
 CREATE POLICY "Users can update own profile"
 ON profiles FOR UPDATE
