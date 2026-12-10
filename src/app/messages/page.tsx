@@ -159,14 +159,16 @@ function MessagesContent() {
     if (!newMessageText.trim() || !activeConv || !user) return;
 
     const text = newMessageText.trim();
-    setNewMessageText('');
-
-    const sent = await MarketplaceService.sendMessage(activeConv.id, user.id, text);
-    setMessages((prev) => [...prev, sent]);
-
-    if (activeConv) {
-      activeConv.last_message_at = sent.created_at;
-      activeConv.last_message_preview = text;
+    try {
+      const sent = await MarketplaceService.sendMessage(activeConv.id, user.id, text);
+      setMessages((prev) => [...prev, sent]);
+      setNewMessageText((draft) => draft.trim() === text ? '' : draft);
+      setActiveConv((conversation) => conversation?.id === sent.conversation_id
+        ? { ...conversation, last_message_at: sent.created_at, last_message_preview: sent.content }
+        : conversation);
+    } catch {
+      alert('Could not send this message. The conversation may no longer accept messages.');
+      return;
     }
 
     // Scroll only the message list to the newest message after send
@@ -175,21 +177,24 @@ function MessagesContent() {
     }, 30);
   };
 
-  const handleBlockUser = () => {
+  const handleBlockUser = async () => {
     setIsOptionsOpen(false);
-    alert('User has been blocked.');
+    if (!activeConv || !user) return;
+    const otherUserId = activeConv.buyer_id === user.id ? activeConv.seller_id : activeConv.buyer_id;
+    const blocked = await MarketplaceService.blockUser(user.id, otherUserId);
+    alert(blocked ? 'User has been blocked.' : 'Could not block this user. Please try again.');
   };
 
-  const handleReportChat = () => {
+  const handleReportChat = async () => {
     setIsOptionsOpen(false);
     if (activeConv && user) {
-      MarketplaceService.createReport({
+      const submitted = await MarketplaceService.createReport({
         reporter_id: user.id,
         reported_type: 'conversation',
         target_id: activeConv.id,
         reason: 'Suspicious or non-compliant communication',
       });
-      alert('Conversation reported to moderators.');
+      alert(submitted ? 'Conversation reported to moderators.' : 'Could not submit this report. Please try again.');
     }
   };
 

@@ -1,101 +1,56 @@
 import { NextResponse } from 'next/server';
-import { ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { paginateListObjectsV2, DeleteObjectsCommand } from '@aws-sdk/client-s3';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getR2Client, getR2Bucket } from '@/lib/r2/client';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+    return NextResponse.json({ error: 'Unauthorized cron request.' }, { status: 401 });
+  }
+
   try {
-    // Verify Vercel Cron secret if configured
-    const authHeader = request.headers.get('authorization');
-    const cronSecret = process.env.CRON_SECRET;
-
-    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized cron request.' }, { status: 401 });
-    }
-
     const supabase = createAdminClient();
     const r2 = getR2Client();
     const bucket = getR2Bucket();
-
-    // 1. Fetch all active image keys from Postgres
-    const { data: dbImages, error: dbError } = await supabase
-      .from('product_images')
-      .select('image_key');
-
-    if (dbError) {
-      throw new Error(`Database query failed: ${dbError.message}`);
-    }
-
-    const activeKeys = new Set((dbImages || []).map((img) => img.image_key));
-
-    // Also include active avatar keys from profiles
-    const { data: dbProfiles, error: profilesError } = await supabase
-      .from('profiles')
-      .select('avatar_key')
-      .not('avatar_key', 'is', null);
-
-    if (profilesError) {
-      throw new Error(`Profiles query failed: ${profilesError.message}`);
-    }
-
-    (dbProfiles || []).forEach((p) => {
-      if (p.avatar_key) activeKeys.add(p.avatar_key);
-    });
-
-    // 2. Scan R2 for objects (all pages, listings and avatars)
-    const cutoffTime = Date.now() - 24 * 60 * 60 * 1000;
-    const unlinkedKeys: string[] = [];
+    const dryRun = process.env.R2_CLEANUP_DELETE_ENABLED !== 'true';
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
     let scanned = 0;
+    let orphanCount = 0;
+    let cleanedCount = 0;
 
     for (const prefix of ['listings/', 'avatars/']) {
-      let continuationToken: string | undefined;
-      do {
-        const listed = await r2.send(
-          new ListObjectsV2Command({
-            Bucket: bucket,
-            Prefix: prefix,
-            MaxKeys: 1000,
-            ContinuationToken: continuationToken,
-          })
+      const pages = paginateListObjectsV2({ client: r2, pageSize: 1000 }, { Bucket: bucket, Prefix: prefix });
+      for await (const page of pages) {
+        const objects = page.Contents ?? [];
+        scanned += objects.length;
+        const keys = objects.flatMap(({ Key, LastModified }) =>
+          Key && LastModified && LastModified.getTime() < cutoff ? [Key] : []
         );
-        for (const obj of listed.Contents || []) {
-          if (!obj.Key) continue;
-          scanned++;
-          const lastModified = obj.LastModified ? new Date(obj.LastModified).getTime() : 0;
-          if (lastModified < cutoffTime && !activeKeys.has(obj.Key)) {
-            unlinkedKeys.push(obj.Key);
-          }
-        }
-        continuationToken = listed.IsTruncated ? listed.NextContinuationToken : undefined;
-      } while (continuationToken);
-    }
+        if (!keys.length) continue;
 
-    // 3. Delete unlinked objects in batches of 1000
-    for (let i = 0; i < unlinkedKeys.length; i += 1000) {
-      await r2.send(
-        new DeleteObjectsCommand({
+        const { data, error } = await supabase.rpc('find_unreferenced_r2_keys', { object_keys: keys });
+        if (error || !Array.isArray(data)) throw new Error('Could not verify R2 references.');
+
+        const candidates = new Set(keys);
+        const orphans = data.filter((key): key is string => typeof key === 'string' && candidates.has(key));
+        orphanCount += orphans.length;
+        if (dryRun || !orphans.length) continue;
+
+        const result = await r2.send(new DeleteObjectsCommand({
           Bucket: bucket,
-          Delete: {
-            Objects: unlinkedKeys.slice(i, i + 1000).map((Key) => ({ Key })),
-            Quiet: true,
-          },
-        })
-      );
+          Delete: { Objects: orphans.map((Key) => ({ Key })) },
+        }));
+        if (result.Errors?.length) throw new Error('R2 did not delete every orphan.');
+        cleanedCount += result.Deleted?.length ?? 0;
+      }
     }
 
-    return NextResponse.json({
-      success: true,
-      scanned,
-      cleanedCount: unlinkedKeys.length,
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error: any) {
+    return NextResponse.json({ success: true, dryRun, scanned, orphanCount, cleanedCount });
+  } catch (error) {
     console.error('R2 cleanup error:', error);
-    return NextResponse.json(
-      { error: 'Cleanup cron failed.' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Cleanup cron failed.' }, { status: 500 });
   }
 }

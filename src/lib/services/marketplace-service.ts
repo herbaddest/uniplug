@@ -357,52 +357,33 @@ export const MarketplaceService = {
 
   async updateProduct(id: string, updates: Partial<Product>): Promise<Product | null> {
     const supabase = createClient();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('products')
       .update({
         ...updates,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', id);
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
 
     if (error) {
       console.error('Supabase updateProduct error:', error.message);
       throw new Error(error.message);
     }
 
-    return this.getProductById(id);
+    return data ? this.getProductById(id) : null;
   },
 
   async deleteProduct(id: string): Promise<boolean> {
     const supabase = createClient();
-
-    // 1. Fetch images to delete from Cloudflare R2
-    const { data: images } = await supabase
-      .from('product_images')
-      .select('image_key')
-      .eq('product_id', id);
-
-    if (images && images.length > 0) {
-      const keys = images.map((img) => img.image_key);
-      try {
-        await fetch('/api/upload/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ keys }),
-        });
-      } catch (err) {
-        console.error('Failed to delete R2 objects for product:', err);
-      }
-    }
-
-    // 2. Delete product record from Postgres
-    const { error } = await supabase.from('products').delete().eq('id', id);
+    const { data, error } = await supabase.from('products').delete().eq('id', id).select('id').maybeSingle();
     if (error) {
       console.error('Supabase product delete error:', error.message);
       return false;
     }
 
-    return true;
+    return Boolean(data);
   },
 
   // 2. CATEGORIES
@@ -527,15 +508,6 @@ export const MarketplaceService = {
       throw new Error(msgErr?.message || 'Failed to send message.');
     }
 
-    // Update conversation timestamp & preview
-    await supabase
-      .from('conversations')
-      .update({
-        last_message_at: newMsg.created_at,
-        last_message_preview: content,
-      })
-      .eq('id', conversationId);
-
     return newMsg as Message;
   },
 
@@ -656,20 +628,18 @@ export const MarketplaceService = {
     target_id: string;
     reason: string;
     details?: string;
-  }): Promise<Report | null> {
+  }): Promise<boolean> {
     const supabase = createClient();
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('reports')
-      .insert(reportData)
-      .select()
-      .single();
+      .insert(reportData);
 
     if (error) {
       console.error('Supabase createReport error:', error.message);
-      return null;
+      return false;
     }
 
-    return data as Report;
+    return true;
   },
 
   async getRelatedProducts(
@@ -706,6 +676,7 @@ export const MarketplaceService = {
       .from('blocked_users')
       .insert({ user_id: userId, blocked_user_id: blockedUserId });
 
+    if (error?.code === '23505') return true;
     if (error) {
       console.error('Supabase blockUser error:', error.message);
       return false;
@@ -839,6 +810,16 @@ export const MarketplaceService = {
     return (data as Profile[]) || [];
   },
 
+  async getAdminProducts(): Promise<Product[]> {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from('products')
+      .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
+      .order('created_at', { ascending: false });
+    if (error) console.error('Supabase getAdminProducts error:', error.message);
+    return (data as Product[] | null) ?? [];
+  },
+
   async getAdminReports(): Promise<Report[]> {
     const supabase = createClient();
     const { data, error } = await supabase
@@ -856,12 +837,11 @@ export const MarketplaceService = {
 
   async toggleUserSuspend(userId: string, isSuspended: boolean): Promise<boolean> {
     const supabase = createClient();
-    const { error } = await supabase
-      .from('profiles')
-      .update({ is_suspended: isSuspended })
-      .eq('id', userId);
-
-    return !error;
+    const { data, error } = await supabase.rpc('set_marketplace_suspension', {
+      target_id: userId,
+      suspended: isSuspended,
+    });
+    return !error && data === true;
   },
 
   async toggleUserSuspension(userId: string, isSuspended: boolean): Promise<boolean> {
@@ -874,16 +854,18 @@ export const MarketplaceService = {
     adminNotes?: string
   ): Promise<boolean> {
     const supabase = createClient();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('reports')
       .update({
         status,
         admin_notes: adminNotes || null,
         resolved_at: new Date().toISOString(),
       })
-      .eq('id', reportId);
+      .eq('id', reportId)
+      .select('id')
+      .maybeSingle();
 
-    return !error;
+    return !error && Boolean(data);
   },
 
   async updateReportStatus(

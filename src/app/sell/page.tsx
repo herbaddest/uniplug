@@ -32,7 +32,7 @@ interface PhotoItem {
 
 export default function SellPage() {
   const router = useRouter();
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const { user, session, isAuthenticated, loading: authLoading } = useAuth();
 
   // Selection state: null (initial choice), 'product', or 'service'
   const [listingType, setListingType] = useState<ListingType | null>(null);
@@ -63,12 +63,14 @@ export default function SellPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Redirect signed-out user directly to sign in with no error, preserving returnUrl
+  // Redirect only after auth initialization completes AND no session exists.
+  // Using `session` (Supabase's actual session) as the source of truth, NOT the
+  // profile state, so that a slow/failing profile fetch never causes a false redirect.
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    if (!authLoading && !session && !isAuthenticated) {
       router.replace('/auth/login?returnUrl=/sell');
     }
-  }, [authLoading, isAuthenticated, router]);
+  }, [authLoading, session, isAuthenticated, router]);
 
   // Restore draft if session ended or refreshed
   useEffect(() => {
@@ -98,12 +100,13 @@ export default function SellPage() {
   // Prefill County and Area/Town from the seller's last listing if no draft was saved
   useEffect(() => {
     async function prefillLastLocation() {
-      if (!user) return;
+      const uid = session?.user?.id || user?.id;
+      if (!uid) return;
       try {
         const saved = sessionStorage.getItem('uniplug_sell_draft');
         if (saved) return; // Keep draft if available
 
-        const sellerProducts = await MarketplaceService.getSellerProducts(user.id);
+        const sellerProducts = await MarketplaceService.getSellerProducts(uid);
         if (sellerProducts.length > 0) {
           const last = sellerProducts[0];
           if (last.county) setCounty(last.county);
@@ -114,7 +117,7 @@ export default function SellPage() {
       }
     }
     prefillLastLocation();
-  }, [user]);
+  }, [session, user]);
 
   const saveDraft = (fields: Record<string, any>) => {
     try {
@@ -247,7 +250,9 @@ export default function SellPage() {
     e.preventDefault();
     setFormError('');
 
-    if (!user) {
+    // Use session as the auth source of truth, not just profile state
+    const currentUserId = session?.user?.id || user?.id;
+    if (!currentUserId) {
       router.push('/auth/login?returnUrl=/sell');
       return;
     }
@@ -325,7 +330,7 @@ export default function SellPage() {
         .filter(Boolean);
 
       const created = await MarketplaceService.createProduct({
-        seller_id: user.id,
+        seller_id: currentUserId,
         category_id: categoryId,
         subcategory_id: subcategoryId || null,
         title: title.trim(),
@@ -335,7 +340,7 @@ export default function SellPage() {
         availability: 'available',
         area: areaTown.trim(),
         county,
-        brand: listingType === 'service' ? (brand.trim() || user.full_name) : (brand.trim() || null),
+        brand: listingType === 'service' ? (brand.trim() || user?.full_name || '') : (brand.trim() || null),
         keywords: splitKeywords,
         is_featured: false,
         listing_type: listingType || 'product',

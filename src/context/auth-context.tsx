@@ -1,12 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
 import { createClient } from '@/lib/supabase/client';
-import { signUpWithPassword, verifySignupCode, resendSignupCode } from '@/lib/auth/actions';
+import { ACCOUNT_EXISTS_MESSAGE, resendSignupCode, signUpWithPassword } from '@/lib/auth/actions';
 
 interface AuthContextType {
   user: Profile | null;
+  session: Session | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   loading: boolean;
@@ -41,225 +43,217 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/**
+ * Builds a guaranteed fallback Profile from Supabase session/auth data.
+ * loadUserProfile NEVER returns null when a valid session exists — it returns
+ * at minimum a synthetic Profile derived from auth metadata so the UI never
+ * falsely treats an authenticated user as signed out.
+ */
+function buildFallbackProfile(userId: string, authUser?: User): Profile {
+  return {
+    id: userId,
+    full_name:
+      authUser?.user_metadata?.full_name ||
+      authUser?.email?.split('@')[0] ||
+      'User',
+    email: authUser?.email || '',
+    phone_number: authUser?.user_metadata?.phone_number || null,
+    whatsapp_number:
+      authUser?.user_metadata?.whatsapp_number ||
+      authUser?.user_metadata?.phone_number ||
+      null,
+    allow_whatsapp: true,
+    allow_phone_calls: true,
+    terms_accepted_at: new Date().toISOString(),
+    terms_version: '1.0',
+    is_verified_seller: true,
+    rating: 5.0,
+    reviews_count: 0,
+    is_suspended: false,
+    is_admin: false,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  async function loadUserProfile(userId: string, authUser?: any): Promise<Profile | null> {
-    const supabase = createClient();
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .maybeSingle();
+  // Guaranteed profile fetch — NEVER returns null for a valid authUser
+  const loadUserProfile = useCallback(
+    async (userId: string, authUser?: User): Promise<Profile> => {
+      const supabase = createClient();
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', userId)
+          .maybeSingle();
 
-      if (data) {
-        return data as Profile;
+        if (data) return data as Profile;
+        if (error) throw error;
+
+        // Profile row missing — auto-create it
+        const fallback = buildFallbackProfile(userId, authUser);
+        try {
+          await supabase.from('profiles').upsert(fallback);
+        } catch (upsertErr) {
+          console.warn('Profile auto-create failed (non-fatal):', upsertErr);
+        }
+        return fallback;
+      } catch (err) {
+        // Network / RLS / transient error — still return a usable profile
+        console.warn('Profile fetch failed, using fallback:', err);
+        return buildFallbackProfile(userId, authUser);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const supabase = createClient();
+    let revision = 0;
+    let pendingProfile: ReturnType<typeof setTimeout> | undefined;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!newSession?.user && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
+      clearTimeout(pendingProfile);
+      const currentRevision = ++revision;
+      setSession(newSession);
+
+      if (!newSession?.user) {
+        setUser(null);
+        setLoading(false);
+        return;
       }
 
-      // If a profile row is missing for a signed-in user, create it automatically instead of failing
-      const autoProfile: Profile = {
-        id: userId,
-        full_name: authUser?.user_metadata?.full_name || authUser?.email?.split('@')[0] || 'User',
-        email: authUser?.email || '',
-        phone_number: authUser?.user_metadata?.phone_number || null,
-        whatsapp_number: authUser?.user_metadata?.whatsapp_number || authUser?.user_metadata?.phone_number || null,
-        allow_whatsapp: true,
-        allow_phone_calls: true,
-        terms_accepted_at: new Date().toISOString(),
-        terms_version: '1.0',
-        is_verified_seller: true,
-        rating: 5.0,
-        reviews_count: 0,
-        is_suspended: false,
-        is_admin: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      };
+      pendingProfile = setTimeout(async () => {
+        const profile = await loadUserProfile(newSession.user.id, newSession.user);
+        if (currentRevision !== revision) return;
+        setUser(profile);
+        setLoading(false);
+      }, 0);
+    });
 
-      await supabase.from('profiles').upsert(autoProfile);
-      return autoProfile;
-    } catch (err) {
-      console.error('Error fetching or creating user profile:', err);
-      return null;
-    }
-  }
+    return () => {
+      revision += 1;
+      clearTimeout(pendingProfile);
+      subscription.unsubscribe();
+    };
+  }, [loadUserProfile]);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const supabase = createClient();
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        const profile = await loadUserProfile(session.user.id, session.user);
+      const {
+        data: { session: s },
+      } = await supabase.auth.getSession();
+      if (s?.user) {
+        setSession(s);
+        const profile = await loadUserProfile(s.user.id, s.user);
         setUser(profile);
-      } else {
-        setUser(null);
       }
     } catch (err) {
       console.error('Error refreshing user session:', err);
     }
-  };
+  }, [loadUserProfile]);
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    async function initAuth() {
+  // ── Login (normal password) ──────────────────────────────────────────────
+  const login = useCallback(
+    async (
+      email: string,
+      password = ''
+    ): Promise<{
+      success: boolean;
+      error?: string;
+      isUnconfirmed?: boolean;
+    }> => {
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
+        const supabase = createClient();
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
 
-        if (session?.user) {
-          const profile = await loadUserProfile(session.user.id, session.user);
-          setUser(profile);
-        } else {
-          setUser(null);
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
+            return {
+              success: false,
+              error: 'Check your email to confirm, or resend the code',
+              isUnconfirmed: true,
+            };
+          }
+          return { success: false, error: 'Wrong email or password' };
         }
-      } catch (e) {
-        console.error('Auth initialization error:', e);
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    }
 
-    initAuth();
+        if (!data.user) {
+          return { success: false, error: 'Wrong email or password' };
+        }
 
-    // Listen for auth state changes across browser sessions and tabs
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user) {
-        const profile = await loadUserProfile(session.user.id, session.user);
+        const profile = await loadUserProfile(data.user.id, data.user);
         setUser(profile);
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  // 1. Normal email + password login (NO OTP sent for verified users)
-  const login = async (
-    email: string,
-    password = ''
-  ): Promise<{ success: boolean; error?: string; isUnconfirmed?: boolean }> => {
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-      if (error) {
-        setLoading(false);
-        const msg = error.message.toLowerCase();
-        if (msg.includes('email not confirmed') || msg.includes('unconfirmed')) {
-          return {
-            success: false,
-            error: 'Check your email to confirm, or resend the code',
-            isUnconfirmed: true,
-          };
-        }
-        return {
-          success: false,
-          error: 'Wrong email or password',
-        };
-      }
-
-      if (!data.user) {
-        setLoading(false);
+        setSession(data.session);
+        return { success: true };
+      } catch {
         return { success: false, error: 'Wrong email or password' };
       }
+    },
+    [loadUserProfile]
+  );
 
-      const profile = await loadUserProfile(data.user.id, data.user);
-      setUser(profile);
-      setLoading(false);
-      return { success: true };
-    } catch {
-      setLoading(false);
-      return { success: false, error: 'Wrong email or password' };
-    }
-  };
-
-  // 2. Register: creates account in Supabase Auth & dispatches emailed code
-  const register = async (data: {
-    full_name: string;
-    email: string;
-    phone_number: string;
-    whatsapp_number?: string;
-    password?: string;
-  }): Promise<{
-    success: boolean;
-    error?: string;
-    code?: 'exists_confirmed' | 'exists_unconfirmed';
-  }> => {
-    setLoading(true);
-    const res = await signUpWithPassword({
+  const register = useCallback<AuthContextType['register']>(async (data) => {
+    const result = await signUpWithPassword({
       email: data.email,
-      password: data.password || '',
+      password: data.password ?? '',
       fullName: data.full_name,
       phone: data.phone_number,
       whatsapp: data.whatsapp_number,
     });
-    setLoading(false);
-
-    if (res.status === 'code_sent' || res.status === 'unconfirmed_resent') {
+    if (result.status === 'code_sent' || result.status === 'unconfirmed_resent') {
       return { success: true };
     }
-    if (res.status === 'exists') {
-      return { success: false, code: 'exists_confirmed', error: 'Account exists, sign in or reset password' };
+    if (result.status === 'exists') {
+      return { success: false, code: 'exists_confirmed', error: ACCOUNT_EXISTS_MESSAGE };
     }
-    return { success: false, error: res.message };
-  };
+    return { success: false, error: result.message };
+  }, []);
 
-  // 3. Verify emailed OTP code: validates code, confirms email, establishes session
-  const verifyEmailCode = async (
-    email: string,
-    code: string,
-    extraData?: { full_name?: string; phone_number?: string; whatsapp_number?: string; password?: string }
-  ): Promise<{ success: boolean; error?: string }> => {
-    setLoading(true);
+  const verifyEmailCode = useCallback<AuthContextType['verifyEmailCode']>(async (email, code, extraData) => {
     try {
-      const { user: verifiedUser, error } = await verifySignupCode(email, code);
-      if (error || !verifiedUser) {
-        setLoading(false);
-        return { success: false, error: error?.message || 'Invalid or expired code. Please request a new code.' };
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: code.trim(),
+        type: 'signup',
+      });
+      if (error || !data.user || !data.session) {
+        return { success: false, error: error?.message || 'Could not verify your email. Request a new code.' };
       }
 
-      // Set the password only after the code proves inbox ownership.
       if (extraData?.password) {
-        const { error: pwError } = await createClient().auth.updateUser({ password: extraData.password });
-        if (pwError) console.warn('Password update after verification failed:', pwError.message);
+        const { error: passwordError } = await supabase.auth.updateUser({ password: extraData.password });
+        if (passwordError) {
+          return { success: false, error: 'Email verified, but your password could not be saved. Use Forgot password to set it.' };
+        }
       }
 
-      const profile = await loadUserProfile(verifiedUser.id, verifiedUser);
-      setUser(profile);
-      setLoading(false);
+      setSession(data.session);
+      setUser(await loadUserProfile(data.user.id, data.user));
       return { success: true };
-    } catch (err: any) {
-      console.error('Code verification exception:', err);
-      setLoading(false);
+    } catch {
       return { success: false, error: 'Verification failed. Please try again.' };
     }
-  };
+  }, [loadUserProfile]);
 
-  // 4. Resend verification code
-  const resendVerificationCode = async (
-    email: string,
-    fullName = 'there'
-  ): Promise<{ success: boolean; error?: string }> => {
-    const res = await resendSignupCode(email);
-    return res.error ? { success: false, error: res.error.message } : { success: true };
-  };
+  const resendVerificationCode = useCallback<AuthContextType['resendVerificationCode']>(async (email) => {
+    const { error } = await resendSignupCode(email);
+    return error ? { success: false, error: error.message } : { success: true };
+  }, []);
 
-  const logout = async () => {
+  // ── Logout ───────────────────────────────────────────────────────────────
+  const logout = useCallback(async () => {
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
@@ -267,33 +261,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.error('Supabase signout error:', err);
     }
     setUser(null);
-  };
+    setSession(null);
+  }, []);
 
-  const updateProfile = async (updates: Partial<Profile>) => {
-    if (!user) return;
-    try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from('profiles')
-        .update(updates)
-        .eq('id', user.id);
-
-      if (error) {
-        console.error('Profile update error:', error.message);
-        throw new Error(error.message);
+  // ── Update profile ───────────────────────────────────────────────────────
+  const updateProfile = useCallback(
+    async (updates: Partial<Profile>) => {
+      if (!user) return;
+      try {
+        const supabase = createClient();
+        const { error } = await supabase
+          .from('profiles')
+          .update(updates)
+          .eq('id', user.id);
+        if (error) throw new Error(error.message);
+        setUser((prev) => (prev ? { ...prev, ...updates } : null));
+      } catch (err) {
+        console.error('Update profile exception:', err);
       }
-
-      setUser((prev) => (prev ? { ...prev, ...updates } : null));
-    } catch (err) {
-      console.error('Update profile exception:', err);
-    }
-  };
+    },
+    [user]
+  );
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: !!user,
+        session,
+        isAuthenticated: !!session || !!user,
         isAdmin: !!user?.is_admin,
         loading,
         login,

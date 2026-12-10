@@ -124,3 +124,7 @@ export async function sendAccountExistsEmail(toEmail: string, fullName = 'there'
     return { success: false, error: err.message || 'Email delivery failed' };
   }
 }
+
+export async function sendVerificationCodeEmail(toEmail: string, code: string, fullName = 'there') {
+  return sendCodeEmail('signup', toEmail, code, fullName);
+}

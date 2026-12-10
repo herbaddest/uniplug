@@ -60,7 +60,7 @@ export default function AdminPage() {
     const users = await MarketplaceService.getAdminUsers();
     setAllUsers(users);
 
-    const prods = await MarketplaceService.getProducts({ availability: undefined });
+    const prods = await MarketplaceService.getAdminProducts();
     setAllProducts(prods);
 
     const reps = await MarketplaceService.getAdminReports();
@@ -69,34 +69,49 @@ export default function AdminPage() {
 
   // Listing actions
   const handleToggleFeatured = async (product: Product) => {
-    const updated = await MarketplaceService.updateProduct(product.id, {
-      is_featured: !product.is_featured,
-    });
-    if (updated) {
-      setAllProducts((prev) =>
-        prev.map((p) => (p.id === product.id ? { ...p, is_featured: updated.is_featured } : p))
-      );
+    try {
+      const updated = await MarketplaceService.updateProduct(product.id, {
+        is_featured: !product.is_featured,
+      });
+      if (updated) {
+        setAllProducts((prev) =>
+          prev.map((p) => (p.id === product.id ? { ...p, is_featured: updated.is_featured } : p))
+        );
+        return;
+      }
+    } catch (error) {
+      console.error('Could not update featured status:', error);
     }
+    alert('Could not update this listing. Please refresh and try again.');
   };
 
   const handleDeleteListing = async (productId: string) => {
     if (confirm('Permanently remove this listing for violating campus guidelines?')) {
-      await MarketplaceService.deleteProduct(productId);
+      if (!(await MarketplaceService.deleteProduct(productId))) {
+        alert('Could not remove this listing. Please refresh and try again.');
+        return;
+      }
       setAllProducts((prev) => prev.filter((p) => p.id !== productId));
     }
   };
 
   // User actions
-  const handleToggleSuspend = (userId: string, currentSuspended: boolean) => {
-    MarketplaceService.toggleUserSuspension(userId, !currentSuspended);
+  const handleToggleSuspend = async (userId: string, currentSuspended: boolean) => {
+    if (!(await MarketplaceService.toggleUserSuspension(userId, !currentSuspended))) {
+      alert('Could not change this user’s suspension. Administrator accounts cannot be suspended here.');
+      return;
+    }
     setAllUsers((prev) =>
       prev.map((u) => (u.id === userId ? { ...u, is_suspended: !currentSuspended } : u))
     );
   };
 
   // Report actions
-  const handleResolveReport = (reportId: string, action: 'dismissed' | 'action_taken') => {
-    MarketplaceService.updateReportStatus(reportId, action, 'Reviewed by campus admin.');
+  const handleResolveReport = async (reportId: string, action: 'dismissed' | 'action_taken') => {
+    if (!(await MarketplaceService.updateReportStatus(reportId, action, 'Reviewed by campus admin.'))) {
+      alert('Could not update this report. Please refresh and try again.');
+      return;
+    }
     setAllReports((prev) =>
       prev.map((r) => (r.id === reportId ? { ...r, status: action } : r))
     );

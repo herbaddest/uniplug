@@ -21,6 +21,8 @@ export default function ReportListingModal({
   const [reason, setReason] = useState('Suspected Scam or Fraud');
   const [details, setDetails] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
@@ -33,16 +35,30 @@ export default function ReportListingModal({
     'Duplicate listing / Spam',
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    MarketplaceService.createReport({
-      reporter_id: user?.id || 'anonymous-reporter',
-      reported_type: 'product',
-      target_id: product.id,
-      reason,
-      details,
-    });
-    setSubmitted(true);
+    if (submitting) return;
+    if (!user) {
+      setError('Sign in to report this listing.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      const success = await MarketplaceService.createReport({
+        reporter_id: user.id,
+        reported_type: 'product',
+        target_id: product.id,
+        reason,
+        details,
+      });
+      if (success) setSubmitted(true);
+      else setError('Could not submit this report. Please try again.');
+    } catch {
+      setError('Could not submit this report. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -116,6 +132,7 @@ export default function ReportListingModal({
               className="w-full text-xs p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none mb-4"
             />
 
+            {error && <p role="alert" className="mb-3 text-xs text-red-700">{error}</p>}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -126,9 +143,10 @@ export default function ReportListingModal({
               </button>
               <button
                 type="submit"
+                disabled={submitting}
                 className="flex-1 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
               >
-                Submit Report
+                {submitting ? 'Submitting…' : 'Submit Report'}
               </button>
             </div>
           </form>

@@ -12,12 +12,13 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import { getSafeReturnUrl } from '@/lib/auth/return-url';
 import { requestPasswordReset, verifyRecoveryCode, resendSignupCode, verifySignupCode } from '@/lib/auth/actions';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = searchParams.get('returnUrl') || '/dashboard';
+  const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/dashboard');
 
   const { login } = useAuth();
 

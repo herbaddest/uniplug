@@ -98,7 +98,10 @@ function AccountContent() {
 
   const handleDeleteListing = async (productId: string) => {
     if (window.confirm('Are you sure you want to permanently delete this listing? This action cannot be undone.')) {
-      await MarketplaceService.deleteProduct(productId);
+      if (!(await MarketplaceService.deleteProduct(productId))) {
+        alert('Could not remove this listing. Please refresh and try again.');
+        return;
+      }
       setUserProducts((prev) => prev.filter((p) => p.id !== productId));
     }
   };
