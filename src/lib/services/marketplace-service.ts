@@ -364,8 +364,7 @@ export const MarketplaceService = {
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select('id')
-      .maybeSingle();
+      .select('id').maybeSingle();
 
     if (error) {
       console.error('Supabase updateProduct error:', error.message);
@@ -377,13 +376,38 @@ export const MarketplaceService = {
 
   async deleteProduct(id: string): Promise<boolean> {
     const supabase = createClient();
-    const { data, error } = await supabase.from('products').delete().eq('id', id).select('id').maybeSingle();
+    const { data: images } = await supabase
+      .from('product_images')
+      .select('image_key')
+      .eq('product_id', id);
+    const keys = (images || []).map((img) => img.image_key);
+
+    const { data, error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .select('id')
+      .maybeSingle();
     if (error) {
       console.error('Supabase product delete error:', error.message);
       return false;
     }
+    if (!data) return false;
 
-    return Boolean(data);
+    if (keys.length > 0) {
+      try {
+        const response = await fetch('/api/upload/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ keys }),
+        });
+        if (!response.ok) console.error('Failed to delete R2 objects for product.');
+      } catch (err) {
+        console.error('Failed to delete R2 objects for product:', err);
+      }
+    }
+
+    return true;
   },
 
   // 2. CATEGORIES
@@ -508,6 +532,15 @@ export const MarketplaceService = {
       throw new Error(msgErr?.message || 'Failed to send message.');
     }
 
+    // Update conversation timestamp & preview
+    await supabase
+      .from('conversations')
+      .update({
+        last_message_at: newMsg.created_at,
+        last_message_preview: content,
+      })
+      .eq('id', conversationId);
+
     return newMsg as Message;
   },
 
@@ -630,9 +663,7 @@ export const MarketplaceService = {
     details?: string;
   }): Promise<boolean> {
     const supabase = createClient();
-    const { error } = await supabase
-      .from('reports')
-      .insert(reportData);
+    const { error } = await supabase.from('reports').insert(reportData);
 
     if (error) {
       console.error('Supabase createReport error:', error.message);
@@ -862,8 +893,7 @@ export const MarketplaceService = {
         resolved_at: new Date().toISOString(),
       })
       .eq('id', reportId)
-      .select('id')
-      .maybeSingle();
+      .select('id').maybeSingle();
 
     return !error && Boolean(data);
   },

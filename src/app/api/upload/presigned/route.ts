@@ -47,11 +47,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) {
-      return NextResponse.json({ error: 'A valid file size is required.' }, { status: 400 });
-    }
-
-    if (size > MAX_FILE_SIZE) {
+    if (typeof size === 'number' && size > MAX_FILE_SIZE) {
       const sizeMB = (size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
         { error: `File too large (${sizeMB}MB). Maximum allowed size is 10MB.` },
@@ -73,13 +69,9 @@ export async function POST(request: Request) {
       Bucket: bucket,
       Key: key,
       ContentType: 'image/webp',
-      ContentLength: size,
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, {
-      expiresIn: 300,
-      signableHeaders: new Set(['content-type', 'content-length']),
-    });
+    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
 
     return NextResponse.json({
       uploadUrl,
@@ -89,7 +81,7 @@ export async function POST(request: Request) {
   } catch (error: any) {
     console.error('Presigned URL generation error:', error);
     return NextResponse.json(
-      { error: 'Storage error while preparing upload.' },
+      { error: error.message || 'Storage error while preparing upload.' },
       { status: 500 }
     );
   }

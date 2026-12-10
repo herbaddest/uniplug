@@ -85,8 +85,8 @@ NEXT_PUBLIC_CURRENCY="KSh"
 > The application includes a self-contained local storage and mock database layer. If Supabase credentials are not yet set, the entire app (browsing, search, listing creation, internal messaging, wishlist, profile settings, and admin dashboard) remains 100% interactive and fully testable out of the box.
 
 ### 3. Database Setup (Supabase SQL)
-- **New project:** Run `supabase/schema.sql` once in the Supabase SQL Editor. It creates the schema, policies, and category seed data in one transaction.
-- **Existing project:** Do not run `supabase/schema.sql`. Back up the database, then apply unapplied migrations in `supabase/migrations/` in filename order. Apply `20261210_marketplace_safety.sql` before deploying the updated app.
+- **New project:** Run `supabase/schema.sql` once in the Supabase SQL Editor, then apply `supabase/migrations/20261210_marketplace_safety.sql`.
+- **Existing project:** Do not run `supabase/schema.sql`; back up the database and apply pending migrations in `supabase/migrations/` in filename order, then run `supabase/migration-grant-permissions.sql`.
 - **R2 cleanup:** Set `CRON_SECRET` for authenticated cron requests. Cleanup reports orphan counts without deleting by default. Review a dry run before setting `R2_CLEANUP_DELETE_ENABLED=true`.
 
 ### 4. Running the Dev Server
