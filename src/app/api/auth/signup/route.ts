@@ -105,8 +105,17 @@ export async function POST(request: Request) {
     const name = fullName || data.user.user_metadata?.full_name || 'there';
     const sent = await sendCodeEmail('signup', email, data.properties.email_otp, name);
     if (!sent.success) {
+      const fromEmail = process.env.RESEND_FROM_EMAIL || 'UniPlug <onboarding@resend.dev>';
+      const usingResendTestSender = /@resend\.dev\s*>?$/i.test(fromEmail);
+
+      console.error('Signup email delivery failed:', sent.error);
       return NextResponse.json(
-        { status: 'error', message: "We couldn't email your code. Please try again." },
+        {
+          status: 'error',
+          message: usingResendTestSender
+            ? 'Email setup is incomplete: verify your sender domain in Resend and set RESEND_FROM_EMAIL.'
+            : "We couldn't email your code. Please try again or contact support.",
+        },
         { status: 502 }
       );
     }

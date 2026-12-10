@@ -75,11 +75,14 @@ Configure your Supabase credentials:
 NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL="UniPlug <no-reply@your-verified-domain.com>"
 
 NEXT_PUBLIC_APP_NAME="Campus Market"
 NEXT_PUBLIC_DEFAULT_UNIVERSITY="University of Nairobi"
 NEXT_PUBLIC_CURRENCY="KSh"
 ```
+Resend must have the sender domain verified. The sender is used for password recovery emails.
 
 > **Note on Zero-Config Demo Mode:**  
 > The application includes a self-contained local storage and mock database layer. If Supabase credentials are not yet set, the entire app (browsing, search, listing creation, internal messaging, wishlist, profile settings, and admin dashboard) remains 100% interactive and fully testable out of the box.

@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
-import { requestPasswordReset, verifyRecoveryCode, resendSignupCode, verifySignupCode } from '@/lib/auth/actions';
+import { requestPasswordReset, verifyRecoveryCode, verifySignupCode } from '@/lib/auth/actions';
+import { createClient } from '@/lib/supabase/client';
 
 function LoginContent() {
   const router = useRouter();
@@ -72,7 +73,8 @@ function LoginContent() {
     if (!email.trim()) return;
     setResendMessage('');
     setLoading(true);
-    const { error: sendError } = await resendSignupCode(email);
+    const supabase = createClient();
+    const { error: sendError } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
     setLoading(false);
     if (sendError) {
       setResendMessage(sendError.message);

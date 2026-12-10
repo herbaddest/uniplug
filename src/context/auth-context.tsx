@@ -4,7 +4,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import type { Session, User } from '@supabase/supabase-js';
 import { Profile } from '@/types';
 import { createClient } from '@/lib/supabase/client';
-import { ACCOUNT_EXISTS_MESSAGE, resendSignupCode, signUpWithPassword } from '@/lib/auth/actions';
 
 interface AuthContextType {
   user: Profile | null;
@@ -204,23 +203,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const register = useCallback<AuthContextType['register']>(async (data) => {
-    const result = await signUpWithPassword({
-      email: data.email,
-      password: data.password ?? '',
-      fullName: data.full_name,
-      phone: data.phone_number,
-      whatsapp: data.whatsapp_number,
-    });
-    if (result.status === 'code_sent' || result.status === 'unconfirmed_resent') {
+    try {
+      const supabase = createClient();
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email.trim(),
+        password: data.password ?? '',
+        options: {
+          data: {
+            full_name: data.full_name.trim(),
+            phone_number: data.phone_number.trim(),
+            whatsapp_number: (data.whatsapp_number || data.phone_number).trim(),
+            terms_version: '1.0',
+          },
+        },
+      });
+
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (message.includes('already registered') || message.includes('already exists')) {
+          return {
+            success: false,
+            code: 'exists_confirmed',
+            error: 'An account with this email already exists. Sign in or reset your password.',
+          };
+        }
+        return { success: false, error: error.message };
+      }
+
+      if (!authData.user) {
+        return { success: false, error: 'Could not create the account. Please try again.' };
+      }
+
+      if (authData.user.identities?.length === 0) {
+        return {
+          success: false,
+          code: 'exists_confirmed',
+          error: 'An account with this email already exists. Sign in or reset your password.',
+        };
+      }
+
       return { success: true };
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
     }
-    if (result.status === 'exists') {
-      return { success: false, code: 'exists_confirmed', error: ACCOUNT_EXISTS_MESSAGE };
-    }
-    return { success: false, error: result.message };
   }, []);
 
-  const verifyEmailCode = useCallback<AuthContextType['verifyEmailCode']>(async (email, code, extraData) => {
+  const verifyEmailCode = useCallback<AuthContextType['verifyEmailCode']>(async (email, code) => {
     try {
       const supabase = createClient();
       const { data, error } = await supabase.auth.verifyOtp({
@@ -232,13 +260,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: error?.message || 'Could not verify your email. Request a new code.' };
       }
 
-      if (extraData?.password) {
-        const { error: passwordError } = await supabase.auth.updateUser({ password: extraData.password });
-        if (passwordError) {
-          return { success: false, error: 'Email verified, but your password could not be saved. Use Forgot password to set it.' };
-        }
-      }
-
       setSession(data.session);
       setUser(await loadUserProfile(data.user.id, data.user));
       return { success: true };
@@ -248,8 +269,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [loadUserProfile]);
 
   const resendVerificationCode = useCallback<AuthContextType['resendVerificationCode']>(async (email) => {
-    const { error } = await resendSignupCode(email);
-    return error ? { success: false, error: error.message } : { success: true };
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
+      return error ? { success: false, error: error.message } : { success: true };
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    }
   }, []);
 
   // ── Logout ───────────────────────────────────────────────────────────────
