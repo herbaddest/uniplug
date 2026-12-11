@@ -17,7 +17,7 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  Edit,
+  Home,
   CheckCircle2,
   MoreHorizontal,
 } from 'lucide-react';
@@ -37,6 +37,8 @@ interface ProductDetailViewProps {
   relatedProducts: Product[];
   sellerOtherProducts: Product[];
 }
+
+const safetyNote = 'Inspect before you pay. Meet in a public spot.';
 
 // Helper: format relative time like "5m ago", "2h ago", "3d ago", "1w ago"
 function formatRelativeTime(dateStr: string): string {
@@ -64,11 +66,13 @@ export default function ProductDetailView({
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
   const [showFullDesc, setShowFullDesc] = useState(false);
   const [showFullSpecs, setShowFullSpecs] = useState(false);
-  const [ownerMenuOpen, setOwnerMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<'report' | 'owner' | null>(null);
+  const reportMenuRef = useRef<HTMLDivElement>(null);
   const ownerMenuRef = useRef<HTMLDivElement>(null);
+  const messageButtonRef = useRef<HTMLButtonElement>(null);
 
   // Quick message state (not owner)
   const [quickMsg, setQuickMsg] = useState('Hi, is this still available?');
@@ -117,23 +121,39 @@ export default function ProductDetailView({
       }
     }
     checkCanReview();
-
-    // Close owner menu on outside click
-    function handleClickOutside(e: MouseEvent) {
-      if (ownerMenuRef.current && !ownerMenuRef.current.contains(e.target as Node)) {
-        setOwnerMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [product.id, product.seller_id, user?.id, isOwnListing]);
 
-  const handleShare = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+  useEffect(() => {
+    if (!openMenu) return;
+
+    const menu = openMenu === 'report' ? reportMenuRef.current : ownerMenuRef.current;
+    function handlePointerDown(event: PointerEvent) {
+      if (menu && !menu.contains(event.target as Node)) {
+        setOpenMenu(null);
+      }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpenMenu(null);
+        menu?.querySelector('button')?.focus();
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [openMenu]);
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareStatus('Link copied');
+    } catch {
+      setShareStatus('Could not copy link');
+    }
+    window.setTimeout(() => setShareStatus(''), 2500);
   };
 
   const handleSaveClick = () => {
@@ -146,14 +166,9 @@ export default function ProductDetailView({
     toggleWishlist(product.id);
   };
 
-  const handleInitiateMessage = () => {
-    if (!user) {
-      if (typeof window !== 'undefined') {
-        router.push(`/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
-      }
-      return;
-    }
-    setIsContactOpen(true);
+  const handleCloseContact = () => {
+    setIsContactOpen(false);
+    requestAnimationFrame(() => messageButtonRef.current?.focus({ preventScroll: true }));
   };
 
   // Quick message send
@@ -253,6 +268,10 @@ export default function ProductDetailView({
 
   const sellerRating = seller.rating || 5.0;
   const sellerReviewsCount = reviews.length > 0 ? reviews.length : seller.reviews_count || 0;
+  const memberSince = seller.created_at ? `Member since ${new Date(seller.created_at).getFullYear()}` : '';
+  const reviewSummary = sellerReviewsCount > 0
+    ? `${sellerRating.toFixed(1)} ★ (${sellerReviewsCount} ${sellerReviewsCount === 1 ? 'review' : 'reviews'})`
+    : 'No reviews yet';
 
   const whatsappLink =
     seller.allow_whatsapp && seller.whatsapp_number
@@ -276,65 +295,96 @@ export default function ProductDetailView({
       ? `${product.area}, ${product.county}`
       : product.county || product.area || 'Kenya';
 
-  // Meta line: "Like New · Dekut, Nyeri · Listed 5m ago"
+  const conditionText = product.condition || (isService ? 'Service' : 'Condition not specified');
+  const statusText = isSold ? 'Sold' : product.availability === 'unavailable' ? 'Unavailable' : 'Available';
+  const listedTime = `Listed ${formatRelativeTime(product.created_at)}`;
   const metaParts = [
     product.condition || (isService ? 'Service' : undefined),
     locationText,
-    `Listed ${formatRelativeTime(product.created_at)}`,
+    listedTime,
   ].filter(Boolean);
 
-  // Specs grid data
-  const statusText = isSold ? 'Sold' : product.availability === 'unavailable' ? 'Unavailable' : 'Available';
-  const specs: Array<{ label: string; value: string }> = [
+  const additionalSpecs: Array<{ label: string; value: string }> = [];
+  if (product.brand) additionalSpecs.push({ label: 'Brand', value: product.brand });
+  if (product.working_hours && isService) additionalSpecs.push({ label: 'Working Hours', value: product.working_hours });
+  if (product.coverage_area && isService) additionalSpecs.push({ label: 'Coverage Area', value: product.coverage_area });
+  if (product.service_pricing_type && isService) {
+    const pricingType = product.service_pricing_type;
+    additionalSpecs.push({ label: 'Price Type', value: pricingType === 'starting_at' ? 'Starting from' : pricingType === 'hourly' ? 'Per hour' : pricingType === 'fixed' ? 'Fixed' : 'Get a quote' });
+  }
+  if (product.keywords && product.keywords.length > 0) additionalSpecs.push({ label: 'Keywords', value: product.keywords.join(', ') });
+  const visibleSpecs = [
     { label: 'Condition', value: product.condition || (isService ? 'Not applicable' : 'Not specified') },
     { label: 'Type', value: isService ? 'Service' : 'Product' },
     { label: 'Status', value: statusText },
     { label: 'Area', value: locationText },
+    ...(showFullSpecs ? additionalSpecs : []),
   ];
-  if (product.brand) specs.push({ label: 'Brand', value: product.brand });
-  if (product.working_hours && isService) specs.push({ label: 'Working Hours', value: product.working_hours });
-  if (product.coverage_area && isService) specs.push({ label: 'Coverage Area', value: product.coverage_area });
-  if (product.service_pricing_type && isService) {
-    const pt = product.service_pricing_type;
-    specs.push({ label: 'Price Type', value: pt === 'starting_at' ? 'Starting from' : pt === 'hourly' ? 'Per hour' : pt === 'fixed' ? 'Fixed' : 'Get a quote' });
-  }
-  if (product.keywords && product.keywords.length > 0) specs.push({ label: 'Keywords', value: product.keywords.join(', ') });
-  const visibleSpecs = showFullSpecs ? specs : specs.slice(0, 4);
 
   const handleBack = () => {
-    if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
+    if (window.history.length > 1) {
       router.back();
     } else {
       router.push('/');
     }
   };
 
-  const isSelling = product.availability === 'available';
   const showQuickMsg = !isOwnListing && !isSold;
 
   return (
-    <div className="mobile-page mobile-stack mobile-with-bottom-bar mx-auto w-full min-w-0 max-w-7xl space-y-3 px-3 pb-20 pt-3 md:px-6 md:pt-4 lg:px-8">
-      {/* Top bar: Back, Share, Save, Report */}
-      <div className="flex items-center justify-between gap-3">
+    <div className="mobile-with-bottom-bar mx-auto w-full min-w-0 max-w-7xl max-md:flex max-md:flex-1 max-md:flex-col max-md:gap-2 max-md:bg-stone-100 md:space-y-3 md:px-6 md:pb-20 md:pt-4 lg:px-8">
+      <header className="flex items-center justify-between gap-3 max-md:bg-white max-md:px-[var(--mobile-page-inset)]">
         <button
           type="button"
           onClick={handleBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
+          aria-label="Back"
+          className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-stone-700 transition-colors hover:text-brand-orange max-md:h-11 max-md:w-11"
         >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
+          <ArrowLeft className="h-5 w-5 md:h-4 md:w-4" aria-hidden="true" />
+          <span className="hidden md:inline">Back</span>
         </button>
 
-        <div className="flex items-center gap-4 text-xs">
+        <div ref={reportMenuRef} className="relative md:hidden">
           <button
+            type="button"
+            onClick={() => setOpenMenu(openMenu === 'report' ? null : 'report')}
+            aria-label="More listing options"
+            aria-expanded={openMenu === 'report'}
+            aria-controls="listing-report-menu"
+            className="flex h-11 w-11 items-center justify-center text-brand-charcoal"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div
+            id="listing-report-menu"
+            hidden={openMenu !== 'report'}
+            className="absolute right-0 top-full z-20 w-32 rounded-lg border border-stone-200 bg-white py-1 shadow-lg"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                setIsReportOpen(true);
+              }}
+              className="w-full px-3 py-2.5 text-left text-stone-700 hover:bg-stone-50"
+            >
+              Report
+            </button>
+          </div>
+        </div>
+
+        <div className="hidden items-center gap-4 text-xs md:flex">
+          <button
+            type="button"
             onClick={handleShare}
             className="inline-flex items-center gap-1 text-stone-600 hover:text-[#D97745] transition-colors font-medium"
           >
             <Share2 className="w-3.5 h-3.5" />
-            <span>{copied ? 'Copied' : 'Share'}</span>
+            <span>{shareStatus || 'Share'}</span>
           </button>
 
           <button
+            type="button"
             onClick={handleSaveClick}
             className="inline-flex items-center gap-1 text-stone-600 hover:text-[#D97745] transition-colors font-medium"
           >
@@ -343,54 +393,85 @@ export default function ProductDetailView({
           </button>
 
           <button
+            type="button"
             onClick={() => setIsReportOpen(true)}
             className="text-stone-500 hover:text-red-600 hover:underline font-medium"
           >
             Report
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-6 lg:gap-8">
-        <div className="relative min-w-0">
+      <div className="grid grid-cols-1 items-start gap-2 md:grid-cols-2 md:gap-6 lg:gap-8">
+        <div className="min-w-0">
           <ProductGallery images={product.images} title={product.title} />
         </div>
 
-        <div className="min-w-0 space-y-3">
-          <header className="space-y-1">
+        <div className="min-w-0 max-md:flex max-md:flex-col max-md:gap-2 md:space-y-3">
+          <header className="space-y-1 max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:pt-2.5 max-md:pb-1">
             <h1 className="mobile-custom-heading line-clamp-2 break-words text-xl font-semibold leading-tight text-[#242B32] max-md:text-[15px] max-md:font-normal md:text-2xl md:leading-tight">
               {product.title}
             </h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[18px] font-bold leading-tight text-[#D97745] md:text-[28px]">
+              <span className="text-[18px] font-bold leading-tight text-brand-charcoal md:text-[28px] md:text-brand-orange">
                 {formatCurrency(product.price)}
               </span>
               {product.is_negotiable && (
-                <span className="mobile-secondary rounded-full bg-[#D97745]/10 px-2 py-0.5 text-xs font-semibold text-[#D97745]">
+                <span className="mobile-secondary text-xs font-semibold text-brand-orange md:rounded-full md:bg-brand-orange/10 md:px-2 md:py-0.5">
                   Negotiable
                 </span>
               )}
             </div>
-            <p className="break-words text-[12px] leading-snug text-stone-500 md:text-[15px]">
+            <p className="hidden break-words text-[15px] leading-snug text-stone-500 md:block">
               {metaParts.join(' · ')}
             </p>
+            <p className="text-[12px] leading-snug text-stone-500 md:hidden">{conditionText} · {statusText}</p>
+            <p className="break-words text-[13px] leading-snug text-brand-charcoal md:hidden">
+              Pick up at {product.area?.trim() || product.county || 'Kenya'}
+            </p>
+            <div className="flex items-center justify-between gap-2 md:hidden">
+              <time dateTime={product.created_at} className="text-[12px] leading-snug text-stone-500">{listedTime}</time>
+              <div className="flex shrink-0 items-center gap-1">
+                <span role="status" className="text-[11px] text-stone-500">{shareStatus}</span>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="Share listing"
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:text-brand-orange"
+                >
+                  <Share2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveClick}
+                  aria-label="Save listing"
+                  aria-pressed={saved}
+                  className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:text-brand-orange"
+                >
+                  <Heart className={`h-[18px] w-[18px] ${saved ? 'fill-current text-brand-orange' : ''}`} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </header>
 
           <Link
             href={`/sellers/${seller.id}`}
-            className="flex items-center justify-between gap-2 border-y border-stone-200 px-1 py-1.5 transition-colors hover:bg-stone-50"
+            className="flex items-center justify-between gap-2 transition-colors hover:bg-stone-50 max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5 md:border-y md:border-stone-200 md:px-1 md:py-1.5"
           >
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar
                 name={seller.full_name}
                 avatarKey={seller.avatar_key}
                 avatarUrl={seller.avatar_url}
-                size="w-9 h-9 md:w-8 md:h-8"
+                size="w-8 h-8"
+                className="max-md:hidden"
                 textSize="text-xs"
               />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold leading-tight text-[#242B32] max-md:font-medium">{seller.full_name}</p>
-                <div className="mobile-secondary flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-stone-500">
+                <p className="mb-1 text-[11px] font-semibold leading-tight text-stone-500 md:hidden">SELLER</p>
+                <p className="truncate text-[13px] font-medium leading-tight text-brand-charcoal md:text-sm md:font-semibold">{seller.full_name}</p>
+                <p className="mt-0.5 text-[11px] leading-tight text-stone-500 md:hidden">{[memberSince, reviewSummary].filter(Boolean).join(' · ')}</p>
+                <div className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-stone-500 md:flex">
                   {sellerReviewsCount > 0 ? (
                     <span className="flex items-center gap-0.5">
                       <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
@@ -399,39 +480,38 @@ export default function ProductDetailView({
                   ) : (
                     <span className="font-semibold text-emerald-700">New</span>
                   )}
-                  {seller.created_at && (
-                    <span>Member since {new Date(seller.created_at).getFullYear()}</span>
-                  )}
+                  {memberSince && <span>{memberSince}</span>}
                 </div>
               </div>
             </div>
-            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
+            <span className="flex shrink-0 items-center gap-0.5 text-stone-500">
+              <span className="text-[12px] font-semibold text-brand-orange md:hidden">View</span>
+              <ChevronRight className="h-4 w-4 md:text-stone-400" aria-hidden="true" />
+            </span>
           </Link>
 
-          {specs.length > 0 && (
-            <div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 max-md:gap-y-1.5">
-                {visibleSpecs.map((spec) => (
-                  <div key={spec.label} className="min-w-0">
-                    <dt className="mobile-secondary text-xs font-medium leading-tight text-stone-500">{spec.label}</dt>
-                    <dd className="break-words text-sm font-semibold leading-snug text-[#242B32] max-md:font-medium">{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {specs.length > 4 && (
-                <button
-                  type="button"
-                  onClick={() => setShowFullSpecs(!showFullSpecs)}
-                  className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-[#D97745] hover:underline"
-                >
-                  {showFullSpecs ? 'Show less' : `Show ${specs.length - 4} more`}
-                  {showFullSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="hidden md:block">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {visibleSpecs.map((spec) => (
+                <div key={spec.label} className="min-w-0">
+                  <dt className="text-xs font-medium leading-tight text-stone-500">{spec.label}</dt>
+                  <dd className="break-words text-sm font-semibold leading-snug text-brand-charcoal">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {additionalSpecs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowFullSpecs(!showFullSpecs)}
+                className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-brand-orange hover:underline"
+              >
+                {showFullSpecs ? 'Show less' : `Show ${additionalSpecs.length} more`}
+                {showFullSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              </button>
+            )}
+          </div>
 
-          <section className="space-y-1">
+          <section className="space-y-1 max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5">
             <h2 className="text-base font-semibold leading-tight text-[#242B32] md:text-lg">Description</h2>
             <p className="whitespace-pre-line break-words text-sm leading-normal text-stone-600 md:text-base">
               {displayDescription}
@@ -446,10 +526,24 @@ export default function ProductDetailView({
                 {showFullDesc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
             )}
+            {additionalSpecs.length > 0 && (
+              <details className="pt-1 md:hidden">
+                <summary className="cursor-pointer font-semibold text-brand-orange">More details</summary>
+                <dl className="mt-1 space-y-1">
+                  {additionalSpecs.map((spec) => (
+                    <div key={spec.label} className="flex flex-wrap items-baseline gap-x-2">
+                      <dt className="text-[11px] text-stone-500">{spec.label}:</dt>
+                      <dd className="min-w-0 max-w-full break-words font-medium text-brand-charcoal">{spec.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
+            <p className="border-t border-stone-100 pt-2 text-[11px] text-stone-500 md:hidden">{safetyNote}</p>
           </section>
 
           {showQuickMsg && (
-            <section className="space-y-1.5 rounded-xl bg-stone-50 p-2.5 max-md:p-2">
+            <section className="hidden space-y-1.5 rounded-xl bg-stone-50 p-2.5 md:block">
               <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Message {seller.full_name}</h2>
               {quickSent ? (
                 <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg p-2">
@@ -485,7 +579,7 @@ export default function ProductDetailView({
       </div>
 
       {/* 10. Reviews */}
-      <section className="border-t border-stone-200 pt-2.5">
+      <section className={`max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5 md:border-t md:border-stone-200 md:pt-2.5 ${reviews.length === 0 && !canReview ? 'hidden md:block' : ''}`}>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold leading-tight text-[#242B32] md:text-lg">
             Reviews ({reviews.length})
@@ -534,7 +628,7 @@ export default function ProductDetailView({
 
       {/* 11. Similar listings */}
       {relatedProducts.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5">
           <h2 className="text-lg font-semibold leading-tight text-[#242B32]">
             Similar {isService ? 'Services' : 'Listings'}
           </h2>
@@ -542,7 +636,7 @@ export default function ProductDetailView({
         </div>
       )}
 
-      <div className="flex flex-col items-center gap-3 text-center">
+      <div className="flex flex-col items-center gap-3 text-center max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5">
         <Link
           href={`/sell?category=${product.category_id}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745] hover:underline"
@@ -550,25 +644,30 @@ export default function ProductDetailView({
           <Plus className="w-3.5 h-3.5" />
           <span>Post a similar listing</span>
         </Link>
-        <p className="mobile-secondary text-[13px] text-stone-500">
-          Inspect before you pay. Meet in a public spot.
-        </p>
+        <p className="hidden text-[13px] text-stone-500 md:block">{safetyNote}</p>
       </div>
 
       {/* Slim sticky contact bar */}
-      <div className="mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-stone-200 px-3 py-2 flex items-center gap-2 shadow-lg max-md:px-[var(--mobile-page-inset)]">
+      <div className={`mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 items-center gap-2 border-t border-stone-200 bg-white px-3 py-2 shadow-lg max-md:px-[var(--mobile-page-inset)] ${isContactOpen ? 'hidden' : 'flex'}`}>
+        <Link
+          href="/"
+          className="flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-stone-200 text-[11px] font-semibold leading-none text-brand-charcoal hover:bg-stone-50 md:hidden"
+        >
+          <Home className="h-[18px] w-[18px]" aria-hidden="true" />
+          <span>Home</span>
+        </Link>
         {isOwnListing ? (
           <>
             <Link
               href={`/listings/${product.id}/edit`}
-              className="mobile-action flex-1 bg-[#D97745] text-white font-bold text-xs py-2.5 px-3 rounded-lg text-center"
+              className="mobile-action min-w-0 flex-1 rounded-lg bg-brand-orange px-3 py-2.5 text-center text-xs font-bold text-white max-md:h-11 max-md:px-2"
             >
               Edit Listing
             </Link>
             <button
               type="button"
               onClick={handleToggleSold}
-              className="mobile-action flex-1 bg-stone-100 text-stone-800 font-bold text-xs py-2.5 px-3 rounded-lg text-center"
+              className="mobile-action min-w-0 flex-1 rounded-lg bg-stone-100 px-3 py-2.5 text-center text-xs font-bold text-stone-800 max-md:h-11 max-md:px-2"
             >
               {isSold ? 'Reactivate' : 'Mark Sold'}
             </button>
@@ -576,13 +675,14 @@ export default function ProductDetailView({
             <div className="relative" ref={ownerMenuRef}>
               <button
                 type="button"
-                onClick={() => setOwnerMenuOpen(!ownerMenuOpen)}
-                className="p-2 bg-stone-100 text-stone-700 rounded-lg max-md:flex max-md:h-9 max-md:w-9 max-md:items-center max-md:justify-center max-md:p-0"
-                title="More options"
+                onClick={() => setOpenMenu(openMenu === 'owner' ? null : 'owner')}
+                className="rounded-lg bg-stone-100 p-2 text-stone-700 max-md:flex max-md:h-11 max-md:w-9 max-md:items-center max-md:justify-center max-md:p-0"
+                aria-label="More owner actions"
+                aria-expanded={openMenu === 'owner'}
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
-              {ownerMenuOpen && (
+              {openMenu === 'owner' && (
                 <div className="absolute bottom-full right-0 mb-1 w-40 bg-white border border-stone-200 rounded-lg shadow-lg py-1 text-xs z-40">
                   <button
                     type="button"
@@ -605,12 +705,15 @@ export default function ProductDetailView({
         ) : (
           <>
             <button
+              ref={messageButtonRef}
               type="button"
-              onClick={handleInitiateMessage}
-              className="mobile-action flex-1 bg-[#D97745] text-white font-bold text-xs py-2.5 px-4 rounded-lg flex items-center justify-center gap-1.5"
+              onClick={() => setIsContactOpen(true)}
+              aria-haspopup="dialog"
+              className="mobile-action flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-orange px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-orange-hover max-md:h-11"
             >
-              <MessageSquare className="w-4 h-4" />
-              <span>{isService ? 'Request service' : 'Message Seller'}</span>
+              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+              <span className="md:hidden">Message Seller</span>
+              <span className="hidden md:inline">{isService ? 'Request service' : 'Message Seller'}</span>
             </button>
 
             {whatsappLink && (
@@ -618,7 +721,7 @@ export default function ProductDetailView({
                 href={whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2.5 bg-emerald-600 text-white rounded-lg flex items-center justify-center shrink-0 max-md:h-9 max-md:w-9 max-md:p-0"
+                className="hidden shrink-0 items-center justify-center rounded-lg bg-emerald-600 p-2.5 text-white md:flex"
                 title="WhatsApp"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -628,7 +731,7 @@ export default function ProductDetailView({
             {seller.allow_phone_calls && seller.phone_number && (
               <a
                 href={`tel:${seller.phone_number}`}
-                className="p-2.5 bg-[#242B32] text-white rounded-lg flex items-center justify-center shrink-0 max-md:h-9 max-md:w-9 max-md:p-0"
+                className="hidden shrink-0 items-center justify-center rounded-lg bg-brand-charcoal p-2.5 text-white md:flex"
                 title="Call"
               >
                 <Phone className="w-4 h-4" />
@@ -696,7 +799,7 @@ export default function ProductDetailView({
       <ContactSellerModal
         product={product}
         isOpen={isContactOpen}
-        onClose={() => setIsContactOpen(false)}
+        onClose={handleCloseContact}
       />
 
       {/* Report Modal */}

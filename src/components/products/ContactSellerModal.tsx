@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, Phone, Send, X, ShieldCheck, AlertCircle } from 'lucide-react';
+import { MessageSquare, Phone, Send, X, AlertCircle } from 'lucide-react';
 import { Product, Profile } from '@/types';
 import { generateWhatsAppLink, formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
@@ -26,17 +26,25 @@ export default function ContactSellerModal({
     `Hi, is your "${product.title}" still available?`
   );
   const [isSending, setIsSending] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const seller: Profile = product.seller || {
     id: product.seller_id,
     full_name: 'Seller',
-    email: 'seller@uniplug.ke',
-    allow_whatsapp: true,
-    allow_phone_calls: true,
-    phone_number: '0712345678',
-    whatsapp_number: '0712345678',
+    email: '',
+    allow_whatsapp: false,
+    allow_phone_calls: false,
+    phone_number: null,
+    whatsapp_number: null,
     is_verified_seller: true,
     rating: 5.0,
     reviews_count: 0,
@@ -89,8 +97,16 @@ export default function ContactSellerModal({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 max-md:p-2.5">
-      <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="contact-seller-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="fixed inset-0 m-auto max-h-[calc(100dvh-1.25rem)] w-[calc(100%-1.25rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-stone-200 bg-white p-0 text-brand-charcoal shadow-2xl backdrop:bg-black/50 md:max-h-[calc(100dvh-2rem)] md:w-[calc(100%-2rem)]"
+    >
+      <div>
         {/* Header */}
         <div className="p-4 sm:p-5 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between max-md:p-3">
           <div className="flex items-center gap-3">
@@ -102,7 +118,7 @@ export default function ContactSellerModal({
               textSize="text-xs"
             />
             <div>
-              <h3 className="font-bold text-sm text-[#242B32]">
+              <h3 id="contact-seller-title" className="font-bold text-sm text-[#242B32]">
                 Contact {seller.full_name}
               </h3>
               <p className="text-[11px] text-stone-500">
@@ -115,10 +131,12 @@ export default function ContactSellerModal({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100"
+            aria-label="Close message box"
+            className="rounded-lg p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-600 max-md:flex max-md:h-10 max-md:w-10 max-md:items-center max-md:justify-center"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -134,10 +152,11 @@ export default function ContactSellerModal({
 
         {/* Direct Internal Message Form */}
         <form onSubmit={handleSendMessage} className="p-5 max-md:p-3">
-          <label className="block text-xs font-bold text-stone-700 mb-1">
+          <label htmlFor="contact-seller-message" className="block text-xs font-bold text-stone-700 mb-1">
             Send In-App Message
           </label>
           <textarea
+            id="contact-seller-message"
             rows={3}
             value={initialMessage}
             onChange={(e) => setInitialMessage(e.target.value)}
@@ -193,6 +212,6 @@ export default function ContactSellerModal({
           <span>Always arrange meetups in daytime in public areas (e.g. coffee shop or shopping centre). Inspect before payment.</span>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
