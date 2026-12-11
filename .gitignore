@@ -1,9 +1,10 @@
 node_modules
 .next
+*.tsbuildinfo
 .DS_Store
 *.zip
 *.bundle
 *.patch
-.env.local
-*.tsbuildinfo
-uploads/
+.env
+.env.*
+!.env.example

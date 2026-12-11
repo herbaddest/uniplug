@@ -69,7 +69,7 @@ export default async function HomePage() {
 
           {serviceListings.length > 0 && (
             <ProductGrid
-              title="Local services & skills"
+              title="Local services Local Services & Skills skills"
               subtitle="Hairstylists, makeup artists, photographers, tech repairs & tutoring"
               viewAllLink="/search?type=service"
               products={serviceListings}

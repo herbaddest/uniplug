@@ -286,17 +286,14 @@ export default function ProductDetailView({
   // Specs grid data
   const specs: Array<{ label: string; value: string }> = [];
   if (product.brand) specs.push({ label: 'Brand', value: product.brand });
-  if (product.condition && !isService) specs.push({ label: 'Condition', value: product.condition });
   if (product.working_hours && isService) specs.push({ label: 'Working Hours', value: product.working_hours });
   if (product.coverage_area && isService) specs.push({ label: 'Coverage Area', value: product.coverage_area });
   if (product.service_pricing_type && isService) {
     const pt = product.service_pricing_type;
     specs.push({ label: 'Price Type', value: pt === 'starting_at' ? 'Starting from' : pt === 'hourly' ? 'Per hour' : pt === 'fixed' ? 'Fixed' : 'Get a quote' });
   }
-  if (product.listing_type) specs.push({ label: 'Type', value: product.listing_type === 'service' ? 'Service' : 'Product' });
-  if (product.availability) specs.push({ label: 'Status', value: product.availability === 'sold' ? 'Sold' : product.availability === 'unavailable' ? 'Unavailable' : 'Available' });
+  if (product.availability && product.availability !== 'available') specs.push({ label: 'Status', value: product.availability === 'sold' ? 'Sold' : 'Unavailable' });
   if (product.keywords && product.keywords.length > 0) specs.push({ label: 'Keywords', value: product.keywords.join(', ') });
-  specs.push({ label: 'Area', value: locationText });
   const visibleSpecs = showFullSpecs ? specs : specs.slice(0, 4);
 
   const handleBack = () => {
@@ -507,7 +504,7 @@ export default function ProductDetailView({
             {reviews.map((rev) => (
               <div key={rev.id} className="py-2 text-xs space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#242B32]">{rev.reviewer_name}</span>
+                  <span className="text-[14px] font-semibold text-[#242B32]">{rev.reviewer_name}</span>
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
@@ -519,7 +516,7 @@ export default function ProductDetailView({
                     ))}
                   </div>
                 </div>
-                <p className="text-stone-600 text-xs leading-relaxed">{rev.comment}</p>
+                <p className="text-stone-600 text-[14px] leading-relaxed">{rev.comment}</p>
                 <div className="flex items-center justify-between text-[10px] text-stone-400 pt-0.5">
                   <span>Re: {rev.product_title || product.title}</span>
                   <span>{formatDate(rev.created_at)}</span>
@@ -552,7 +549,7 @@ export default function ProductDetailView({
       </div>
 
       {/* Safety note (13px grey just above contact bar) */}
-      <p className="text-[13px] text-stone-500 text-center py-1">
+      <p className="text-[13px] text-stone-500 text-center">
         Inspect before you pay. Meet in a public spot.
       </p>
 
