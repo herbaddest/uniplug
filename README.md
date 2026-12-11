@@ -80,6 +80,8 @@ Set `CRON_SECRET` for the scheduled R2 cleanup. Keep `R2_CLEANUP_DELETE_ENABLED=
 
 **Existing project:** Back up the database and apply only the unapplied files from `supabase/migrations/` in filename order. Do not run `supabase/schema.sql` on an existing database. The integrity migration turns off existing phone and WhatsApp sharing because the old flags did not record opt-in; sellers can re-enable each option in settings. Apply the migrations before deploying this version. The retired root-level migration scripts are no longer needed.
 
+If publishing fails with `invalid input syntax for type uuid` for a legacy subcategory ID such as `sub-6-2`, apply `supabase/migrations/202612110003_listing_catalog_id_types.sql`. It replaces only the listing function and leaves existing category IDs and listings unchanged.
+
 ### 4. Running the Dev Server
 ```bash
 npm run dev
