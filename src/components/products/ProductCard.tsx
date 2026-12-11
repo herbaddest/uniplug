@@ -4,16 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, ImageOff } from 'lucide-react';
 import { Product } from '@/types';
-import { cn, formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { useWishlist } from '@/context/wishlist-context';
 import { getImageUrl } from '@/lib/r2/client';
 
 interface ProductCardProps {
   product: Product;
-  imageFrameClassName?: string;
 }
 
-export default function ProductCard({ product, imageFrameClassName }: ProductCardProps) {
+export default function ProductCard({ product }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const saved = isInWishlist(product.id);
   const [imageError, setImageError] = useState(false);
@@ -31,7 +30,7 @@ export default function ProductCard({ product, imageFrameClassName }: ProductCar
 
   return (
     <div className="group w-full min-w-0 text-left">
-      <div className={cn('relative aspect-square w-full overflow-hidden rounded-lg bg-[#F6F1E8]', imageFrameClassName)}>
+      <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F6F1E8]">
         <Link href={`/listings/${product.id}`} className="block w-full h-full">
           {primaryImage ? (
             <img
@@ -79,34 +78,31 @@ export default function ProductCard({ product, imageFrameClassName }: ProductCar
 
       {/* Details directly under photo with tight spacing */}
       <div className="pt-1.5 space-y-0.5">
-        {/* Title (max 2 lines) */}
         <Link
           href={`/listings/${product.id}`}
-          className="text-xs sm:text-sm font-semibold text-[#242B32] group-hover:text-[#D97745] transition-colors line-clamp-2 leading-snug block"
+          className="line-clamp-1 break-words text-sm font-semibold leading-snug text-[#242B32] transition-colors group-hover:text-[#D97745] md:line-clamp-2"
           title={product.title}
         >
           {product.title}
         </Link>
 
         {/* Price in KSh */}
-        <p className="text-xs sm:text-sm font-black text-[#D97745] leading-tight">
+        <p className="text-[15px] font-bold leading-tight text-[#D97745] md:text-sm md:font-black">
           {product.listing_type === 'service' && (
             <span className="text-[11px] font-normal text-stone-600 mr-1">From</span>
           )}
           {formatCurrency(product.price)}
         </p>
 
-        {/* Area, County as plain text */}
-        <p className="text-[11px] text-stone-600 truncate leading-tight">
-          {locationText}
-        </p>
-
-        {/* Condition as plain text (Products only) */}
-        {product.condition && product.listing_type !== 'service' && (
-          <p className="text-[11px] text-stone-500 leading-tight">
-            {product.condition}
-          </p>
-        )}
+        <div className="flex items-baseline gap-1 text-xs leading-tight text-stone-600 md:block md:space-y-0.5 md:text-[11px]">
+          <span className="min-w-0 truncate md:block" title={locationText}>{locationText}</span>
+          {product.condition && product.listing_type !== 'service' && (
+            <span className="shrink-0 whitespace-nowrap md:block md:text-stone-500">
+              <span aria-hidden="true" className="mr-1 md:hidden">·</span>
+              {product.condition}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

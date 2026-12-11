@@ -284,7 +284,13 @@ export default function ProductDetailView({
   ].filter(Boolean);
 
   // Specs grid data
-  const specs: Array<{ label: string; value: string }> = [];
+  const statusText = isSold ? 'Sold' : product.availability === 'unavailable' ? 'Unavailable' : 'Available';
+  const specs: Array<{ label: string; value: string }> = [
+    { label: 'Condition', value: product.condition || (isService ? 'Not applicable' : 'Not specified') },
+    { label: 'Type', value: isService ? 'Service' : 'Product' },
+    { label: 'Status', value: statusText },
+    { label: 'Area', value: locationText },
+  ];
   if (product.brand) specs.push({ label: 'Brand', value: product.brand });
   if (product.working_hours && isService) specs.push({ label: 'Working Hours', value: product.working_hours });
   if (product.coverage_area && isService) specs.push({ label: 'Coverage Area', value: product.coverage_area });
@@ -292,7 +298,6 @@ export default function ProductDetailView({
     const pt = product.service_pricing_type;
     specs.push({ label: 'Price Type', value: pt === 'starting_at' ? 'Starting from' : pt === 'hourly' ? 'Per hour' : pt === 'fixed' ? 'Fixed' : 'Get a quote' });
   }
-  if (product.availability && product.availability !== 'available') specs.push({ label: 'Status', value: product.availability === 'sold' ? 'Sold' : 'Unavailable' });
   if (product.keywords && product.keywords.length > 0) specs.push({ label: 'Keywords', value: product.keywords.join(', ') });
   const visibleSpecs = showFullSpecs ? specs : specs.slice(0, 4);
 
@@ -308,7 +313,7 @@ export default function ProductDetailView({
   const showQuickMsg = !isOwnListing && !isSold;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-3 px-4 pb-20 pt-3 sm:px-6 sm:pt-4 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-3 px-3 pb-20 pt-3 md:px-6 md:pt-4 lg:px-8">
       {/* Top bar: Back, Share, Save, Report */}
       <div className="flex items-center justify-between gap-3">
         <button
@@ -353,11 +358,11 @@ export default function ProductDetailView({
 
         <div className="min-w-0 space-y-3">
           <header className="space-y-1">
-            <h1 className="line-clamp-2 break-words text-[22px] font-semibold leading-tight text-[#242B32] sm:text-2xl sm:leading-tight">
+            <h1 className="line-clamp-2 break-words text-xl font-semibold leading-tight text-[#242B32] md:text-2xl md:leading-tight">
               {product.title}
             </h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[26px] font-bold leading-tight text-[#D97745] sm:text-[28px]">
+              <span className="text-[22px] font-bold leading-tight text-[#D97745] md:text-[28px]">
                 {formatCurrency(product.price)}
               </span>
               {product.is_negotiable && (
@@ -366,21 +371,21 @@ export default function ProductDetailView({
                 </span>
               )}
             </div>
-            <p className="break-words text-sm leading-snug text-stone-500 sm:text-[15px]">
+            <p className="break-words text-[13px] leading-snug text-stone-500 md:text-[15px]">
               {metaParts.join(' · ')}
             </p>
           </header>
 
           <Link
             href={`/sellers/${seller.id}`}
-            className="flex items-center justify-between gap-2 border-y border-stone-200 px-1 py-1.5 transition-colors hover:bg-stone-50"
+            className="flex items-center justify-between gap-2 border-y border-stone-200 px-1 py-2 transition-colors hover:bg-stone-50 md:py-1.5"
           >
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar
                 name={seller.full_name}
                 avatarKey={seller.avatar_key}
                 avatarUrl={seller.avatar_url}
-                size="w-8 h-8"
+                size="w-10 h-10 md:w-8 md:h-8"
                 textSize="text-xs"
               />
               <div className="min-w-0">
@@ -405,7 +410,7 @@ export default function ProductDetailView({
 
           {specs.length > 0 && (
             <div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
                 {visibleSpecs.map((spec) => (
                   <div key={spec.label} className="min-w-0">
                     <dt className="text-xs font-medium leading-tight text-stone-500">{spec.label}</dt>
@@ -426,9 +431,9 @@ export default function ProductDetailView({
             </div>
           )}
 
-          <section className="space-y-1">
-            <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Description</h2>
-            <p className="whitespace-pre-line break-words text-[15px] leading-normal text-stone-600 sm:text-base">
+          <section className="space-y-1 p-3 md:p-0">
+            <h2 className="text-base font-semibold leading-tight text-[#242B32] md:text-lg">Description</h2>
+            <p className="whitespace-pre-line break-words text-sm leading-normal text-stone-600 md:text-base">
               {displayDescription}
             </p>
             {isDescLong && (
@@ -480,9 +485,9 @@ export default function ProductDetailView({
       </div>
 
       {/* 10. Reviews */}
-      <div className="border-t border-stone-200 pt-2.5">
+      <section className="border-t border-stone-200 p-3 md:px-0 md:pb-0 md:pt-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold leading-tight text-[#242B32]">
+          <h2 className="text-base font-semibold leading-tight text-[#242B32] md:text-lg">
             Reviews ({reviews.length})
           </h2>
 
@@ -504,7 +509,7 @@ export default function ProductDetailView({
             {reviews.map((rev) => (
               <div key={rev.id} className="py-2 text-xs space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[14px] font-semibold text-[#242B32]">{rev.reviewer_name}</span>
+                  <span className="text-sm font-semibold text-[#242B32]">{rev.reviewer_name}</span>
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star
@@ -516,7 +521,7 @@ export default function ProductDetailView({
                     ))}
                   </div>
                 </div>
-                <p className="text-stone-600 text-[14px] leading-relaxed">{rev.comment}</p>
+                <p className="text-sm leading-normal text-stone-600 md:leading-relaxed">{rev.comment}</p>
                 <div className="flex items-center justify-between text-[10px] text-stone-400 pt-0.5">
                   <span>Re: {rev.product_title || product.title}</span>
                   <span>{formatDate(rev.created_at)}</span>
@@ -525,7 +530,7 @@ export default function ProductDetailView({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* 11. Similar listings */}
       {relatedProducts.length > 0 && (
@@ -537,8 +542,7 @@ export default function ProductDetailView({
         </div>
       )}
 
-      {/* Post a similar listing */}
-      <div className="text-center">
+      <div className="flex flex-col items-center gap-3 text-center">
         <Link
           href={`/sell?category=${product.category_id}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745] hover:underline"
@@ -546,12 +550,10 @@ export default function ProductDetailView({
           <Plus className="w-3.5 h-3.5" />
           <span>Post a similar listing</span>
         </Link>
+        <p className="text-[13px] text-stone-500">
+          Inspect before you pay. Meet in a public spot.
+        </p>
       </div>
-
-      {/* Safety note (13px grey just above contact bar) */}
-      <p className="text-[13px] text-stone-500 text-center">
-        Inspect before you pay. Meet in a public spot.
-      </p>
 
       {/* Slim sticky contact bar */}
       <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-stone-200 px-3 py-2 flex items-center gap-2 shadow-lg">

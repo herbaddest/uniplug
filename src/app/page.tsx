@@ -30,7 +30,7 @@ export default async function HomePage() {
     .slice(0, 4);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-5 sm:space-y-6 pb-24 md:pb-8 min-w-0">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 pb-20 pt-3 md:space-y-6 md:px-6 md:pb-8 md:pt-6 lg:px-8">
       {/* 1. Hero Banner */}
       <HeroBanner />
 
@@ -39,7 +39,7 @@ export default async function HomePage() {
 
       {/* 3. Real Listings or Clean Empty State for New Launch */}
       {allListings.length === 0 ? (
-        <div className="py-12 px-4 text-center max-w-md mx-auto space-y-3">
+        <div className="mx-auto max-w-md space-y-3 px-3 py-6 text-center md:py-12">
           <div className="w-10 h-10 rounded-full border-2 border-[#D97745] flex items-center justify-center mx-auto text-[#D97745]">
             <PlusCircle className="w-6 h-6 text-[#D97745]" />
           </div>

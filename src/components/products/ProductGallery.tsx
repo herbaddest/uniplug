@@ -50,7 +50,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
 
   if (!images || images.length === 0) {
     return (
-      <div className="relative aspect-square w-full bg-[#F6F1E8]/40 rounded-xl border border-[#E3DAC9] overflow-hidden flex items-center justify-center text-stone-400 text-xs">
+      <div className="relative flex aspect-square max-h-80 w-full items-center justify-center overflow-hidden rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 text-xs text-stone-400 md:max-h-none">
         No photos available
       </div>
     );
@@ -63,7 +63,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
     <div className="w-full">
       {/* Single photo: simple square */}
       {single && (
-        <div className="relative aspect-square w-full bg-[#F6F1E8]/40 rounded-xl border border-[#E3DAC9] overflow-hidden">
+        <div className="relative aspect-square max-h-80 w-full overflow-hidden rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 md:max-h-none">
           <img
             src={mainImageUrl}
             alt={title}
@@ -78,7 +78,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
         <>
           <div
             ref={scrollRef}
-            className="relative aspect-square w-full overflow-x-auto no-scrollbar snap-x snap-mandatory rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40"
+            className="no-scrollbar relative aspect-square max-h-80 w-full snap-x snap-mandatory overflow-x-auto rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 md:max-h-none"
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -102,7 +102,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
           </div>
 
           {/* Dots */}
-          <div className="flex items-center justify-center gap-1.5 mt-3">
+          <div className="mt-2 flex items-center justify-center gap-1.5 md:mt-3">
             {images.map((_, idx) => (
               <button
                 key={idx}

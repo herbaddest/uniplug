@@ -40,7 +40,7 @@ const iconMap: Record<string, React.ElementType> = {
 export default function CategoryShowcase() {
   const { categories } = useCatalog();
   return (
-    <section className="w-full max-w-full min-w-0 py-2">
+    <section className="w-full max-w-full min-w-0 md:py-2">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-base font-semibold text-[#242B32]">
           Explore categories
@@ -54,14 +54,14 @@ export default function CategoryShowcase() {
       </div>
 
       {/* Single Horizontal Scroll Row (Names never cut off, bounded within container) */}
-      <div className="w-full max-w-full min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      <div className="no-scrollbar flex w-full min-w-0 max-w-full items-center gap-2 overflow-x-auto md:py-1">
         {categories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           return (
             <Link
               key={cat.id}
               href={`/search?category=${cat.slug}`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-stone-200 text-[#242B32] hover:border-[#D97745] hover:text-[#D97745] transition-all whitespace-nowrap shrink-0 text-xs font-semibold shadow-2xs"
+              className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-[13px] font-semibold text-[#242B32] shadow-2xs transition-colors hover:border-[#D97745] hover:text-[#D97745] md:h-auto md:py-1.5 md:text-xs"
             >
               <Icon className="w-3.5 h-3.5 text-[#D97745] shrink-0" />
               <span className="whitespace-nowrap">{cat.name}</span>

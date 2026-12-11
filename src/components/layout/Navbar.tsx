@@ -106,18 +106,18 @@ function NavbarContent() {
   // 3. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-stone-200">
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 min-w-0">
-        <div className="flex items-center justify-between gap-3 sm:gap-6">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-3 py-2 md:px-6 md:py-3 lg:px-8">
+        <div className="flex items-center justify-between gap-2 md:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
             <div className="w-9 h-9 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors">
               UP
             </div>
             <div className="flex flex-col">
-              <span className="text-lg sm:text-xl font-bold tracking-tight text-[#242B32] leading-none">
+              <span className="text-lg font-bold leading-none tracking-tight text-[#242B32] md:text-xl">
                 Uni<span className="text-[#D97745]">Plug</span>
               </span>
-              <span className="text-[10px] font-medium text-stone-500 mt-0.5">
+              <span className="mt-0.5 text-xs font-medium text-stone-500 md:text-[10px]">
                 The Campus Plug
               </span>
             </div>
