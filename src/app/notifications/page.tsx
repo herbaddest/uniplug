@@ -13,15 +13,15 @@ export default function NotificationsPage() {
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white border border-[#E3DAC9] rounded-2xl text-center space-y-4">
+      <div className="mobile-page mobile-stack max-w-md mx-auto my-16 p-8 bg-white border border-[#E3DAC9] rounded-2xl text-center space-y-4 max-md:my-3">
         <Bell className="w-12 h-12 text-[#D97745] mx-auto" />
-        <h2 className="text-xl font-bold text-[#242B32]">Sign In Required</h2>
+        <h2 className="mobile-page-title text-xl font-bold text-[#242B32]">Sign In Required</h2>
         <p className="text-xs text-stone-500">
           Sign in to view your account notifications, new message alerts, and listing updates.
         </p>
         <Link
           href="/auth/login"
-          className="inline-block bg-[#D97745] text-white font-bold text-xs px-6 py-2.5 rounded-lg"
+          className="mobile-action inline-block bg-[#D97745] text-white font-bold text-xs px-6 py-2.5 rounded-lg"
         >
           Sign In Now
         </Link>
@@ -30,7 +30,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       <div className="flex items-center justify-between pb-4 border-b border-[#E3DAC9]">
         <div className="flex items-center gap-3">
           <Link

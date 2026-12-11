@@ -44,7 +44,7 @@ export default function CategoriesPage() {
   const { categories, loading, error } = useCatalog();
 
   if (loading || error) {
-    return <p className="p-8 text-center text-xs">{loading ? 'Loading categories…' : 'Could not load categories. Refresh and try again.'}</p>;
+    return <p className="mobile-page p-8 text-center text-xs">{loading ? 'Loading categories…' : 'Could not load categories. Refresh and try again.'}</p>;
   }
 
   const filteredCategories = categories.filter((cat) => {
@@ -53,9 +53,9 @@ export default function CategoriesPage() {
   });
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200 max-md:gap-2 max-md:pb-2">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -74,7 +74,7 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={() => setFilterType('all')}
-            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+            className={`mobile-action px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'all'
                 ? 'bg-[#242B32] text-white'
                 : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
@@ -85,7 +85,7 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={() => setFilterType('product')}
-            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+            className={`mobile-action px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'product'
                 ? 'bg-[#242B32] text-white'
                 : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
@@ -96,7 +96,7 @@ export default function CategoriesPage() {
           <button
             type="button"
             onClick={() => setFilterType('service')}
-            className={`px-3 py-1 rounded-full font-semibold transition-colors ${
+            className={`mobile-action px-3 py-1 rounded-full font-semibold transition-colors ${
               filterType === 'service'
                 ? 'bg-[#242B32] text-white'
                 : 'text-stone-600 hover:text-[#242B32] hover:bg-stone-100'
@@ -118,7 +118,7 @@ export default function CategoriesPage() {
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="py-3 sm:p-3 sm:border sm:border-stone-200/80 sm:rounded-xl sm:bg-white flex items-center justify-between group hover:bg-[#FAF8F5] px-1 transition-all"
+              className="py-3 sm:p-3 sm:border sm:border-stone-200/80 sm:rounded-xl sm:bg-white flex items-center justify-between group hover:bg-[#FAF8F5] px-1 transition-all max-md:py-2"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-[#F6F1E8] text-[#D97745] flex items-center justify-center shrink-0">

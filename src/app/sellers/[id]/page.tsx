@@ -41,12 +41,12 @@ export default function SellerProfilePage() {
   }, [sellerId]);
 
   if (loading) {
-    return <div className="max-w-4xl mx-auto px-4 py-12 text-center text-xs text-stone-500">Loading seller profile...</div>;
+    return <div className="mobile-page max-w-4xl mx-auto px-4 py-12 text-center text-xs text-stone-500">Loading seller profile...</div>;
   }
 
   if (!seller) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 text-center text-xs text-stone-600 space-y-2">
+      <div className="mobile-page max-w-md mx-auto my-12 p-6 text-center text-xs text-stone-600 space-y-2 max-md:my-3">
         <p>Seller not found.</p>
         <Link href="/" className="text-[#D97745] font-semibold hover:underline">
           Return to Marketplace
@@ -67,7 +67,7 @@ export default function SellerProfilePage() {
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-28 sm:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-28 sm:pb-8 min-w-0">
       {/* Header: Back arrow and short title */}
       <div className="flex items-center gap-2.5 pb-2.5 border-b border-stone-200">
         <button

@@ -89,10 +89,10 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
+      <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-md:p-3">
         {/* Top bar */}
-        <div className="flex items-center pb-3 border-b border-stone-100">
+        <div className="flex items-center pb-3 border-b border-stone-100 max-md:pb-2">
           <button
             type="button"
             onClick={handleBack}
@@ -106,13 +106,13 @@ function LoginContent() {
 
         {/* Brand & Title */}
         <div className="text-center space-y-1.5 pt-1">
-          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs max-md:h-8 max-md:w-8">
             UP
           </div>
           <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
             Sign in to UniPlug
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="mobile-secondary text-xs text-stone-500">
             Enter your email and password to access your account.
           </p>
         </div>
@@ -127,7 +127,7 @@ function LoginContent() {
               <div className="pt-1">
                 <Link
                   href={`/auth/register?returnUrl=${encodeURIComponent(returnUrl)}`}
-                  className="inline-block px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
+                  className="mobile-action inline-block px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
                 >
                   Finish email verification
                 </Link>
@@ -137,7 +137,7 @@ function LoginContent() {
         )}
 
         {/* Password Login Form */}
-        <form onSubmit={handlePasswordSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handlePasswordSubmit} className="mobile-stack space-y-4 text-xs">
           <div>
             <label className="block font-semibold text-stone-700 mb-1.5">
               Email address
@@ -213,8 +213,8 @@ function LoginContent() {
 
       {/* FORGOT PASSWORD MODAL */}
       {isForgotModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl border border-stone-200">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 max-md:p-2.5">
+          <div className="mobile-stack bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-xl border border-stone-200 max-md:p-3">
             <div className="space-y-1">
               <h3 className="font-bold text-base text-[#242B32]">Reset Password</h3>
               <p className="text-xs text-stone-500">
@@ -235,7 +235,7 @@ function LoginContent() {
                 </p>
                 <Link
                   href="/auth/reset-password"
-                  className="block w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2 rounded-lg text-xs"
+                  className="mobile-action block w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2 rounded-lg text-xs"
                 >
                   Enter reset code
                 </Link>
@@ -258,7 +258,7 @@ function LoginContent() {
                   <button
                     type="button"
                     onClick={() => setIsForgotModalOpen(false)}
-                    className="flex-1 py-2 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
+                    className="mobile-action flex-1 py-2 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
                   >
                     Cancel
                   </button>

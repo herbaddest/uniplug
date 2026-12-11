@@ -209,10 +209,10 @@ function RegisterContent() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
+      <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-md:p-3">
         {/* Top bar */}
-        <div className="flex items-center pb-3 border-b border-stone-100">
+        <div className="flex items-center pb-3 border-b border-stone-100 max-md:pb-2">
           <button
             type="button"
             onClick={handleBack}
@@ -226,13 +226,13 @@ function RegisterContent() {
 
         {/* Brand & Heading */}
         <div className="text-center space-y-1.5 pt-1">
-          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs max-md:h-8 max-md:w-8">
             UP
           </div>
           <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
             {step === 'verify' ? 'Verify your email' : 'Create an account'}
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="mobile-secondary text-xs text-stone-500">
             {step === 'verify'
               ? 'Check your inbox to finish signing up or sign in if you already have an account.'
               : 'Join UniPlug to buy, sell, message, and book services near you.'}
@@ -259,7 +259,7 @@ function RegisterContent() {
 
         {/* STEP 1: REGISTRATION FORM */}
         {step === 'form' && (
-          <form onSubmit={handleRegisterSubmit} className="space-y-4 text-xs">
+          <form onSubmit={handleRegisterSubmit} className="mobile-stack space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-stone-700 mb-1">
                 Full name *
@@ -476,7 +476,7 @@ function RegisterContent() {
 
         {/* STEP 2: 6-DIGIT CODE VERIFICATION ENTRY */}
         {step === 'verify' && (
-          <form onSubmit={handleVerifyCode} className="space-y-4 text-xs">
+          <form onSubmit={handleVerifyCode} className="mobile-stack space-y-4 text-xs">
             <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200 text-center space-y-1">
               <Mail className="w-5 h-5 text-[#D97745] mx-auto mb-1" />
               <p className="text-stone-700 text-xs">

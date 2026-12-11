@@ -27,7 +27,7 @@ export default function ProductGrid({
     <section className="w-full max-w-full min-w-0">
       {/* Header if title provided */}
       {title && (
-        <div className="mb-2 flex items-center justify-between gap-2 border-b border-stone-200/80 pb-1.5 md:mb-3">
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-stone-200/80 pb-1.5 max-md:mb-1.5 max-md:pb-1 md:mb-3">
           <div>
             <h3 className="text-base font-semibold text-[#242B32]">
               {title}

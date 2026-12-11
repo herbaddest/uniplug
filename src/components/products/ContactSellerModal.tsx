@@ -89,10 +89,10 @@ export default function ContactSellerModal({
       : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 max-md:p-2.5">
       <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between">
+        <div className="p-4 sm:p-5 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between max-md:p-3">
           <div className="flex items-center gap-3">
             <UserAvatar
               name={seller.full_name}
@@ -133,7 +133,7 @@ export default function ContactSellerModal({
         </div>
 
         {/* Direct Internal Message Form */}
-        <form onSubmit={handleSendMessage} className="p-5">
+        <form onSubmit={handleSendMessage} className="p-5 max-md:p-3">
           <label className="block text-xs font-bold text-stone-700 mb-1">
             Send In-App Message
           </label>
@@ -167,7 +167,7 @@ export default function ContactSellerModal({
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                  className="mobile-action flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>WhatsApp Seller</span>
@@ -177,7 +177,7 @@ export default function ContactSellerModal({
               {seller.allow_phone_calls && seller.phone_number && (
                 <a
                   href={`tel:${seller.phone_number}`}
-                  className="flex-1 bg-[#242B32] hover:bg-black text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
+                  className="mobile-action flex-1 bg-[#242B32] hover:bg-black text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>Call {seller.phone_number}</span>

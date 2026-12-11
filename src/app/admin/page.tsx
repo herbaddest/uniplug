@@ -137,11 +137,11 @@ export default function AdminPage() {
   // RBAC Access Guard: Strictly blocks non-admin users without revealing controls
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white border border-stone-200 rounded-2xl text-center space-y-4 shadow-xs">
+      <div className="mobile-page mobile-stack max-w-md mx-auto my-16 p-8 bg-white border border-stone-200 rounded-2xl text-center space-y-4 shadow-xs max-md:my-3">
         <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
           <ShieldAlert className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold text-[#242B32]">Administrative Access Required</h2>
+        <h2 className="mobile-page-title text-xl font-bold text-[#242B32]">Administrative Access Required</h2>
         <p className="text-xs text-stone-500 leading-relaxed">
           This area is restricted to verified campus marketplace administrators. If you believe this is an error, please sign in with an authorized student moderator account.
         </p>
@@ -173,9 +173,9 @@ export default function AdminPage() {
   );
 
   return (
-    <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-6 space-y-6 min-w-0">
       {/* Admin Title & Navigation Bar */}
-      <div className="bg-white border border-[#E3DAC9] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E3DAC9] rounded-2xl p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 max-md:gap-3 max-md:p-3">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[#D97745] mb-0.5">
             <ShieldCheck className="w-4 h-4 text-[#D97745]" />

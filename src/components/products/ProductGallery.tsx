@@ -9,6 +9,8 @@ interface ProductGalleryProps {
   title: string;
 }
 
+const galleryFrame = 'relative h-[260px] w-full rounded-xl border border-[#E3DAC9] bg-white md:aspect-square md:h-auto md:bg-[#F6F1E8]/40';
+
 export default function ProductGallery({ images, title }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -50,7 +52,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
 
   if (!images || images.length === 0) {
     return (
-      <div className="relative flex aspect-square max-h-80 w-full items-center justify-center overflow-hidden rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 text-xs text-stone-400 md:max-h-none">
+      <div className={`${galleryFrame} flex items-center justify-center overflow-hidden text-xs text-stone-400`}>
         No photos available
       </div>
     );
@@ -63,11 +65,11 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
     <div className="w-full">
       {/* Single photo: simple square */}
       {single && (
-        <div className="relative aspect-square max-h-80 w-full overflow-hidden rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 md:max-h-none">
+        <div className={`${galleryFrame} overflow-hidden`}>
           <img
             src={mainImageUrl}
             alt={title}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain md:object-cover"
             loading="eager"
           />
         </div>
@@ -78,7 +80,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
         <>
           <div
             ref={scrollRef}
-            className="no-scrollbar relative aspect-square max-h-80 w-full snap-x snap-mandatory overflow-x-auto rounded-xl border border-[#E3DAC9] bg-[#F6F1E8]/40 md:max-h-none"
+            className={`${galleryFrame} no-scrollbar snap-x snap-mandatory overflow-x-auto`}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
           >
@@ -88,7 +90,7 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
                   <img
                     src={getImageUrl(img)}
                     alt={`${title} photo ${idx + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain md:object-cover"
                     loading={idx === 0 ? 'eager' : 'lazy'}
                   />
                 </div>
@@ -97,12 +99,12 @@ export default function ProductGallery({ images, title }: ProductGalleryProps) {
           </div>
 
           {/* Counter badge */}
-          <div className="absolute top-3 right-3 z-10 bg-black/50 text-white text-xs px-2 py-1 rounded-full font-semibold">
+          <div className="mobile-secondary absolute top-3 right-3 z-10 bg-black/50 text-white text-xs px-2 py-1 rounded-full font-semibold">
             {selectedIndex + 1} / {images.length}
           </div>
 
           {/* Dots */}
-          <div className="mt-2 flex items-center justify-center gap-1.5 md:mt-3">
+          <div className="mt-1.5 flex items-center justify-center gap-1.5 md:mt-3">
             {images.map((_, idx) => (
               <button
                 key={idx}

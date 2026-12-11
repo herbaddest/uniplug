@@ -26,7 +26,7 @@ export default function WishlistPage() {
   }, [wishlistIds]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-24 md:pb-8 min-w-0">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E3DAC9]">
         <div className="flex items-center gap-3">
@@ -67,7 +67,7 @@ export default function WishlistPage() {
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-2 text-xs text-stone-600">
+        <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-2 text-xs text-stone-600 max-md:my-3 max-md:p-3">
           <Heart className="w-8 h-8 text-stone-400 mx-auto mb-2" />
           <h3 className="font-bold text-stone-800 text-sm">
             Your saved items list is empty
@@ -78,7 +78,7 @@ export default function WishlistPage() {
           <div className="pt-2">
             <Link
               href="/search"
-              className="inline-block bg-[#D97745] hover:bg-[#C26332] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
+              className="mobile-action inline-block bg-[#D97745] hover:bg-[#C26332] text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
             >
               Start Browsing
             </Link>

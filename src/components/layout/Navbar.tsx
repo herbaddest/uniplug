@@ -106,18 +106,18 @@ function NavbarContent() {
   // 3. PUBLIC MARKETPLACE HEADER (Home, Categories, Category pages, Search)
   return (
     <header className="sticky top-0 z-40 w-full bg-white shadow-2xs border-b border-stone-200">
-      <div className="mx-auto w-full min-w-0 max-w-7xl px-3 py-2 md:px-6 md:py-3 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-3 py-2 max-md:px-[var(--mobile-page-inset)] max-md:py-1.5 md:px-6 md:py-3 lg:px-8">
         <div className="flex items-center justify-between gap-2 md:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
-            <div className="w-9 h-9 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors">
+            <div className="w-9 h-9 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors max-md:h-8 max-md:w-8 max-md:text-[15px]">
               UP
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-bold leading-none tracking-tight text-[#242B32] md:text-xl">
+              <span className="text-lg font-bold leading-none tracking-tight text-[#242B32] max-md:text-[16px] md:text-xl">
                 Uni<span className="text-[#D97745]">Plug</span>
               </span>
-              <span className="mt-0.5 text-xs font-medium text-stone-500 md:text-[10px]">
+              <span className="mobile-secondary mt-0.5 text-xs font-medium text-stone-500 md:text-[10px]">
                 The Campus Plug
               </span>
             </div>
@@ -145,13 +145,13 @@ function NavbarContent() {
                 <button
                   type="button"
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-stone-100 transition-colors border border-stone-200"
+                  className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-stone-100 transition-colors border border-stone-200 max-md:p-0.5"
                 >
                   <UserAvatar
                     name={user.full_name}
                     avatarKey={user.avatar_key}
                     avatarUrl={user.avatar_url}
-                    size="w-7 h-7"
+                    size="w-7 h-7 max-md:w-8 max-md:h-8"
                     textSize="text-[10px]"
                   />
                   <span className="text-xs font-bold text-[#242B32] hidden lg:inline max-w-[90px] truncate">
@@ -163,7 +163,7 @@ function NavbarContent() {
                 <div className="flex items-center gap-2">
                   <Link
                     href="/auth/login"
-                    className="text-xs font-bold text-stone-700 hover:text-[#D97745] px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-stone-300 transition-colors"
+                    className="mobile-action text-xs font-bold text-stone-700 hover:text-[#D97745] px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-stone-300 transition-colors"
                   >
                     Sign In
                   </Link>
@@ -265,7 +265,7 @@ function NavbarContent() {
         </div>
 
         {/* Mobile Search Bar with Suggestions */}
-        <div className="mt-2 md:hidden">
+        <div className="mt-1.5 md:hidden">
           <SearchSuggest compact />
         </div>
       </div>

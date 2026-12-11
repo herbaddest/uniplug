@@ -1,4 +1,12 @@
 import type { Config } from 'tailwindcss'
+import defaultTheme from 'tailwindcss/defaultTheme'
+
+const mobileFontSizes = Object.fromEntries(
+  Object.entries(defaultTheme.fontSize).map(([name, [size, settings]]): [string, [string, { lineHeight: string }]] => [
+    name,
+    [`var(--mobile-body-size, ${size})`, { lineHeight: `var(--mobile-body-leading, ${settings.lineHeight})` }],
+  ]),
+)
 
 const config: Config = {
   content: [
@@ -8,6 +16,11 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontSize: mobileFontSizes,
+      fontWeight: {
+        extrabold: 'var(--mobile-heavy-weight, 800)',
+        black: 'var(--mobile-heavy-weight, 900)',
+      },
       colors: {
         brand: {
           orange: '#D97745',

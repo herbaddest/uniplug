@@ -30,7 +30,7 @@ export default async function HomePage() {
     .slice(0, 4);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 pb-20 pt-3 md:space-y-6 md:px-6 md:pb-8 md:pt-6 lg:px-8">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 pb-20 pt-3 md:space-y-6 md:px-6 md:pb-8 md:pt-6 lg:px-8">
       {/* 1. Hero Banner */}
       <HeroBanner />
 
@@ -51,7 +51,7 @@ export default async function HomePage() {
           </p>
           <Link
             href="/sell"
-            className="inline-flex items-center gap-1.5 bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors shadow-xs"
+            className="mobile-action inline-flex items-center gap-1.5 bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs px-5 py-2.5 rounded-lg transition-colors shadow-xs"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Post the First Listing</span>

@@ -236,7 +236,7 @@ function MessagesContent() {
         {/* Header, item row and safety note: shrink-0 */}
         <div className="shrink-0 bg-white border-b border-stone-200 z-10">
           {/* Header row: shrink-0 */}
-          <div className="shrink-0 px-3 py-2 flex items-center justify-between">
+          <div className="shrink-0 px-3 py-2 flex items-center justify-between max-md:px-[var(--mobile-page-inset)] max-md:py-1.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <Link
                 href="/messages"
@@ -254,7 +254,7 @@ function MessagesContent() {
                 textSize="text-[11px]"
               />
 
-              <h2 className="font-bold text-xs sm:text-sm text-[#242B32] truncate">
+              <h2 className="mobile-page-title font-bold text-xs sm:text-sm text-[#242B32] truncate">
                 {partner.name}
               </h2>
             </div>
@@ -320,10 +320,10 @@ function MessagesContent() {
         {/* Message list: flex-1, min-height 0, overflow-y auto. Only this area scrolls. */}
         <div
           ref={messageListRef}
-          className="flex-1 min-h-0 overflow-y-auto p-3"
+          className="flex-1 min-h-0 overflow-y-auto p-3 max-md:p-[var(--mobile-page-inset)]"
         >
           {/* Anchor messages to the bottom with min-h-full, flex-col and justify-end */}
-          <div className="min-h-full flex flex-col justify-end space-y-2.5">
+          <div className="min-h-full flex flex-col justify-end space-y-2.5 max-md:space-y-2">
             {messages.map((msg) => {
               const isMine = msg.sender_id === user?.id;
               return (
@@ -332,7 +332,7 @@ function MessagesContent() {
                   className={`flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                    className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed max-md:px-2.5 max-md:py-1.5 max-md:leading-snug ${
                       isMine
                         ? 'bg-[#D97745] text-white rounded-br-none'
                         : 'bg-stone-100 text-stone-800 rounded-bl-none'
@@ -352,7 +352,7 @@ function MessagesContent() {
         {/* Input bar: shrink-0 at the very bottom, with safe-area padding */}
         <form
           onSubmit={handleSendMessage}
-          className="shrink-0 bg-white border-t border-stone-200 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2"
+          className="shrink-0 bg-white border-t border-stone-200 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center gap-2 max-md:px-[var(--mobile-page-inset)] max-md:pt-1.5"
           style={{
             paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom, 0px))',
           }}
@@ -364,7 +364,7 @@ function MessagesContent() {
             value={newMessageText}
             onChange={(e) => setNewMessageText(e.target.value)}
             onFocus={handleInputFocus}
-            className="flex-1 text-xs sm:text-sm p-2 px-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            className="flex-1 text-xs sm:text-sm p-2 px-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] max-md:min-w-0"
           />
           <button
             type="submit"
@@ -391,7 +391,7 @@ function MessagesContent() {
   });
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 pb-24 md:pb-8 min-w-0">
       {/* Simple "Messages" title */}
       <h1 className="text-xl font-bold text-[#242B32]">
         Messages
@@ -413,7 +413,7 @@ function MessagesContent() {
       {loading ? (
         <div className="py-8 text-center text-xs text-stone-400">Loading messages...</div>
       ) : filteredConversations.length === 0 ? (
-        <div className="py-12 text-center text-xs text-stone-500 space-y-1">
+        <div className="py-12 text-center text-xs text-stone-500 space-y-1 max-md:py-6">
           <MessageSquare className="w-8 h-8 text-stone-300 mx-auto mb-1.5" />
           <p className="font-semibold text-stone-700">No messages yet</p>
           <p>Enquiries from buyers or sellers will appear here.</p>
@@ -427,14 +427,14 @@ function MessagesContent() {
               <Link
                 key={conv.id}
                 href={`/messages?id=${conv.id}`}
-                className="py-3 flex items-start gap-3 hover:bg-stone-50 px-1 transition-colors"
+                className="py-3 flex items-start gap-3 hover:bg-stone-50 px-1 transition-colors max-md:gap-2 max-md:py-2"
               >
                 {/* Avatar with initials on orange circle fallback */}
                 <UserAvatar
                   name={partner.name}
                   avatarKey={partner.profile?.avatar_key}
                   avatarUrl={partner.profile?.avatar_url}
-                  size="w-11 h-11"
+                  size="w-11 h-11 max-md:w-9 max-md:h-9"
                   textSize="text-xs"
                 />
 

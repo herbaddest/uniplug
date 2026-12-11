@@ -208,7 +208,7 @@ export default function SearchSuggest({
             onChange={(e) => handleChange(e.target.value)}
             onFocus={handleFocus}
             onKeyDown={handleKeyDown}
-            className={`w-full rounded-lg border border-stone-200 text-base leading-5 text-[#242B32] placeholder-stone-400 focus:border-[#D97745] focus:outline-none focus:ring-1 focus:ring-[#D97745] ${compact ? 'h-10 pl-8 pr-8' : 'py-2.5 pl-9 pr-8'}`}
+            className={`w-full rounded-lg border border-stone-200 text-base leading-5 text-[#242B32] placeholder-stone-400 focus:border-[#D97745] focus:outline-none focus:ring-1 focus:ring-[#D97745] ${compact ? 'h-9 pl-8 pr-8' : 'py-2.5 pl-9 pr-8'}`}
           />
           {query && (
             <button

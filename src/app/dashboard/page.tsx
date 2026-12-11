@@ -126,15 +126,15 @@ function AccountContent() {
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 text-center space-y-3">
+      <div className="mobile-page max-w-md mx-auto my-16 p-6 text-center space-y-3 max-md:my-3">
         <AlertCircle className="w-8 h-8 text-[#D97745] mx-auto" />
-        <h2 className="text-base font-bold text-[#242B32]">Account Login Required</h2>
+        <h2 className="mobile-page-title text-base font-bold text-[#242B32]">Account Login Required</h2>
         <p className="text-xs text-stone-500 leading-relaxed">
           Sign in to manage your listings, saved items, and account preferences.
         </p>
         <Link
           href="/auth/login"
-          className="inline-block bg-[#D97745] text-white font-bold text-xs px-5 py-2 rounded-lg hover:bg-[#C26332] transition-colors"
+          className="mobile-action inline-block bg-[#D97745] text-white font-bold text-xs px-5 py-2 rounded-lg hover:bg-[#C26332] transition-colors"
         >
           Sign In
         </Link>
@@ -150,18 +150,18 @@ function AccountContent() {
   const hasReviews = Boolean(user.reviews_count && user.reviews_count > 0);
 
   return (
-    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 pb-24 md:pb-8 min-w-0">
       {/* Page Title */}
       <h1 className="text-xl font-bold text-[#242B32]">Account</h1>
 
       {/* 1. Compact Profile Section Header */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200 max-md:gap-2 max-md:pb-2">
         <div className="flex items-center gap-3 min-w-0">
           <UserAvatar
             name={user.full_name}
             avatarKey={user.avatar_key}
             avatarUrl={user.avatar_url}
-            size="w-11 h-11"
+            size="w-11 h-11 max-md:w-9 max-md:h-9"
             textSize="text-xs"
           />
           <div className="min-w-0">
@@ -178,14 +178,14 @@ function AccountContent() {
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className="text-xs font-semibold text-stone-700 hover:text-[#D97745] bg-white px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
+            className="mobile-action text-xs font-semibold text-stone-700 hover:text-[#D97745] bg-white px-2.5 py-1 rounded-lg border border-stone-200 transition-colors"
           >
             Edit
           </button>
           <button
             type="button"
             onClick={logout}
-            className="text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50/50 px-2.5 py-1 rounded-lg border border-red-200/60 transition-colors"
+            className="mobile-action text-xs font-semibold text-red-600 hover:text-red-700 bg-red-50/50 px-2.5 py-1 rounded-lg border border-red-200/60 transition-colors"
             title="Sign out"
           >
             Logout
@@ -198,7 +198,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('listings')}
-          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
+          className={`mobile-action py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 max-md:min-w-0 ${
             activeTab === 'listings'
               ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -211,7 +211,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('saved')}
-          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
+          className={`mobile-action py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 max-md:min-w-0 ${
             activeTab === 'saved'
               ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -224,7 +224,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
+          className={`mobile-action py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 max-md:min-w-0 ${
             activeTab === 'settings'
               ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -237,7 +237,7 @@ function AccountContent() {
         <button
           type="button"
           onClick={() => setActiveTab('security')}
-          className={`py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 ${
+          className={`mobile-action py-1.5 rounded-lg text-center transition-colors flex items-center justify-center gap-1 max-md:min-w-0 ${
             activeTab === 'security'
               ? 'bg-white text-[#D97745] shadow-xs font-bold'
               : 'text-stone-600 hover:text-[#242B32]'
@@ -249,7 +249,7 @@ function AccountContent() {
       </div>
 
       {/* 3. Tab Contents */}
-      <main className="space-y-4">
+      <main className="mobile-stack space-y-4">
         {/* TAB A: MY LISTINGS */}
         {activeTab === 'listings' && (
           <div className="space-y-3">
@@ -275,7 +275,7 @@ function AccountContent() {
             </div>
 
             {filteredListings.length === 0 ? (
-              <div className="text-center py-8 text-xs text-stone-500 space-y-2">
+              <div className="text-center py-8 text-xs text-stone-500 space-y-2 max-md:py-4">
                 <Package className="w-8 h-8 text-stone-300 mx-auto" />
                 <p>No listings match this filter.</p>
                 <Link
@@ -394,7 +394,7 @@ function AccountContent() {
             </span>
 
             {savedProducts.length === 0 ? (
-              <div className="text-center py-8 text-xs text-stone-500 space-y-2">
+              <div className="text-center py-8 text-xs text-stone-500 space-y-2 max-md:py-4">
                 <Heart className="w-8 h-8 text-stone-300 mx-auto" />
                 <p>No saved items yet.</p>
                 <Link
@@ -416,7 +416,7 @@ function AccountContent() {
 
         {/* TAB C: SETTINGS */}
         {activeTab === 'settings' && (
-          <div className="space-y-4 max-w-xl">
+          <div className="mobile-stack space-y-4 max-w-xl">
             <span className="text-xs font-semibold text-stone-500 block pb-1 border-b border-stone-100">
               Profile & Contact Information
             </span>

@@ -31,7 +31,7 @@ function MobileNavContent() {
   ];
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 w-full max-w-full bg-white border-t border-stone-200 py-1 px-1 sm:px-2 flex items-center justify-around shadow-lg">
+    <div className="mobile-bottom-bar md:hidden fixed bottom-0 left-0 right-0 z-40 w-full max-w-full bg-white border-t border-stone-200 py-1 px-1 sm:px-2 flex items-center justify-around shadow-lg">
       {navItems.map((item) => {
         const Icon = item.icon;
         const isActive =
@@ -44,12 +44,12 @@ function MobileNavContent() {
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center justify-center -mt-4 group"
+              className="flex flex-col items-center justify-center -mt-2 group"
             >
-              <div className="w-11 h-11 rounded-full bg-[#D97745] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform">
+              <div className="w-9 h-9 rounded-full bg-[#D97745] text-white flex items-center justify-center shadow-md active:scale-90 transition-transform">
                 <Icon className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-bold text-[#D97745] mt-0.5">
+              <span className="text-[11px] font-semibold text-[#D97745] mt-0.5">
                 {item.label}
               </span>
             </Link>
@@ -60,12 +60,12 @@ function MobileNavContent() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex flex-col items-center justify-center py-1 px-2 transition-colors ${
-              isActive ? 'text-[#D97745] font-bold' : 'text-stone-500 hover:text-[#242B32]'
+            className={`flex flex-col items-center justify-center py-0.5 px-2 transition-colors ${
+              isActive ? 'text-[#D97745] font-semibold' : 'text-stone-500 hover:text-[#242B32]'
             }`}
           >
             <Icon className="w-5 h-5" />
-            <span className="text-[10px] mt-0.5">{item.label}</span>
+            <span className="text-[11px] mt-0.5">{item.label}</span>
           </Link>
         );
       })}

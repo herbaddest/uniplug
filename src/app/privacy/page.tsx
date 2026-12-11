@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 min-w-0">
       {/* Header */}
       <div className="flex items-center gap-2.5 pb-3 border-b border-stone-200">
         <button
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         </div>
       </div>
 
-      <div className="text-xs sm:text-sm text-stone-700 space-y-5 leading-relaxed bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+      <div className="mobile-stack text-xs sm:text-sm text-stone-700 space-y-5 leading-relaxed bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 shadow-xs max-md:p-3">
         <section className="space-y-2">
           <h2 className="font-bold text-base text-[#242B32]">1. Overview</h2>
           <p>

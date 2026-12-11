@@ -60,7 +60,7 @@ export default function CategoryDetailPage() {
 
   if (!category) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-12 text-center text-xs text-stone-600">
+      <div className="mobile-page max-w-7xl mx-auto px-4 py-12 text-center text-xs text-stone-600">
         <p className="mb-3">Category not found.</p>
         <Link href="/categories" className="font-bold text-[#D97745] hover:underline">
           Browse All Categories
@@ -78,7 +78,7 @@ export default function CategoryDetailPage() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
       {/* 1. Header: Back Arrow, Category Name and Count */}
       <div className="flex items-center gap-2.5 pb-2 border-b border-stone-200">
         <button

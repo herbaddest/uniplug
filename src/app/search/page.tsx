@@ -186,7 +186,7 @@ function SearchContent() {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack mobile-with-bottom-bar w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4 pb-24 md:pb-8 min-w-0">
       {/* Category Name as Title */}
       <div className="flex items-center gap-2">
         <button
@@ -293,7 +293,7 @@ function SearchContent() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start max-md:gap-3">
         {/* Left Filter Sidebar (Flat, open layout, no card wrapper!) */}
         <aside
           className={`lg:block ${
@@ -458,7 +458,7 @@ function SearchContent() {
         </aside>
 
         {/* Right Column: Listings (2 columns on mobile!) */}
-        <main className="lg:col-span-3 space-y-4">
+        <main className="mobile-stack lg:col-span-3 space-y-4">
           {/* Active Filter Chips: Only for other active filters (never duplicate search term) */}
           {(selectedCategory ||
             selectedCounty !== 'all' ||
@@ -542,7 +542,7 @@ function SearchContent() {
               ))}
             </div>
           ) : paginatedProducts.length === 0 ? (
-            <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-3">
+            <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-3 max-md:my-3 max-md:p-3">
               <PackageX className="w-8 h-8 text-stone-300 mx-auto" />
               <h3 className="font-semibold text-[#242B32] text-base">
                 No results for "{searchTerm || 'your search'}"
@@ -621,7 +621,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto px-4 py-16 text-center text-xs text-stone-500">
+        <div className="mobile-page max-w-7xl mx-auto px-4 py-16 text-center text-xs text-stone-500">
           Loading listings...
         </div>
       }

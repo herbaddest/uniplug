@@ -76,16 +76,16 @@ function ResetPasswordContent() {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+    <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
+      <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-md:p-3">
         <div className="text-center space-y-1.5">
-          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs max-md:h-8 max-md:w-8">
             UP
           </div>
           <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
             Create new password
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="mobile-secondary text-xs text-stone-500">
             Choose a new secure password for your UniPlug account.
           </p>
         </div>
@@ -106,13 +106,13 @@ function ResetPasswordContent() {
             </p>
             <Link
               href="/dashboard"
-              className="inline-block mt-2 px-4 py-2 bg-[#D97745] text-white font-bold rounded-lg text-xs"
+              className="mobile-action inline-block mt-2 px-4 py-2 bg-[#D97745] text-white font-bold rounded-lg text-xs"
             >
               Go to Account
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <form onSubmit={handleSubmit} className="mobile-stack space-y-4 text-xs">
             <label className="block font-semibold text-stone-700">
               Account email
               <input

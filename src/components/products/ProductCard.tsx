@@ -77,24 +77,24 @@ export default function ProductCard({ product }: ProductCardProps) {
       </div>
 
       {/* Details directly under photo with tight spacing */}
-      <div className="pt-1.5 space-y-0.5">
+      <div className="pt-1.5 space-y-0.5 max-md:pt-1">
         <Link
           href={`/listings/${product.id}`}
-          className="line-clamp-1 break-words text-sm font-semibold leading-snug text-[#242B32] transition-colors group-hover:text-[#D97745] md:line-clamp-2"
+          className="line-clamp-1 break-words text-sm font-semibold leading-snug text-[#242B32] transition-colors group-hover:text-[#D97745] max-md:text-[12px] max-md:font-normal md:line-clamp-2"
           title={product.title}
         >
           {product.title}
         </Link>
 
         {/* Price in KSh */}
-        <p className="text-[15px] font-bold leading-tight text-[#D97745] md:text-sm md:font-black">
+        <p className="text-[14px] font-bold leading-tight text-[#D97745] md:text-sm md:font-black">
           {product.listing_type === 'service' && (
             <span className="text-[11px] font-normal text-stone-600 mr-1">From</span>
           )}
           {formatCurrency(product.price)}
         </p>
 
-        <div className="flex items-baseline gap-1 text-xs leading-tight text-stone-600 md:block md:space-y-0.5 md:text-[11px]">
+        <div className="mobile-secondary flex items-baseline gap-1 text-xs leading-tight text-stone-600 md:block md:space-y-0.5 md:text-[11px]">
           <span className="min-w-0 truncate md:block" title={locationText}>{locationText}</span>
           {product.condition && product.listing_type !== 'service' && (
             <span className="shrink-0 whitespace-nowrap md:block md:text-stone-500">

@@ -63,9 +63,9 @@ export default function ReportListingModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 max-md:p-2.5">
       <div className="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-stone-200">
-        <div className="p-4 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between">
+        <div className="p-4 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between max-md:p-3">
           <div className="flex items-center gap-2 text-red-600 font-bold text-sm">
             <AlertTriangle className="w-4 h-4" />
             <span>Report This Listing</span>
@@ -90,13 +90,13 @@ export default function ReportListingModal({
                 setSubmitted(false);
                 onClose();
               }}
-              className="bg-[#242B32] text-white text-xs font-bold px-5 py-2 rounded-lg"
+              className="mobile-action bg-[#242B32] text-white text-xs font-bold px-5 py-2 rounded-lg"
             >
               Close
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-5">
+          <form onSubmit={handleSubmit} className="p-5 max-md:p-3">
             <p className="text-xs text-stone-600 mb-4">
               Reporting: <strong className="text-[#242B32]">{product.title}</strong>
             </p>
@@ -138,7 +138,7 @@ export default function ReportListingModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-2 text-xs font-bold text-stone-600 border border-stone-200 rounded-lg hover:bg-stone-50"
+                className="mobile-action flex-1 py-2 text-xs font-bold text-stone-600 border border-stone-200 rounded-lg hover:bg-stone-50"
               >
                 Cancel
               </button>

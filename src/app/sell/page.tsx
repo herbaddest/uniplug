@@ -364,7 +364,7 @@ export default function SellPage() {
   // Loading state while verifying authentication session
   if (authLoading) {
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 py-24 text-center text-xs text-stone-500">
+      <div className="mobile-page w-full max-w-2xl mx-auto px-4 py-24 text-center text-xs text-stone-500">
         <Loader2 className="w-6 h-6 animate-spin text-[#D97745] mx-auto mb-2" />
         <p>Checking login status...</p>
       </div>
@@ -374,11 +374,11 @@ export default function SellPage() {
   // STEP 1: CHOICE SCREEN (What would you like to list?)
   if (!listingType) {
     return (
-      <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6 min-w-0">
+      <div className="mobile-page mobile-stack w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6 min-w-0">
         <button
           type="button"
           onClick={() => router.push('/')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
+          className="mobile-action inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 hover:text-[#D97745] transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Marketplace</span>
@@ -388,12 +388,12 @@ export default function SellPage() {
           <h1 className="text-xl font-bold text-[#242B32]">
             What would you like to list?
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="mobile-secondary text-xs text-stone-500">
             Select whether you are selling a physical product or offering a service.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 max-md:gap-2.5 max-md:pt-0">
           {/* Choice 1: Product */}
           <button
             type="button"
@@ -401,10 +401,10 @@ export default function SellPage() {
               setListingType('product');
               saveDraft({ listingType: 'product' });
             }}
-            className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between"
+            className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between max-md:p-3"
           >
             <div>
-              <Package className="w-6 h-6 text-[#D97745] mb-2" />
+              <Package className="w-6 h-6 text-[#D97745] mb-2 max-md:h-5 max-md:w-5 max-md:mb-1.5" />
               <h3 className="font-bold text-sm text-[#242B32]">
                 Product
               </h3>
@@ -425,10 +425,10 @@ export default function SellPage() {
               setListingType('service');
               saveDraft({ listingType: 'service' });
             }}
-            className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between"
+            className="p-5 bg-white border border-stone-200 hover:border-[#D97745] rounded-xl text-left transition-all space-y-2 flex flex-col justify-between max-md:p-3"
           >
             <div>
-              <Sparkles className="w-6 h-6 text-amber-500 mb-2" />
+              <Sparkles className="w-6 h-6 text-amber-500 mb-2 max-md:h-5 max-md:w-5 max-md:mb-1.5" />
               <h3 className="font-bold text-sm text-[#242B32]">
                 Service
               </h3>
@@ -448,9 +448,9 @@ export default function SellPage() {
 
   // STEP 2: TAILORED FORM (Flat, open layout, no outer box, no struck-through/original price)
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-28 sm:pb-8 min-w-0">
+    <div className="mobile-page mobile-stack w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5 pb-28 sm:pb-8 min-w-0">
       {/* Header: One back arrow and title, no outer box */}
-      <div className="flex items-center justify-between pb-3 border-b border-stone-200">
+      <div className="flex items-center justify-between pb-3 border-b border-stone-200 max-md:pb-2">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -474,7 +474,7 @@ export default function SellPage() {
             setSubcategoryId('');
             saveDraft({ listingType: nextType, categoryId: '', subcategoryId: '' });
           }}
-          className="text-xs font-semibold text-[#D97745] hover:underline"
+          className="mobile-action text-xs font-semibold text-[#D97745] hover:underline"
         >
           Switch to {listingType === 'service' ? 'Product' : 'Service'}
         </button>
@@ -488,7 +488,7 @@ export default function SellPage() {
       )}
 
       {/* Flat open form (No outer box!) */}
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="mobile-stack space-y-4 text-xs">
         {/* Section 1: Photos */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -893,7 +893,7 @@ export default function SellPage() {
           <button
             type="button"
             onClick={() => router.push('/')}
-            className="px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50"
+            className="mobile-action px-4 py-2 border border-stone-200 rounded-lg text-xs font-semibold text-stone-600 hover:bg-stone-50"
           >
             Cancel
           </button>
