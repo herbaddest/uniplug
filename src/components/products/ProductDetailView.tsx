@@ -413,7 +413,7 @@ export default function ProductDetailView({
               {product.title}
             </h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[18px] font-bold leading-tight text-brand-charcoal md:text-[28px] md:text-brand-orange">
+              <span className="text-[18px] font-bold leading-tight text-brand-orange md:text-[28px]">
                 {formatCurrency(product.price)}
               </span>
               {product.is_negotiable && (
