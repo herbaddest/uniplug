@@ -4,15 +4,16 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Heart, ImageOff } from 'lucide-react';
 import { Product } from '@/types';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import { useWishlist } from '@/context/wishlist-context';
 import { getImageUrl } from '@/lib/r2/client';
 
 interface ProductCardProps {
   product: Product;
+  imageFrameClassName?: string;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, imageFrameClassName }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const saved = isInWishlist(product.id);
   const [imageError, setImageError] = useState(false);
@@ -29,9 +30,8 @@ export default function ProductCard({ product }: ProductCardProps) {
       : product.county || product.area || 'Kenya';
 
   return (
-    <div className="group w-full text-left">
-      {/* 1:1 Square Rounded Photo Surface */}
-      <div className="relative aspect-square w-full bg-[#F6F1E8] rounded-lg overflow-hidden shrink-0">
+    <div className="group w-full min-w-0 text-left">
+      <div className={cn('relative aspect-square w-full overflow-hidden rounded-lg bg-[#F6F1E8]', imageFrameClassName)}>
         <Link href={`/listings/${product.id}`} className="block w-full h-full">
           {primaryImage ? (
             <img

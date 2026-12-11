@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { PackageX } from 'lucide-react';
 import { Product } from '@/types';
+import { cn } from '@/lib/utils';
 import ProductCard from './ProductCard';
 
 interface ProductGridProps {
@@ -23,6 +24,8 @@ export default function ProductGrid({
   emptyTitle = 'No listings found',
   emptyMessage = 'There are no items matching this criteria yet. Check back soon or be the first to post a listing!',
 }: ProductGridProps) {
+  const singleListing = products.length === 1;
+
   return (
     <section className="w-full max-w-full min-w-0">
       {/* Header if title provided */}
@@ -53,9 +56,18 @@ export default function ProductGrid({
           <p className="leading-relaxed">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="w-full max-w-full min-w-0 grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 items-start">
+        <div className={cn(
+          'grid w-full min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5',
+          !singleListing && 'min-[400px]:grid-cols-2',
+        )}>
           {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
+            <ProductCard
+              key={product.id}
+              product={product}
+              imageFrameClassName={singleListing
+                ? 'aspect-[3/2] max-h-60 sm:aspect-square sm:max-h-none'
+                : 'aspect-[3/2] max-h-60 min-[400px]:aspect-square min-[400px]:max-h-none'}
+            />
           ))}
         </div>
       )}

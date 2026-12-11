@@ -29,7 +29,7 @@ import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductGallery from './ProductGallery';
 import ContactSellerModal from './ContactSellerModal';
 import ReportListingModal from './ReportListingModal';
-import ProductCard from './ProductCard';
+import ProductGrid from './ProductGrid';
 import UserAvatar from '@/components/ui/UserAvatar';
 
 interface ProductDetailViewProps {
@@ -311,9 +311,9 @@ export default function ProductDetailView({
   const showQuickMsg = !isOwnListing && !isSold;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 pb-24 sm:pb-8 min-w-0">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-3 px-4 pb-20 pt-3 sm:px-6 sm:pt-4 lg:px-8">
       {/* Top bar: Back, Share, Save, Report */}
-      <div className="flex items-center justify-between pb-2">
+      <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={handleBack}
@@ -349,148 +349,143 @@ export default function ProductDetailView({
         </div>
       </div>
 
-      {/* 1. Gallery */}
-      <ProductGallery images={product.images} title={product.title} />
+      <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-6 lg:gap-8">
+        <div className="relative min-w-0">
+          <ProductGallery images={product.images} title={product.title} />
+        </div>
 
-      {/* 2. Title */}
-      <h1 className="text-[20px] font-semibold text-[#242B32] leading-snug line-clamp-2">
-        {product.title}
-      </h1>
-
-      {/* 3. Price (4px gap below title) */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-[22px] font-bold text-[#D97745]">
-          {formatCurrency(product.price)}
-        </span>
-        {product.is_negotiable && (
-          <span className="text-xs font-semibold text-[#D97745] bg-[#D97745]/10 px-2 py-0.5 rounded-full">
-            Negotiable
-          </span>
-        )}
-      </div>
-
-      {/* 4. Meta line (8px below price) */}
-      <p className="text-sm text-stone-500 mt-2">
-        {metaParts.join(' · ')}
-      </p>
-
-      {/* 5. Thin divider */}
-      <div className="border-t border-stone-200" />
-
-      {/* 6. Seller row (12px vertical padding, chevron, links to profile) */}
-      <Link
-        href={`/sellers/${seller.id}`}
-        className="flex items-center justify-between gap-3 py-3 hover:bg-stone-50 transition-colors rounded-lg px-1"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <UserAvatar
-            name={seller.full_name}
-            avatarKey={seller.avatar_key}
-            avatarUrl={seller.avatar_url}
-            size="w-10 h-10"
-            textSize="text-xs"
-          />
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[#242B32] truncate">{seller.full_name}</p>
-            <div className="flex items-center gap-2 text-[11px] text-stone-500">
-              {sellerReviewsCount > 0 ? (
-                <span className="flex items-center gap-0.5">
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                  {sellerRating} ({sellerReviewsCount})
+        <div className="min-w-0 space-y-3">
+          <header className="space-y-1">
+            <h1 className="line-clamp-2 break-words text-[22px] font-semibold leading-tight text-[#242B32] sm:text-2xl sm:leading-tight">
+              {product.title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[26px] font-bold leading-tight text-[#D97745] sm:text-[28px]">
+                {formatCurrency(product.price)}
+              </span>
+              {product.is_negotiable && (
+                <span className="rounded-full bg-[#D97745]/10 px-2 py-0.5 text-xs font-semibold text-[#D97745]">
+                  Negotiable
                 </span>
-              ) : (
-                <span className="font-semibold text-emerald-700">New</span>
-              )}
-              {seller.created_at && (
-                <span>Member since {new Date(seller.created_at).getFullYear()}</span>
               )}
             </div>
-          </div>
-        </div>
-        <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
-      </Link>
+            <p className="break-words text-sm leading-snug text-stone-500 sm:text-[15px]">
+              {metaParts.join(' · ')}
+            </p>
+          </header>
 
-      {/* 7. Specs grid */}
-      {specs.length > 0 && (
-        <div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-            {visibleSpecs.map((spec, idx) => (
-              <div key={idx} className="min-w-0">
-                <p className="text-[11px] text-stone-500 font-medium">{spec.label}</p>
-                <p className="text-xs text-[#242B32] font-semibold truncate">{spec.value}</p>
-              </div>
-            ))}
-          </div>
-          {specs.length > 4 && (
-            <button
-              type="button"
-              onClick={() => setShowFullSpecs(!showFullSpecs)}
-              className="mt-2 text-xs font-semibold text-[#D97745] hover:underline inline-flex items-center gap-0.5"
-            >
-              {showFullSpecs ? 'Show less' : `Show ${specs.length - 4} more`}
-              {showFullSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* 8. Description */}
-      <div>
-        <h2 className="text-base font-semibold text-[#242B32] mb-1">Description</h2>
-        <p className="text-[15px] text-stone-600 leading-relaxed whitespace-pre-line">
-          {displayDescription}
-        </p>
-        {isDescLong && (
-          <button
-            type="button"
-            onClick={() => setShowFullDesc(!showFullDesc)}
-            className="mt-1 text-xs font-semibold text-[#D97745] hover:underline inline-flex items-center gap-0.5"
+          <Link
+            href={`/sellers/${seller.id}`}
+            className="flex items-center justify-between gap-2 border-y border-stone-200 px-1 py-1.5 transition-colors hover:bg-stone-50"
           >
-            <span>{showFullDesc ? 'Read less' : 'Read more'}</span>
-            {showFullDesc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </button>
-        )}
-      </div>
-
-      {/* 9. Quick message box (not owner) */}
-      {showQuickMsg && (
-        <div className="bg-stone-50 rounded-xl p-3 space-y-2">
-          <p className="text-xs font-semibold text-[#242B32]">Message {seller.full_name}</p>
-          {quickSent ? (
-            <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg p-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              Message sent! Check your Messages tab.
-            </div>
-          ) : (
-            <>
-              <textarea
-                rows={2}
-                value={quickMsg}
-                onChange={(e) => setQuickMsg(e.target.value)}
-                className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
-                placeholder="Type your message..."
+            <div className="flex min-w-0 items-center gap-2">
+              <UserAvatar
+                name={seller.full_name}
+                avatarKey={seller.avatar_key}
+                avatarUrl={seller.avatar_url}
+                size="w-8 h-8"
+                textSize="text-xs"
               />
-              {quickError && (
-                <p className="text-xs text-red-600">{quickError}</p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold leading-tight text-[#242B32]">{seller.full_name}</p>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-stone-500">
+                  {sellerReviewsCount > 0 ? (
+                    <span className="flex items-center gap-0.5">
+                      <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                      {sellerRating} ({sellerReviewsCount})
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-emerald-700">New</span>
+                  )}
+                  {seller.created_at && (
+                    <span>Member since {new Date(seller.created_at).getFullYear()}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <ChevronRight className="h-4 w-4 shrink-0 text-stone-400" />
+          </Link>
+
+          {specs.length > 0 && (
+            <div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                {visibleSpecs.map((spec) => (
+                  <div key={spec.label} className="min-w-0">
+                    <dt className="text-xs font-medium leading-tight text-stone-500">{spec.label}</dt>
+                    <dd className="break-words text-sm font-semibold leading-snug text-[#242B32]">{spec.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {specs.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowFullSpecs(!showFullSpecs)}
+                  className="mt-1.5 inline-flex items-center gap-0.5 text-xs font-semibold text-[#D97745] hover:underline"
+                >
+                  {showFullSpecs ? 'Show less' : `Show ${specs.length - 4} more`}
+                  {showFullSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                </button>
               )}
+            </div>
+          )}
+
+          <section className="space-y-1">
+            <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Description</h2>
+            <p className="whitespace-pre-line break-words text-[15px] leading-normal text-stone-600 sm:text-base">
+              {displayDescription}
+            </p>
+            {isDescLong && (
               <button
                 type="button"
-                onClick={handleQuickSend}
-                disabled={quickSending || !quickMsg.trim()}
-                className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                onClick={() => setShowFullDesc(!showFullDesc)}
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#D97745] hover:underline"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>{quickSending ? 'Sending...' : 'Send'}</span>
+                <span>{showFullDesc ? 'Read less' : 'Read more'}</span>
+                {showFullDesc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
-            </>
+            )}
+          </section>
+
+          {showQuickMsg && (
+            <section className="space-y-1.5 rounded-xl bg-stone-50 p-2.5">
+              <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Message {seller.full_name}</h2>
+              {quickSent ? (
+                <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg p-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  Message sent! Check your Messages tab.
+                </div>
+              ) : (
+                <>
+                  <textarea
+                    rows={2}
+                    value={quickMsg}
+                    onChange={(e) => setQuickMsg(e.target.value)}
+                    className="block w-full resize-none rounded-lg border border-stone-200 p-2 text-sm focus:border-[#D97745] focus:outline-none"
+                    placeholder="Type your message..."
+                  />
+                  {quickError && (
+                    <p className="text-xs text-red-600">{quickError}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleQuickSend}
+                    disabled={quickSending || !quickMsg.trim()}
+                    className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{quickSending ? 'Sending...' : 'Send'}</span>
+                  </button>
+                </>
+              )}
+            </section>
           )}
         </div>
-      )}
+      </div>
 
       {/* 10. Reviews */}
-      <div className="border-t border-stone-200 pt-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-semibold text-[#242B32]">
+      <div className="border-t border-stone-200 pt-2.5">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold leading-tight text-[#242B32]">
             Reviews ({reviews.length})
           </h2>
 
@@ -506,11 +501,11 @@ export default function ProductDetailView({
         </div>
 
         {reviews.length === 0 ? (
-          <p className="text-xs text-stone-500 py-2">No reviews yet.</p>
+          <p className="text-sm text-stone-500">No reviews yet.</p>
         ) : (
           <div className="divide-y divide-stone-100">
             {reviews.map((rev) => (
-              <div key={rev.id} className="py-2.5 text-xs space-y-1">
+              <div key={rev.id} className="py-2 text-xs space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-[#242B32]">{rev.reviewer_name}</span>
                   <div className="flex items-center gap-0.5 text-amber-500">
@@ -537,20 +532,16 @@ export default function ProductDetailView({
 
       {/* 11. Similar listings */}
       {relatedProducts.length > 0 && (
-        <div>
-          <h2 className="text-base font-semibold text-[#242B32] mb-3">
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold leading-tight text-[#242B32]">
             Similar {isService ? 'Services' : 'Listings'}
           </h2>
-          <div className="grid grid-cols-2 gap-3 items-start">
-            {relatedProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <ProductGrid products={relatedProducts} />
         </div>
       )}
 
       {/* Post a similar listing */}
-      <div className="text-center pt-2">
+      <div className="text-center">
         <Link
           href={`/sell?category=${product.category_id}`}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745] hover:underline"
