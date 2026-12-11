@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Heart,
+  Send,
   Share2,
-  MapPin,
   MessageSquare,
   Phone,
   ArrowLeft,
@@ -16,10 +16,12 @@ import {
   MessageCircle,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Edit,
   CheckCircle2,
+  MoreHorizontal,
 } from 'lucide-react';
-import { Product, Profile, Review } from '@/types';
+import { Product, Profile, Review, Conversation } from '@/types';
 import { formatCurrency, formatDate, generateWhatsAppLink } from '@/lib/utils';
 import { useWishlist } from '@/context/wishlist-context';
 import { useAuth } from '@/context/auth-context';
@@ -36,6 +38,20 @@ interface ProductDetailViewProps {
   sellerOtherProducts: Product[];
 }
 
+// Helper: format relative time like "5m ago", "2h ago", "3d ago", "1w ago"
+function formatRelativeTime(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 7) return `${d}d ago`;
+  const w = Math.floor(d / 7);
+  return `${w}w ago`;
+}
+
 export default function ProductDetailView({
   product,
   relatedProducts,
@@ -50,34 +66,67 @@ export default function ProductDetailView({
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showFullDesc, setShowFullDesc] = useState(false);
-  const [currentProduct, setCurrentProduct] = useState(product);
+  const [showFullSpecs, setShowFullSpecs] = useState(false);
+  const [ownerMenuOpen, setOwnerMenuOpen] = useState(false);
+  const ownerMenuRef = useRef<HTMLDivElement>(null);
+
+  // Quick message state (not owner)
+  const [quickMsg, setQuickMsg] = useState('Hi, is this still available?');
+  const [quickSending, setQuickSending] = useState(false);
+  const [quickSent, setQuickSent] = useState(false);
+  const [quickError, setQuickError] = useState('');
 
   // Reviews state
   const [reviews, setReviews] = useState<Review[]>([]);
   const [ratingInput, setRatingInput] = useState(5);
   const [commentInput, setCommentInput] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [canReview, setCanReview] = useState(false);
 
-  const isService = currentProduct.listing_type === 'service';
-  const isOwnListing = Boolean(user && user.id === currentProduct.seller_id);
-  const isSold = currentProduct.availability === 'sold';
+  const isService = product.listing_type === 'service';
+  const isOwnListing = Boolean(user && user.id === product.seller_id);
+  const isSold = product.availability === 'sold';
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem('uniplug_recent_views');
       let ids: string[] = stored ? JSON.parse(stored) : [];
-      ids = [currentProduct.id, ...ids.filter((id) => id !== currentProduct.id)].slice(0, 8);
+      ids = [product.id, ...ids.filter((id) => id !== product.id)].slice(0, 8);
       localStorage.setItem('uniplug_recent_views', JSON.stringify(ids));
-    } catch (e) {
-      console.error('Failed to update recent views:', e);
-    }
+    } catch {}
 
     async function loadReviews() {
-      const revs = await MarketplaceService.getSellerReviews(currentProduct.seller_id);
+      const revs = await MarketplaceService.getSellerReviews(product.seller_id);
       setReviews(revs);
     }
     loadReviews();
-  }, [currentProduct.id, currentProduct.seller_id]);
+
+    async function checkCanReview() {
+      if (!user || isOwnListing) {
+        setCanReview(false);
+        return;
+      }
+      try {
+        const convs = await MarketplaceService.getConversations(user.id);
+        const hasConv = convs.some(
+          (c: Conversation) => c.seller_id === product.seller_id && c.buyer_id === user.id
+        );
+        setCanReview(hasConv);
+      } catch {
+        setCanReview(false);
+      }
+    }
+    checkCanReview();
+
+    // Close owner menu on outside click
+    function handleClickOutside(e: MouseEvent) {
+      if (ownerMenuRef.current && !ownerMenuRef.current.contains(e.target as Node)) {
+        setOwnerMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [product.id, product.seller_id, user?.id, isOwnListing]);
 
   const handleShare = () => {
     if (typeof window !== 'undefined') {
@@ -94,7 +143,7 @@ export default function ProductDetailView({
       }
       return;
     }
-    toggleWishlist(currentProduct.id);
+    toggleWishlist(product.id);
   };
 
   const handleInitiateMessage = () => {
@@ -107,10 +156,44 @@ export default function ProductDetailView({
     setIsContactOpen(true);
   };
 
+  // Quick message send
+  const handleQuickSend = async () => {
+    if (!user || !quickMsg.trim() || quickSending) return;
+    setQuickSending(true);
+    setQuickError('');
+    try {
+      const conv = await MarketplaceService.getOrCreateConversation(
+        product.id,
+        user.id,
+        product.seller_id
+      );
+      await MarketplaceService.sendMessage(conv.id, user.id, quickMsg.trim());
+      setQuickSent(true);
+    } catch (err: any) {
+      setQuickError(err?.message || 'Failed to send message.');
+    } finally {
+      setQuickSending(false);
+    }
+  };
+
   const handleToggleSold = async () => {
     const newStatus = isSold ? 'available' : 'sold';
-    await MarketplaceService.updateProduct(currentProduct.id, { availability: newStatus });
-    setCurrentProduct((prev) => ({ ...prev, availability: newStatus }));
+    if (!isSold) {
+      if (!window.confirm('Are you sure you want to mark this listing as sold?')) return;
+    }
+    await MarketplaceService.updateProduct(product.id, { availability: newStatus });
+    window.location.reload();
+  };
+
+  const handleMarkUnavailable = async () => {
+    await MarketplaceService.updateProduct(product.id, { availability: 'unavailable' });
+    window.location.reload();
+  };
+
+  const handleDeleteListing = async () => {
+    if (!window.confirm('Permanently delete this listing? This cannot be undone.')) return;
+    await MarketplaceService.deleteProduct(product.id);
+    router.push('/dashboard');
   };
 
   const handleOpenReview = () => {
@@ -125,28 +208,31 @@ export default function ProductDetailView({
 
   const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentInput.trim()) return;
-
+    if (!commentInput.trim() || !user) return;
     setReviewSubmitting(true);
-    const newRev = await MarketplaceService.addReview({
-      seller_id: currentProduct.seller_id,
-      reviewer_id: user?.id || 'guest-buyer',
-      reviewer_name: user?.full_name || 'Verified Buyer',
-      reviewer_avatar: user?.avatar_url || null,
-      rating: ratingInput,
-      comment: commentInput.trim(),
-      product_id: currentProduct.id,
-      product_title: currentProduct.title,
-    });
-
-    setReviews((prev) => [newRev, ...prev]);
-    setCommentInput('');
-    setIsReviewModalOpen(false);
-    setReviewSubmitting(false);
+    try {
+      const newRev = await MarketplaceService.addReview({
+        seller_id: product.seller_id,
+        reviewer_id: user.id,
+        reviewer_name: user.full_name || 'Verified Buyer',
+        reviewer_avatar: user.avatar_url || null,
+        rating: ratingInput,
+        comment: commentInput.trim(),
+        product_id: product.id,
+        product_title: product.title,
+      });
+      setReviews((prev) => [newRev, ...prev]);
+      setCommentInput('');
+      setIsReviewModalOpen(false);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setReviewSubmitting(false);
+    }
   };
 
-  const seller: Profile = currentProduct.seller || {
-    id: currentProduct.seller_id,
+  const seller: Profile = product.seller || {
+    id: product.seller_id,
     full_name: 'Seller',
     email: '',
     allow_whatsapp: true,
@@ -169,23 +255,46 @@ export default function ProductDetailView({
     seller.allow_whatsapp && seller.whatsapp_number
       ? generateWhatsAppLink(
           seller.whatsapp_number,
-          currentProduct.title,
-          currentProduct.price,
+          product.title,
+          product.price,
           typeof window !== 'undefined' ? window.location.href : undefined
         )
       : null;
 
-  // Description preview
-  const isDescLong = currentProduct.description.length > 180;
+  // Description preview (4 lines ≈ 180 chars)
+  const isDescLong = product.description.length > 180;
   const displayDescription =
     !isDescLong || showFullDesc
-      ? currentProduct.description
-      : `${currentProduct.description.slice(0, 180)}...`;
+      ? product.description
+      : `${product.description.slice(0, 180)}...`;
 
   const locationText =
-    currentProduct.area && currentProduct.county
-      ? `${currentProduct.area}, ${currentProduct.county}`
-      : currentProduct.county || currentProduct.area || 'Kenya';
+    product.area && product.county
+      ? `${product.area}, ${product.county}`
+      : product.county || product.area || 'Kenya';
+
+  // Meta line: "Like New · Dekut, Nyeri · Listed 5m ago"
+  const metaParts = [
+    product.condition || (isService ? 'Service' : undefined),
+    locationText,
+    `Listed ${formatRelativeTime(product.created_at)}`,
+  ].filter(Boolean);
+
+  // Specs grid data
+  const specs: Array<{ label: string; value: string }> = [];
+  if (product.brand) specs.push({ label: 'Brand', value: product.brand });
+  if (product.condition && !isService) specs.push({ label: 'Condition', value: product.condition });
+  if (product.working_hours && isService) specs.push({ label: 'Working Hours', value: product.working_hours });
+  if (product.coverage_area && isService) specs.push({ label: 'Coverage Area', value: product.coverage_area });
+  if (product.service_pricing_type && isService) {
+    const pt = product.service_pricing_type;
+    specs.push({ label: 'Price Type', value: pt === 'starting_at' ? 'Starting from' : pt === 'hourly' ? 'Per hour' : pt === 'fixed' ? 'Fixed' : 'Get a quote' });
+  }
+  if (product.listing_type) specs.push({ label: 'Type', value: product.listing_type === 'service' ? 'Service' : 'Product' });
+  if (product.availability) specs.push({ label: 'Status', value: product.availability === 'sold' ? 'Sold' : product.availability === 'unavailable' ? 'Unavailable' : 'Available' });
+  if (product.keywords && product.keywords.length > 0) specs.push({ label: 'Keywords', value: product.keywords.join(', ') });
+  specs.push({ label: 'Area', value: locationText });
+  const visibleSpecs = showFullSpecs ? specs : specs.slice(0, 4);
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host)) {
@@ -195,10 +304,13 @@ export default function ProductDetailView({
     }
   };
 
+  const isSelling = product.availability === 'available';
+  const showQuickMsg = !isOwnListing && !isSold;
+
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-6 pb-20 sm:pb-8 min-w-0">
-      {/* 1. Compact Header: Back, Share, Save, Report (No large logo/search header on listing details) */}
-      <div className="flex items-center justify-between pb-2.5 border-b border-stone-200">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 pb-24 sm:pb-8 min-w-0">
+      {/* Top bar: Back, Share, Save, Report */}
+      <div className="flex items-center justify-between pb-2">
         <button
           type="button"
           onClick={handleBack}
@@ -234,191 +346,152 @@ export default function ProductDetailView({
         </div>
       </div>
 
-      {/* 2. Flat Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: 1:1 Gallery (5 cols) */}
-        <div className="lg:col-span-5">
-          <ProductGallery images={currentProduct.images} title={currentProduct.title} />
-        </div>
+      {/* 1. Gallery */}
+      <ProductGallery images={product.images} title={product.title} />
 
-        {/* Right: Compact Details & Actions (7 cols) */}
-        <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between text-xs text-stone-500">
-            <span className="font-semibold text-[#D97745]">
-              {currentProduct.category?.name || (isService ? 'Service' : 'Product')}
-            </span>
-            <span className="text-stone-400 text-[11px]">
-              Listed {formatDate(currentProduct.created_at)}
-            </span>
-          </div>
+      {/* 2. Title */}
+      <h1 className="text-[20px] font-semibold text-[#242B32] leading-snug line-clamp-2">
+        {product.title}
+      </h1>
 
-          <h1 className="text-lg sm:text-xl font-bold text-[#242B32] leading-snug">
-            {currentProduct.title}
-          </h1>
-
-          {/* Pricing (No struck-through or original prices) */}
-          <div className="flex items-baseline gap-1.5 pb-2 border-b border-stone-100">
-            {isService && (
-              <span className="text-xs text-stone-500 font-medium">From</span>
-            )}
-            <span className="text-xl sm:text-2xl font-black text-[#D97745]">
-              {formatCurrency(currentProduct.price)}
-            </span>
-          </div>
-
-          {/* Condition / Working Hours (Plain text, no neon badges) */}
-          <div className="text-xs text-stone-600 space-y-1">
-            {!isService && currentProduct.condition && (
-              <p>
-                <span className="text-stone-400">Condition:</span>{' '}
-                <span className="font-semibold text-[#242B32]">{currentProduct.condition}</span>
-              </p>
-            )}
-            {isService && currentProduct.working_hours && (
-              <p>
-                <span className="text-stone-400">Hours:</span>{' '}
-                <span className="font-semibold text-[#242B32]">{currentProduct.working_hours}</span>
-              </p>
-            )}
-          </div>
-
-          {/* Location Shown Once, in full, with short inspect line */}
-          <div className="py-2 text-xs border-y border-stone-100">
-            <div className="flex items-center gap-1.5 font-semibold text-[#242B32]">
-              <MapPin className="w-3.5 h-3.5 text-[#D97745] shrink-0" />
-              <span>{locationText}</span>
-            </div>
-            <p className="text-[11px] text-stone-500 mt-0.5 pl-5">
-              Inspect before you pay. Meet in a public spot.
-            </p>
-          </div>
-
-          {/* Seller Link to Profile (Location not repeated here) */}
-          <div className="py-1.5 text-xs">
-            <Link
-              href={`/sellers/${seller.id}`}
-              className="inline-flex items-center gap-2.5 hover:opacity-85 transition-opacity"
-            >
-              <UserAvatar
-                name={seller.full_name}
-                avatarKey={seller.avatar_key}
-                avatarUrl={seller.avatar_url}
-                size="w-8 h-8"
-                textSize="text-[11px]"
-              />
-              <div>
-                <span className="font-bold text-[#242B32] block leading-tight hover:text-[#D97745] hover:underline">
-                  {seller.full_name}
-                </span>
-                <span className="text-[11px] text-stone-500">
-                  {sellerReviewsCount > 0 ? (
-                    `★ ${sellerRating} (${sellerReviewsCount} reviews)`
-                  ) : (
-                    <span className="font-semibold text-emerald-700">New</span>
-                  )}
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* Desktop Contact / Own Listing Actions */}
-          <div className="hidden sm:block space-y-2 pt-1">
-            {isOwnListing ? (
-              <div className="flex gap-2">
-                <Link
-                  href={`/listings/${currentProduct.id}/edit`}
-                  className="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold text-xs py-2.5 px-3 rounded-lg text-center transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <Edit className="w-3.5 h-3.5" />
-                  <span>Edit Listing</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleToggleSold}
-                  className="flex-1 bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2.5 px-3 rounded-lg text-center transition-colors"
-                >
-                  {isSold ? 'Reactivate Listing' : 'Mark as Sold'}
-                </button>
-              </div>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={handleInitiateMessage}
-                  className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>{isService ? 'Book / Inquire via Message' : 'Message Seller'}</span>
-                </button>
-
-                {(whatsappLink || (seller.allow_phone_calls && seller.phone_number)) && (
-                  <div className="flex gap-2">
-                    {whatsappLink && (
-                      <a
-                        href={whatsappLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors text-center"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
-                    )}
-
-                    {seller.allow_phone_calls && seller.phone_number && (
-                      <a
-                        href={`tel:${seller.phone_number}`}
-                        className="flex-1 bg-stone-100 hover:bg-stone-200 text-[#242B32] font-semibold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors text-center border border-stone-200"
-                      >
-                        <Phone className="w-3.5 h-3.5 text-stone-600" />
-                        <span>Call</span>
-                      </a>
-                    )}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Description Preview & Read More */}
-          <div className="pt-2 border-t border-stone-100 text-xs">
-            <span className="font-semibold text-stone-700 block mb-1">
-              Description
-            </span>
-            <p className="text-stone-600 leading-relaxed whitespace-pre-line text-xs">
-              {displayDescription}
-            </p>
-            {isDescLong && (
-              <button
-                type="button"
-                onClick={() => setShowFullDesc(!showFullDesc)}
-                className="mt-1 text-xs font-semibold text-[#D97745] hover:underline inline-flex items-center gap-0.5"
-              >
-                <span>{showFullDesc ? 'Show Less' : 'Read More'}</span>
-                {showFullDesc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              </button>
-            )}
-          </div>
-        </div>
+      {/* 3. Price (4px gap below title) */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-[22px] font-bold text-[#D97745]">
+          {formatCurrency(product.price)}
+        </span>
+        {product.is_negotiable && (
+          <span className="text-xs font-semibold text-[#D97745] bg-[#D97745]/10 px-2 py-0.5 rounded-full">
+            Negotiable
+          </span>
+        )}
       </div>
 
-      {/* 3. Reviews ONLY for that seller's items */}
-      <div className="pt-5 border-t border-stone-200 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-[#242B32]">
-              Customer Reviews ({reviews.length})
-            </h3>
-            {reviews.length > 0 ? (
-              <span className="text-xs text-stone-500">
-                ★ {sellerRating}
-              </span>
-            ) : (
-              <span className="text-xs font-semibold text-emerald-700">New</span>
-            )}
-          </div>
+      {/* 4. Meta line (8px below price) */}
+      <p className="text-sm text-stone-500 mt-2">
+        {metaParts.join(' · ')}
+      </p>
 
-          {!isOwnListing && (
+      {/* 5. Thin divider */}
+      <div className="border-t border-stone-200" />
+
+      {/* 6. Seller row (12px vertical padding, chevron, links to profile) */}
+      <Link
+        href={`/sellers/${seller.id}`}
+        className="flex items-center justify-between gap-3 py-3 hover:bg-stone-50 transition-colors rounded-lg px-1"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <UserAvatar
+            name={seller.full_name}
+            avatarKey={seller.avatar_key}
+            avatarUrl={seller.avatar_url}
+            size="w-10 h-10"
+            textSize="text-xs"
+          />
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[#242B32] truncate">{seller.full_name}</p>
+            <div className="flex items-center gap-2 text-[11px] text-stone-500">
+              {sellerReviewsCount > 0 ? (
+                <span className="flex items-center gap-0.5">
+                  <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                  {sellerRating} ({sellerReviewsCount})
+                </span>
+              ) : (
+                <span className="font-semibold text-emerald-700">New</span>
+              )}
+              {seller.created_at && (
+                <span>Member since {new Date(seller.created_at).getFullYear()}</span>
+              )}
+            </div>
+          </div>
+        </div>
+        <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+      </Link>
+
+      {/* 7. Specs grid */}
+      {specs.length > 0 && (
+        <div>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {visibleSpecs.map((spec, idx) => (
+              <div key={idx} className="min-w-0">
+                <p className="text-[11px] text-stone-500 font-medium">{spec.label}</p>
+                <p className="text-xs text-[#242B32] font-semibold truncate">{spec.value}</p>
+              </div>
+            ))}
+          </div>
+          {specs.length > 4 && (
+            <button
+              type="button"
+              onClick={() => setShowFullSpecs(!showFullSpecs)}
+              className="mt-2 text-xs font-semibold text-[#D97745] hover:underline inline-flex items-center gap-0.5"
+            >
+              {showFullSpecs ? 'Show less' : `Show ${specs.length - 4} more`}
+              {showFullSpecs ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 8. Description */}
+      <div>
+        <h2 className="text-base font-semibold text-[#242B32] mb-1">Description</h2>
+        <p className="text-[15px] text-stone-600 leading-relaxed whitespace-pre-line">
+          {displayDescription}
+        </p>
+        {isDescLong && (
+          <button
+            type="button"
+            onClick={() => setShowFullDesc(!showFullDesc)}
+            className="mt-1 text-xs font-semibold text-[#D97745] hover:underline inline-flex items-center gap-0.5"
+          >
+            <span>{showFullDesc ? 'Read less' : 'Read more'}</span>
+            {showFullDesc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+        )}
+      </div>
+
+      {/* 9. Quick message box (not owner) */}
+      {showQuickMsg && (
+        <div className="bg-stone-50 rounded-xl p-3 space-y-2">
+          <p className="text-xs font-semibold text-[#242B32]">Message {seller.full_name}</p>
+          {quickSent ? (
+            <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg p-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              Message sent! Check your Messages tab.
+            </div>
+          ) : (
+            <>
+              <textarea
+                rows={2}
+                value={quickMsg}
+                onChange={(e) => setQuickMsg(e.target.value)}
+                className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
+                placeholder="Type your message..."
+              />
+              {quickError && (
+                <p className="text-xs text-red-600">{quickError}</p>
+              )}
+              <button
+                type="button"
+                onClick={handleQuickSend}
+                disabled={quickSending || !quickMsg.trim()}
+                className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold text-xs py-2 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{quickSending ? 'Sending...' : 'Send'}</span>
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* 10. Reviews */}
+      <div className="border-t border-stone-200 pt-4">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-semibold text-[#242B32]">
+            Reviews ({reviews.length})
+          </h2>
+
+          {canReview && (
             <button
               onClick={handleOpenReview}
               className="text-xs font-semibold text-[#D97745] hover:underline flex items-center gap-1"
@@ -430,7 +503,7 @@ export default function ProductDetailView({
         </div>
 
         {reviews.length === 0 ? (
-          <p className="text-xs text-stone-500 py-2">No reviews yet for this seller.</p>
+          <p className="text-xs text-stone-500 py-2">No reviews yet.</p>
         ) : (
           <div className="divide-y divide-stone-100">
             {reviews.map((rev) => (
@@ -450,7 +523,7 @@ export default function ProductDetailView({
                 </div>
                 <p className="text-stone-600 text-xs leading-relaxed">{rev.comment}</p>
                 <div className="flex items-center justify-between text-[10px] text-stone-400 pt-0.5">
-                  <span>Re: {rev.product_title || currentProduct.title}</span>
+                  <span>Re: {rev.product_title || product.title}</span>
                   <span>{formatDate(rev.created_at)}</span>
                 </div>
               </div>
@@ -459,13 +532,13 @@ export default function ProductDetailView({
         )}
       </div>
 
-      {/* 4. Similar listings (direct under reviews, no more-from-seller block) */}
+      {/* 11. Similar listings */}
       {relatedProducts.length > 0 && (
-        <div className="pt-5 border-t border-stone-200 space-y-3">
-          <h3 className="text-sm font-bold text-[#242B32]">
+        <div>
+          <h2 className="text-base font-semibold text-[#242B32] mb-3">
             Similar {isService ? 'Services' : 'Listings'}
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
+          </h2>
+          <div className="grid grid-cols-2 gap-3 items-start">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -473,23 +546,68 @@ export default function ProductDetailView({
         </div>
       )}
 
-      {/* Mobile Slim Sticky Contact Bar (at bottom, since bottom nav is hidden on listing details) */}
-      <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-stone-200 p-2.5 flex items-center gap-2 shadow-lg">
+      {/* Post a similar listing */}
+      <div className="text-center pt-2">
+        <Link
+          href={`/sell?category=${product.category_id}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D97745] hover:underline"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Post a similar listing</span>
+        </Link>
+      </div>
+
+      {/* Safety note (13px grey just above contact bar) */}
+      <p className="text-[13px] text-stone-500 text-center py-1">
+        Inspect before you pay. Meet in a public spot.
+      </p>
+
+      {/* Slim sticky contact bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-stone-200 px-3 py-2 flex items-center gap-2 shadow-lg">
         {isOwnListing ? (
           <>
             <Link
-              href={`/listings/${currentProduct.id}/edit`}
-              className="flex-1 bg-stone-100 text-stone-800 font-bold text-xs py-2.5 px-3 rounded-lg text-center"
+              href={`/listings/${product.id}/edit`}
+              className="flex-1 bg-[#D97745] text-white font-bold text-xs py-2.5 px-3 rounded-lg text-center"
             >
               Edit Listing
             </Link>
             <button
               type="button"
               onClick={handleToggleSold}
-              className="flex-1 bg-[#D97745] text-white font-bold text-xs py-2.5 px-3 rounded-lg text-center"
+              className="flex-1 bg-stone-100 text-stone-800 font-bold text-xs py-2.5 px-3 rounded-lg text-center"
             >
               {isSold ? 'Reactivate' : 'Mark Sold'}
             </button>
+            {/* ⋯ menu */}
+            <div className="relative" ref={ownerMenuRef}>
+              <button
+                type="button"
+                onClick={() => setOwnerMenuOpen(!ownerMenuOpen)}
+                className="p-2 bg-stone-100 text-stone-700 rounded-lg"
+                title="More options"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+              {ownerMenuOpen && (
+                <div className="absolute bottom-full right-0 mb-1 w-40 bg-white border border-stone-200 rounded-lg shadow-lg py-1 text-xs z-40">
+                  <button
+                    type="button"
+                    onClick={handleMarkUnavailable}
+                    className="w-full text-left px-3 py-1.5 text-stone-700 hover:bg-stone-50"
+                  >
+                    Mark unavailable
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteListing}
+                    className="w-full text-left px-3 py-1.5 text-red-600 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         ) : (
           <>
@@ -499,7 +617,7 @@ export default function ProductDetailView({
               className="flex-1 bg-[#D97745] text-white font-bold text-xs py-2.5 px-4 rounded-lg flex items-center justify-center gap-1.5"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>{isService ? 'Book / Message' : 'Message Seller'}</span>
+              <span>{isService ? 'Request service' : 'Message Seller'}</span>
             </button>
 
             {whatsappLink && (
@@ -537,29 +655,18 @@ export default function ProductDetailView({
                 <X className="w-4 h-4 text-stone-500" />
               </button>
             </div>
-
             <form onSubmit={handleAddReview} className="p-4 space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">Rating</label>
                 <div className="flex items-center gap-1 text-amber-500">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      type="button"
-                      key={star}
-                      onClick={() => setRatingInput(star)}
-                      className="p-0.5"
-                    >
-                      <Star
-                        className={`w-5 h-5 ${
-                          star <= ratingInput ? 'fill-amber-400 text-amber-500' : 'text-stone-200'
-                        }`}
-                      />
+                    <button type="button" key={star} onClick={() => setRatingInput(star)} className="p-0.5">
+                      <Star className={`w-5 h-5 ${star <= ratingInput ? 'fill-amber-400 text-amber-500' : 'text-stone-200'}`} />
                     </button>
                   ))}
                   <span className="font-semibold text-stone-600 ml-2">{ratingInput} / 5</span>
                 </div>
               </div>
-
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">Feedback</label>
                 <textarea
@@ -571,7 +678,6 @@ export default function ProductDetailView({
                   className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
-
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
@@ -595,14 +701,14 @@ export default function ProductDetailView({
 
       {/* Contact Seller Modal */}
       <ContactSellerModal
-        product={currentProduct}
+        product={product}
         isOpen={isContactOpen}
         onClose={() => setIsContactOpen(false)}
       />
 
       {/* Report Modal */}
       <ReportListingModal
-        product={currentProduct}
+        product={product}
         isOpen={isReportOpen}
         onClose={() => setIsReportOpen(false)}
       />

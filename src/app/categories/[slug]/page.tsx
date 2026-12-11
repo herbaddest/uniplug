@@ -22,6 +22,9 @@ export default function CategoryDetailPage({ params }: Props) {
 
   const [selectedSub, setSelectedSub] = useState<string>('');
   const [selectedCounty, setSelectedCounty] = useState<string>('all');
+  const [minPrice, setMinPrice] = useState<string>('');
+  const [maxPrice, setMaxPrice] = useState<string>('');
+  const [negotiableOnly, setNegotiableOnly] = useState(false);
   const [sortOption, setSortOption] = useState<FilterOptions['sort']>('newest');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,6 +43,9 @@ export default function CategoryDetailPage({ params }: Props) {
         category: category.slug,
         subcategory: selectedSub || undefined,
         county: selectedCounty !== 'all' ? selectedCounty : undefined,
+        minPrice: minPrice ? parseInt(minPrice) : undefined,
+        maxPrice: maxPrice ? parseInt(maxPrice) : undefined,
+        negotiable: negotiableOnly || undefined,
         sort: sortOption,
       });
 
@@ -48,7 +54,7 @@ export default function CategoryDetailPage({ params }: Props) {
     }
 
     loadCategoryProducts();
-  }, [category, selectedSub, selectedCounty, sortOption]);
+  }, [category, selectedSub, selectedCounty, sortOption, minPrice, maxPrice, negotiableOnly]);
 
   if (!category) {
     return (
@@ -140,6 +146,33 @@ export default function CategoryDetailPage({ params }: Props) {
 
         <div className="flex items-center gap-1.5">
           <span className="text-stone-500 font-medium">Sort:</span>
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              placeholder="Min KSh"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              className="w-20 text-xs p-1.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            />
+            <span className="text-stone-400">-</span>
+            <input
+              type="number"
+              placeholder="Max KSh"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              className="w-20 text-xs p-1.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
+            />
+            <label className="flex items-center gap-1 cursor-pointer text-[11px] text-stone-600 select-none ml-1">
+              <input
+                type="checkbox"
+                checked={negotiableOnly}
+                onChange={(e) => setNegotiableOnly(e.target.checked)}
+                className="rounded text-[#D97745] w-3 h-3"
+              />
+              Negotiable
+            </label>
+          </div>
+
           <select
             value={sortOption}
             onChange={(e) => setSortOption(e.target.value as FilterOptions['sort'])}

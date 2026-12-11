@@ -29,7 +29,7 @@ export default function ProductGrid({
       {title && (
         <div className="flex items-center justify-between mb-3 pb-1.5 border-b border-stone-200/80">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-[#242B32] tracking-tight">
+            <h3 className="text-base font-semibold text-[#242B32]">
               {title}
             </h3>
             {subtitle && <p className="text-[11px] text-stone-600">{subtitle}</p>}
@@ -53,7 +53,7 @@ export default function ProductGrid({
           <p className="leading-relaxed">{emptyMessage}</p>
         </div>
       ) : (
-        <div className="w-full max-w-full min-w-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5 items-start">
+        <div className="w-full max-w-full min-w-0 grid grid-cols-2 gap-3 sm:gap-4 lg:gap-5 items-start">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

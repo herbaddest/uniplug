@@ -87,7 +87,8 @@ export interface Product {
   rating?: number;
   reviews_count?: number;
   is_featured: boolean;
-  service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | null;
+  is_negotiable?: boolean;
+  service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | 'quote' | null;
   working_hours?: string | null;
   coverage_area?: string | null;
   created_at: string;
@@ -171,6 +172,7 @@ export interface FilterOptions {
   search?: string;
   sort?: 'newest' | 'price_asc' | 'price_desc' | 'popular' | 'rating';
   minRating?: number;
+  negotiable?: boolean;
   listing_type?: 'product' | 'service' | 'all';
 }
 

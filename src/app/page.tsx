@@ -12,7 +12,7 @@ export const revalidate = 0; // Dynamic to reflect realtime updates
 export default async function HomePage() {
   const allListings = await MarketplaceService.getProducts();
 
-  // 1. Featured Listings (Curated items with is_featured flag)
+  // 1. Featured listings (Curated items with is_featured flag)
   const featuredListings = allListings
     .filter((p) => p.is_featured)
     .slice(0, 4);
@@ -24,13 +24,13 @@ export default async function HomePage() {
     .slice(0, 4);
   const serviceIds = new Set(serviceListings.map((p) => p.id));
 
-  // 3. Recently Listed (Newest items strictly distinct from above)
+  // 3. Recently listed (Newest items strictly distinct from above)
   const recentListings = allListings
     .filter((p) => !featuredIds.has(p.id) && !serviceIds.has(p.id))
     .slice(0, 4);
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-6 sm:space-y-8 pb-24 md:pb-8 min-w-0">
+    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-5 sm:space-y-6 pb-24 md:pb-8 min-w-0">
       {/* 1. Hero Banner */}
       <HeroBanner />
 
@@ -61,7 +61,7 @@ export default async function HomePage() {
         <>
           {featuredListings.length > 0 && (
             <ProductGrid
-              title="Featured Listings"
+              title="Featured listings"
               viewAllLink="/search"
               products={featuredListings}
             />
@@ -69,7 +69,7 @@ export default async function HomePage() {
 
           {serviceListings.length > 0 && (
             <ProductGrid
-              title="Local Services & Skills"
+              title="Local services & skills"
               subtitle="Hairstylists, makeup artists, photographers, tech repairs & tutoring"
               viewAllLink="/search?type=service"
               products={serviceListings}
@@ -78,7 +78,7 @@ export default async function HomePage() {
 
           {recentListings.length > 0 && (
             <ProductGrid
-              title="Recently Listed"
+              title="Recently listed"
               viewAllLink="/search?sort=newest"
               products={recentListings}
             />

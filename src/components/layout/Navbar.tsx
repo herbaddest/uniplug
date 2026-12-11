@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import SearchSuggest from '@/components/search/SearchSuggest';
 import {
   Search,
   MessageSquare,
@@ -122,27 +123,9 @@ function NavbarContent() {
             </div>
           </Link>
 
-          {/* Desktop Search Bar */}
+          {/* Desktop Search Bar with Suggestions */}
           <div className="relative flex-1 max-w-xl hidden md:block">
-            <form
-              onSubmit={handleSearchSubmit}
-              className="flex items-center border border-[#D97745] rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#D97745]/20 shadow-xs"
-            >
-              <input
-                type="text"
-                placeholder="Search goods and services"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full py-2 px-3 text-xs sm:text-sm text-[#242B32] placeholder-stone-500 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="bg-[#D97745] hover:bg-[#C26332] text-white px-4 py-2 font-semibold text-xs flex items-center gap-1.5 transition-colors shrink-0"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Search</span>
-              </button>
-            </form>
+            <SearchSuggest />
           </div>
 
           {/* Header Actions */}
@@ -281,26 +264,9 @@ function NavbarContent() {
           </div>
         </div>
 
-        {/* Mobile Search Bar */}
+        {/* Mobile Search Bar with Suggestions */}
         <div className="mt-2 md:hidden">
-          <form onSubmit={handleSearchSubmit} className="flex items-center">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                placeholder="Search goods and services"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full py-1.5 pl-8 pr-3 text-xs bg-stone-100 border border-stone-200 rounded-lg text-[#242B32] placeholder-stone-500 focus:bg-white focus:outline-none focus:border-[#D97745]"
-              />
-              <Search className="w-3.5 h-3.5 text-stone-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            </div>
-            <button
-              type="submit"
-              className="ml-2 bg-[#D97745] text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0"
-            >
-              Search
-            </button>
-          </form>
+          <SearchSuggest compact />
         </div>
       </div>
     </header>

@@ -41,8 +41,8 @@ export default function CategoryShowcase() {
   return (
     <section className="w-full max-w-full min-w-0 py-2">
       <div className="flex items-center justify-between mb-2">
-        <h2 className="text-sm font-bold text-[#242B32] uppercase tracking-wider">
-          Explore Categories
+        <h2 className="text-base font-semibold text-[#242B32]">
+          Explore categories
         </h2>
         <Link
           href="/categories"

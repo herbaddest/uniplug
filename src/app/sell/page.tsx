@@ -55,6 +55,9 @@ export default function SellPage() {
 
   // Service-specific fields
   const [workingHours, setWorkingHours] = useState('Mon - Sat: 9:00 AM - 6:00 PM');
+  const [negotiable, setNegotiable] = useState(false);
+  const [servicePriceType, setServicePriceType] = useState<'fixed' | 'starting_at' | 'hourly' | 'quote'>('starting_at');
+  const [visitType, setVisitType] = useState<'come_to_you' | 'visit_me' | 'both'>('both');
   const [coverageArea, setCoverageArea] = useState('Mobile visits & in-studio');
 
   // Cloudflare R2 uploaded photos state
@@ -344,9 +347,10 @@ export default function SellPage() {
         keywords: splitKeywords,
         is_featured: false,
         listing_type: listingType || 'product',
-        service_pricing_type: listingType === 'service' ? 'starting_at' : null,
+        service_pricing_type: listingType === 'service' ? servicePriceType : null,
+        is_negotiable: negotiable,
         working_hours: listingType === 'service' ? workingHours.trim() : null,
-        coverage_area: listingType === 'service' ? `${coverageArea.trim()} (${areaTown.trim()}, ${county})` : null,
+        coverage_area: listingType === 'service' ? `${coverageArea.trim()} | ${visitType === 'come_to_you' ? 'I come to you' : visitType === 'visit_me' ? 'Visit me' : 'Both'} | ${areaTown.trim()}, ${county}` : null,
         images: finalImages,
       });
 
@@ -696,6 +700,40 @@ export default function SellPage() {
             </div>
 
             {listingType === 'service' && (
+              <>
+              {/* Service Price Type */}
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">
+                  Price Type
+                </label>
+                <select
+                  value={servicePriceType}
+                  onChange={(e) => setServicePriceType(e.target.value as any)}
+                  className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+                >
+                  <option value="fixed">Fixed price</option>
+                  <option value="starting_at">Starting from</option>
+                  <option value="hourly">Per hour</option>
+                  <option value="quote">Get a quote</option>
+                </select>
+              </div>
+
+              {/* Visit Type */}
+              <div>
+                <label className="block font-semibold text-stone-700 mb-1">
+                  Service Location
+                </label>
+                <select
+                  value={visitType}
+                  onChange={(e) => setVisitType(e.target.value as any)}
+                  className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] bg-white cursor-pointer"
+                >
+                  <option value="come_to_you">I come to you</option>
+                  <option value="visit_me">Visit me</option>
+                  <option value="both">Both</option>
+                </select>
+              </div>
+
               <div>
                 <label className="block font-semibold text-stone-700 mb-1">
                   Working Hours / Availability
@@ -711,6 +749,7 @@ export default function SellPage() {
                   className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
                 />
               </div>
+              </>
             )}
           </div>
 
@@ -825,6 +864,19 @@ export default function SellPage() {
               }}
               className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
             />
+          </div>
+
+          {/* Negotiable checkbox */}
+          <div className="pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-stone-700 select-none">
+              <input
+                type="checkbox"
+                checked={negotiable}
+                onChange={(e) => setNegotiable(e.target.checked)}
+                className="rounded text-[#D97745]"
+              />
+              <span>Price is negotiable</span>
+            </label>
           </div>
 
           {/* Phone / WhatsApp opt-in (Unticked by default!) */}

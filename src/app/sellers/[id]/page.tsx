@@ -126,7 +126,7 @@ export default function SellerProfilePage() {
         {listings.length === 0 ? (
           <p className="text-xs text-stone-500 py-3">No active listings by this seller.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 items-start">
             {listings.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

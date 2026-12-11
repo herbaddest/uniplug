@@ -54,6 +54,9 @@ export const MarketplaceService = {
     if (filters?.maxPrice !== undefined) {
       query = query.lte('price', filters.maxPrice);
     }
+    if (filters?.negotiable) {
+      query = query.eq('is_negotiable', true);
+    }
     if (filters?.condition && filters.condition.length > 0) {
       query = query.in('condition', filters.condition);
     }
@@ -128,6 +131,9 @@ export const MarketplaceService = {
     }
     if (filters?.maxPrice !== undefined) {
       query = query.lte('price', filters.maxPrice);
+    }
+    if (filters?.negotiable) {
+      query = query.eq('is_negotiable', true);
     }
     if (filters?.condition && filters.condition.length > 0) {
       query = query.in('condition', filters.condition);
@@ -297,7 +303,8 @@ export const MarketplaceService = {
       brand?: string | null;
       keywords?: string[];
       is_featured?: boolean;
-      service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | null;
+      is_negotiable?: boolean;
+      service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | 'quote' | null;
       working_hours?: string | null;
       coverage_area?: string | null;
       images: { image_key: string; display_order: number; is_primary: boolean }[];
@@ -322,6 +329,7 @@ export const MarketplaceService = {
         brand: productData.brand || null,
         keywords: productData.keywords || [],
         is_featured: productData.is_featured || false,
+        is_negotiable: productData.is_negotiable || false,
         service_pricing_type: productData.service_pricing_type || null,
         working_hours: productData.working_hours || null,
         coverage_area: productData.coverage_area || null,

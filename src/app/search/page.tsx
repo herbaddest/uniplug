@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
   Search,
@@ -520,19 +521,31 @@ function SearchContent() {
               ))}
             </div>
           ) : paginatedProducts.length === 0 ? (
-            <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-2">
+            <div className="p-8 text-center max-w-sm mx-auto my-6 space-y-3">
               <PackageX className="w-8 h-8 text-stone-300 mx-auto" />
-              <h3 className="font-semibold text-stone-800 text-sm">No listings found</h3>
+              <h3 className="font-semibold text-[#242B32] text-base">
+                No results for "{searchTerm || 'your search'}"
+              </h3>
               <p className="text-xs text-stone-500">
-                Try searching in all counties or clearing your filters.
+                Try adjusting your search or browse all categories.
               </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-[#D97745] font-semibold text-xs hover:underline"
-              >
-                Reset all filters
-              </button>
+              <div className="flex items-center justify-center gap-3 pt-1">
+                <>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="text-[#D97745] font-semibold text-xs hover:underline"
+                >
+                  Reset all filters
+                </button>
+                <Link
+                  href="/categories"
+                  className="text-[#D97745] font-semibold text-xs hover:underline"
+                >
+                  Browse categories
+                </Link>
+                </>
+              </div>
             </div>
           ) : (
             <>
