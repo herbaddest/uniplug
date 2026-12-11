@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // Trigram-based ILIKE matching on title and category names
     const [productsRes, categoriesRes] = await Promise.all([

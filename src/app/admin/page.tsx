@@ -24,11 +24,12 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { getImageUrl } from '@/lib/r2/client';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 
 export default function AdminPage() {
   const router = useRouter();
   const { user, isAdmin } = useAuth();
+  const { categories } = useCatalog();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'listings' | 'reports' | 'categories' | 'settings'>('overview');
   const [metrics, setMetrics] = useState({
@@ -70,25 +71,21 @@ export default function AdminPage() {
   // Listing actions
   const handleToggleFeatured = async (product: Product) => {
     try {
-      const updated = await MarketplaceService.updateProduct(product.id, {
-        is_featured: !product.is_featured,
-      });
+      const updated = await MarketplaceService.updateProduct(product.id, { is_featured: !product.is_featured });
       if (updated) {
-        setAllProducts((prev) =>
-          prev.map((p) => (p.id === product.id ? { ...p, is_featured: updated.is_featured } : p))
-        );
+        setAllProducts((prev) => prev.map((item) => item.id === product.id ? updated : item));
         return;
       }
     } catch (error) {
-      console.error('Could not update featured status:', error);
+      console.error('Could not feature listing:', error);
     }
-    alert('Could not update this listing. Please refresh and try again.');
+    alert('Could not update this listing. Refresh and try again.');
   };
 
   const handleDeleteListing = async (productId: string) => {
     if (confirm('Permanently remove this listing for violating campus guidelines?')) {
       if (!(await MarketplaceService.deleteProduct(productId))) {
-        alert('Could not remove this listing. Please refresh and try again.');
+        alert('Could not remove this listing. Refresh and try again.');
         return;
       }
       setAllProducts((prev) => prev.filter((p) => p.id !== productId));
@@ -98,7 +95,7 @@ export default function AdminPage() {
   // User actions
   const handleToggleSuspend = async (userId: string, currentSuspended: boolean) => {
     if (!(await MarketplaceService.toggleUserSuspension(userId, !currentSuspended))) {
-      alert('Could not change this user’s suspension. Administrator accounts cannot be suspended here.');
+      alert('Could not change this suspension. Administrator accounts cannot be suspended here.');
       return;
     }
     setAllUsers((prev) =>
@@ -109,7 +106,7 @@ export default function AdminPage() {
   // Report actions
   const handleResolveReport = async (reportId: string, action: 'dismissed' | 'action_taken') => {
     if (!(await MarketplaceService.updateReportStatus(reportId, action, 'Reviewed by campus admin.'))) {
-      alert('Could not update this report. Please refresh and try again.');
+      alert('Could not update this report. Refresh and try again.');
       return;
     }
     setAllReports((prev) =>
@@ -117,16 +114,20 @@ export default function AdminPage() {
     );
   };
 
-  const handlePostAnnouncement = (e: React.FormEvent) => {
+  const handlePostAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!announcementText.trim()) return;
 
-    MarketplaceService.createNotification({
+    const created = await MarketplaceService.createNotification({
       user_id: user?.id || 'all',
       title: 'Official Campus Marketplace Announcement',
       message: announcementText.trim(),
       type: 'announcement',
     });
+    if (!created) {
+      alert('Could not post the announcement.');
+      return;
+    }
 
     setAnnouncementText('');
     setAnnouncementSuccess(true);
@@ -483,7 +484,7 @@ export default function AdminPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {INITIAL_CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <div key={c.id} className="p-3.5 rounded-xl border border-stone-200 bg-stone-50">
                 <div className="flex items-center justify-between mb-1">
                   <h4 className="font-bold text-xs text-[#242B32]">{c.name}</h4>

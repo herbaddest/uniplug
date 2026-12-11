@@ -13,13 +13,15 @@ import {
 } from 'lucide-react';
 import { Product, ProductCondition, ProductAvailability, FilterOptions, ListingType } from '@/types';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
-import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { canonicalCategorySlug } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import ProductCard from '@/components/products/ProductCard';
 
 function SearchContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { categories, subcategories, loading: catalogLoading } = useCatalog();
 
   // URL state
   const initialQ = searchParams.get('q') || '';
@@ -48,6 +50,11 @@ function SearchContent() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 24;
+  const category = categories.find((item) => item.id === selectedCategory || item.slug === canonicalCategorySlug(selectedCategory));
+  const categoryId = category?.id;
+  const subcategoryId = subcategories.find((item) => (!categoryId || item.category_id === categoryId) && (
+    item.id === selectedSubcategory || (categoryId && item.slug === selectedSubcategory)
+  ))?.id;
 
   // Sync state if URL changes
   useEffect(() => {
@@ -66,12 +73,24 @@ function SearchContent() {
 
   // Load products based on filters
   useEffect(() => {
+    const hasCategoryFilter = Boolean(selectedCategory || selectedSubcategory);
+    if (hasCategoryFilter && catalogLoading) {
+      setLoading(true);
+      return;
+    }
+    if ((selectedCategory && !categoryId) || (selectedSubcategory && !subcategoryId)) {
+      setProducts([]);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
     async function fetchFiltered() {
       setLoading(true);
       const filters: FilterOptions = {
         search: searchTerm,
-        category: selectedCategory || undefined,
-        subcategory: selectedSubcategory || undefined,
+        category: categoryId,
+        subcategory: subcategoryId,
         county: selectedCounty && selectedCounty !== 'all' ? selectedCounty : undefined,
         minPrice: minPrice ? parseInt(minPrice, 10) : undefined,
         maxPrice: maxPrice ? parseInt(maxPrice, 10) : undefined,
@@ -82,16 +101,21 @@ function SearchContent() {
       };
 
       const result = await MarketplaceService.getProducts(filters, 1, 100);
+      if (cancelled) return;
       setProducts(result);
       setCurrentPage(1);
       setLoading(false);
     }
 
     fetchFiltered();
+    return () => { cancelled = true; };
   }, [
     searchTerm,
     selectedCategory,
     selectedSubcategory,
+    categoryId,
+    subcategoryId,
+    catalogLoading,
     selectedCounty,
     minPrice,
     maxPrice,
@@ -133,18 +157,15 @@ function SearchContent() {
 
   const displayedCategories = useMemo(() => {
     if (listingType === 'product') {
-      return INITIAL_CATEGORIES.filter((c) => c.type === 'product' || !c.type);
+      return categories.filter((c) => c.type === 'product' || !c.type);
     }
     if (listingType === 'service') {
-      return INITIAL_CATEGORIES.filter((c) => c.type === 'service');
+      return categories.filter((c) => c.type === 'service');
     }
-    return INITIAL_CATEGORIES;
-  }, [listingType]);
+    return categories;
+  }, [categories, listingType]);
 
-  const categoryName = useMemo(() => {
-    if (!selectedCategory) return null;
-    return INITIAL_CATEGORIES.find((c) => c.slug === selectedCategory || c.id === selectedCategory)?.name;
-  }, [selectedCategory]);
+  const categoryName = category?.name;
 
   // Title: category name as title, or search term, or All Listings
   const pageTitle = categoryName || (searchTerm ? `"${searchTerm}"` : 'All Listings');
@@ -340,7 +361,7 @@ function SearchContent() {
                       setSelectedSubcategory('');
                     }}
                     className={`w-full text-left py-1 px-2 rounded transition-colors flex items-center justify-between ${
-                      selectedCategory === cat.slug
+                      categoryId === cat.id
                         ? 'text-[#D97745] font-bold bg-[#F6F1E8]/60'
                         : 'text-stone-600 hover:text-stone-900'
                     }`}

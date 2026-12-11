@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductDetailView from '@/components/products/ProductDetailView';
 import { getImageUrl } from '@/lib/r2/client';
+import { createClient } from '@/lib/supabase/server';
 
 interface Props {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 }
 
+const getListing = cache(async (id: string) => MarketplaceService.getProductById(id, await createClient()));
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await MarketplaceService.getProductById(params.id);
+  const { id } = await params;
+  const product = await getListing(id);
   if (!product) {
     return {
       title: 'Listing Not Found | UniPlug',
@@ -31,14 +33,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductDetailPage({ params }: Props) {
-  const product = await MarketplaceService.getProductById(params.id);
+  const { id } = await params;
+  const product = await getListing(id);
   if (!product) {
     notFound();
   }
 
+  const supabase = await createClient();
   const [related, sellerOther] = await Promise.all([
-    MarketplaceService.getRelatedProducts(product.id, product.category_id, 4),
-    MarketplaceService.getSellerProducts(product.seller_id).then((items) =>
+    MarketplaceService.getRelatedProducts(product.id, product.category_id, 4, supabase),
+    MarketplaceService.getSellerProducts(product.seller_id, supabase).then((items) =>
       items.filter((item) => item.id !== product.id).slice(0, 4)
     ),
   ]);

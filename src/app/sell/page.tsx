@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { ProductCondition, ListingType } from '@/types';
 import { useAuth } from '@/context/auth-context';
-import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { processAndUploadImage } from '@/lib/utils/image-processor';
@@ -33,6 +33,7 @@ interface PhotoItem {
 export default function SellPage() {
   const router = useRouter();
   const { user, session, isAuthenticated, loading: authLoading } = useAuth();
+  const { categories, subcategories, loading: loadingCategories, error: catalogError } = useCatalog();
 
   // Selection state: null (initial choice), 'product', or 'service'
   const [listingType, setListingType] = useState<ListingType | null>(null);
@@ -154,17 +155,17 @@ export default function SellPage() {
     'Refurbished',
   ];
 
-  const productCategories = INITIAL_CATEGORIES.filter(
+  const productCategories = categories.filter(
     (c) => c.type === 'product' || !c.type
   );
-  const serviceCategories = INITIAL_CATEGORIES.filter(
+  const serviceCategories = categories.filter(
     (c) => c.type === 'service'
   );
 
   const availableCategories =
     listingType === 'service' ? serviceCategories : productCategories;
 
-  const availableSubcategories = INITIAL_SUBCATEGORIES.filter(
+  const availableSubcategories = subcategories.filter(
     (s) => s.category_id === categoryId
   );
 
@@ -285,7 +286,12 @@ export default function SellPage() {
       return;
     }
 
-    if (!categoryId) {
+    if (loadingCategories || catalogError) {
+      setFormError(catalogError ? 'Could not load categories. Refresh and try again.' : 'Wait for categories to finish loading.');
+      return;
+    }
+
+    if (!availableCategories.some((category) => category.id === categoryId)) {
       setFormError('Please select a category for your listing.');
       return;
     }
@@ -319,47 +325,34 @@ export default function SellPage() {
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const finalImages = photoItems
-        .filter((p) => p.key)
-        .map((p, idx) => ({
-          image_key: p.key!,
-          display_order: idx,
-          is_primary: idx === 0,
-        }));
+      const photoKeys = photoItems.flatMap((photo) => photo.key ? [photo.key] : []);
 
       const splitKeywords = keywords
         .split(',')
         .map((k) => k.trim())
         .filter(Boolean);
 
-      const created = await MarketplaceService.createProduct({
-        seller_id: currentUserId,
+      const listingId = await MarketplaceService.createProduct({
         category_id: categoryId,
-        subcategory_id: subcategoryId || null,
+        subcategory_id: availableSubcategories.some((subcategory) => subcategory.id === subcategoryId) ? subcategoryId : null,
         title: title.trim(),
         description: description.trim(),
         price: numPrice,
         condition: listingType === 'service' ? null : condition,
-        availability: 'available',
         area: areaTown.trim(),
         county,
         brand: listingType === 'service' ? (brand.trim() || user?.full_name || '') : (brand.trim() || null),
         keywords: splitKeywords,
-        is_featured: false,
         listing_type: listingType || 'product',
         service_pricing_type: listingType === 'service' ? servicePriceType : null,
         is_negotiable: negotiable,
         working_hours: listingType === 'service' ? workingHours.trim() : null,
         coverage_area: listingType === 'service' ? `${coverageArea.trim()} | ${visitType === 'come_to_you' ? 'I come to you' : visitType === 'visit_me' ? 'Visit me' : 'Both'} | ${areaTown.trim()}, ${county}` : null,
-        images: finalImages,
+        photoKeys,
       });
 
-      if (!created) {
-        throw new Error('Listing creation returned no data.');
-      }
-
       sessionStorage.removeItem('uniplug_sell_draft');
-      router.push(`/listings/${created.id}`);
+      router.push(`/listings/${listingId}`);
     } catch (err: any) {
       console.error('Error posting listing:', err);
       setFormError(err.message || 'Failed to publish listing. Please check your inputs and try again.');
@@ -477,7 +470,9 @@ export default function SellPage() {
           onClick={() => {
             const nextType = listingType === 'service' ? 'product' : 'service';
             setListingType(nextType);
-            saveDraft({ listingType: nextType });
+            setCategoryId('');
+            setSubcategoryId('');
+            saveDraft({ listingType: nextType, categoryId: '', subcategoryId: '' });
           }}
           className="text-xs font-semibold text-[#D97745] hover:underline"
         >

@@ -42,20 +42,21 @@ export default function ReportListingModal({
       setError('Sign in to report this listing.');
       return;
     }
+
     setSubmitting(true);
     setError('');
     try {
-      const success = await MarketplaceService.createReport({
+      const saved = await MarketplaceService.createReport({
         reporter_id: user.id,
         reported_type: 'product',
         target_id: product.id,
         reason,
-        details,
+        details: details.trim(),
       });
-      if (success) setSubmitted(true);
-      else setError('Could not submit this report. Please try again.');
+      if (!saved) throw new Error('Report not saved');
+      setSubmitted(true);
     } catch {
-      setError('Could not submit this report. Please try again.');
+      setError('Could not submit the report. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -132,7 +133,7 @@ export default function ReportListingModal({
               className="w-full text-xs p-3 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none mb-4"
             />
 
-            {error && <p role="alert" className="mb-3 text-xs text-red-700">{error}</p>}
+            {error && <p role="alert" className="mb-3 text-xs text-red-600">{error}</p>}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -144,7 +145,7 @@ export default function ReportListingModal({
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                className="flex-1 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 {submitting ? 'Submitting…' : 'Submit Report'}
               </button>

@@ -4,6 +4,7 @@ import './globals.css';
 import { AuthProvider } from '@/context/auth-context';
 import { WishlistProvider } from '@/context/wishlist-context';
 import { NotificationProvider } from '@/context/notification-context';
+import { CatalogProvider } from '@/context/catalog-context';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import MobileNav from '@/components/layout/MobileNav';
@@ -32,10 +33,12 @@ export default function RootLayout({
         <AuthProvider>
           <WishlistProvider>
             <NotificationProvider>
-              <Navbar />
-              <main className="flex-1 flex flex-col min-h-0 w-full overflow-x-hidden">{children}</main>
-              <Footer />
-              <MobileNav />
+              <CatalogProvider>
+                <Navbar />
+                <main className="flex-1 flex flex-col min-h-0 w-full overflow-x-hidden">{children}</main>
+                <Footer />
+                <MobileNav />
+              </CatalogProvider>
             </NotificationProvider>
           </WishlistProvider>
         </AuthProvider>

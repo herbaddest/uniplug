@@ -18,7 +18,7 @@ import {
   GraduationCap,
   Paintbrush,
 } from 'lucide-react';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 
 const iconMap: Record<string, React.ElementType> = {
   Smartphone,
@@ -38,6 +38,7 @@ const iconMap: Record<string, React.ElementType> = {
 };
 
 export default function CategoryShowcase() {
+  const { categories } = useCatalog();
   return (
     <section className="w-full max-w-full min-w-0 py-2">
       <div className="flex items-center justify-between mb-2">
@@ -54,7 +55,7 @@ export default function CategoryShowcase() {
 
       {/* Single Horizontal Scroll Row (Names never cut off, bounded within container) */}
       <div className="w-full max-w-full min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-        {INITIAL_CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const Icon = iconMap[cat.icon] || Package;
           return (
             <Link

@@ -1,24 +1,22 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
+import { canonicalCategorySlug } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 import { KENYAN_COUNTIES } from '@/lib/data/counties';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { Product, FilterOptions } from '@/types';
 import ProductGrid from '@/components/products/ProductGrid';
 
-interface Props {
-  params: {
-    slug: string;
-  };
-}
-
-export default function CategoryDetailPage({ params }: Props) {
+export default function CategoryDetailPage() {
   const router = useRouter();
-  const category = INITIAL_CATEGORIES.find((c) => c.slug === params.slug);
+  const { slug } = useParams<{ slug: string }>();
+  const { categories, subcategories: allSubcategories, loading: catalogLoading, error: catalogError } = useCatalog();
+  const category = categories.find((item) => item.slug === canonicalCategorySlug(slug));
+  const categoryId = category?.id;
 
   const [selectedSub, setSelectedSub] = useState<string>('');
   const [selectedCounty, setSelectedCounty] = useState<string>('all');
@@ -29,19 +27,17 @@ export default function CategoryDetailPage({ params }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const subcategories = useMemo(() => {
-    if (!category) return [];
-    return INITIAL_SUBCATEGORIES.filter((s) => s.category_id === category.id);
-  }, [category]);
+  const subcategories = allSubcategories.filter((subcategory) => subcategory.category_id === categoryId);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadCategoryProducts() {
-      if (!category) return;
+      if (!categoryId) return;
       setLoading(true);
 
-      let items = await MarketplaceService.getProducts({
-        category: category.slug,
-        subcategory: selectedSub || undefined,
+      const items = await MarketplaceService.getProducts({
+        category: categoryId,
+        subcategory: allSubcategories.some((item) => item.id === selectedSub && item.category_id === categoryId) ? selectedSub : undefined,
         county: selectedCounty !== 'all' ? selectedCounty : undefined,
         minPrice: minPrice ? parseInt(minPrice) : undefined,
         maxPrice: maxPrice ? parseInt(maxPrice) : undefined,
@@ -49,12 +45,18 @@ export default function CategoryDetailPage({ params }: Props) {
         sort: sortOption,
       });
 
+      if (cancelled) return;
       setProducts(items);
       setLoading(false);
     }
 
     loadCategoryProducts();
-  }, [category, selectedSub, selectedCounty, sortOption, minPrice, maxPrice, negotiableOnly]);
+    return () => { cancelled = true; };
+  }, [categoryId, allSubcategories, selectedSub, selectedCounty, sortOption, minPrice, maxPrice, negotiableOnly]);
+
+  if (catalogLoading || catalogError) {
+    return <p className="p-8 text-center text-xs">{catalogLoading ? 'Loading category…' : 'Could not load this category. Refresh and try again.'}</p>;
+  }
 
   if (!category) {
     return (

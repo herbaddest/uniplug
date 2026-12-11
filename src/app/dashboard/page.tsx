@@ -51,8 +51,8 @@ function AccountContent() {
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [phoneNumber, setPhoneNumber] = useState(user?.phone_number || '');
   const [whatsappNumber, setWhatsappNumber] = useState(user?.whatsapp_number || '');
-  const [allowWhatsapp, setAllowWhatsapp] = useState(user?.allow_whatsapp ?? true);
-  const [allowPhoneCalls, setAllowPhoneCalls] = useState(user?.allow_phone_calls ?? true);
+  const [allowWhatsapp, setAllowWhatsapp] = useState(user?.allow_whatsapp ?? false);
+  const [allowPhoneCalls, setAllowPhoneCalls] = useState(user?.allow_phone_calls ?? false);
   const [bio, setBio] = useState(user?.bio || '');
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -99,7 +99,7 @@ function AccountContent() {
   const handleDeleteListing = async (productId: string) => {
     if (window.confirm('Are you sure you want to permanently delete this listing? This action cannot be undone.')) {
       if (!(await MarketplaceService.deleteProduct(productId))) {
-        alert('Could not remove this listing. Please refresh and try again.');
+        alert('Could not remove this listing. Refresh and try again.');
         return;
       }
       setUserProducts((prev) => prev.filter((p) => p.id !== productId));
@@ -108,7 +108,7 @@ function AccountContent() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    await updateProfile({
+    const saved = await updateProfile({
       full_name: fullName,
       phone_number: phoneNumber,
       whatsapp_number: whatsappNumber,
@@ -116,6 +116,10 @@ function AccountContent() {
       allow_phone_calls: allowPhoneCalls,
       bio,
     });
+    if (!saved) {
+      alert('Could not save your profile settings. Try again.');
+      return;
+    }
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 3000);
   };

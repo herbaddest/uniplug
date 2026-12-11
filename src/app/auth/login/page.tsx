@@ -12,14 +12,13 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import { RECOVERY_EMAIL_KEY, requestPasswordReset } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
-import { requestPasswordReset, verifyRecoveryCode, verifySignupCode } from '@/lib/auth/actions';
-import { createClient } from '@/lib/supabase/client';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/dashboard');
+  const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/');
 
   const { login } = useAuth();
 
@@ -28,9 +27,6 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isUnconfirmed, setIsUnconfirmed] = useState(false);
-  const [resendMessage, setResendMessage] = useState('');
-  const [confirmCodeSent, setConfirmCodeSent] = useState(false);
-  const [confirmCode, setConfirmCode] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Forgot password modal state
@@ -39,7 +35,6 @@ function LoginContent() {
   const [forgotSuccess, setForgotSuccess] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
-  const [forgotCode, setForgotCode] = useState('');
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('/auth/')) {
@@ -53,61 +48,24 @@ function LoginContent() {
     e.preventDefault();
     setError('');
     setIsUnconfirmed(false);
-    setConfirmCodeSent(false);
-    setResendMessage('');
     setLoading(true);
 
-    const res = await login(email.trim(), password);
-    setLoading(false);
-    if (res.success) {
-      router.push(returnUrl);
-    } else {
-      setError(res.error || 'Wrong email or password');
-      if (res.isUnconfirmed) {
-        setIsUnconfirmed(true);
+    try {
+      const res = await login(email.trim(), password);
+      if (res.success) {
+        // Navigate to the preserved destination
+        router.push(returnUrl);
+      } else {
+        setError(res.error || 'Wrong email or password');
+        if (res.isUnconfirmed) {
+          setIsUnconfirmed(true);
+        }
       }
-    }
-  };
-
-  const handleResendConfirmation = async () => {
-    if (!email.trim()) return;
-    setResendMessage('');
-    setLoading(true);
-    const supabase = createClient();
-    const { error: sendError } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
-    setLoading(false);
-    if (sendError) {
-      setResendMessage(sendError.message);
-      if (!sendError.message.startsWith('Please wait')) return;
-    } else {
-      setResendMessage('We emailed you a confirmation code. Enter it below.');
-    }
-    setConfirmCode('');
-    setConfirmCodeSent(true);
-  };
-
-  const handleConfirmAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanCode = confirmCode.replace(/\D/g, '');
-    if (cleanCode.length < 6 || cleanCode.length > 10) {
-      setResendMessage('Please enter the full code from your email.');
-      return;
-    }
-    setLoading(true);
-    const { error: verifyError } = await verifySignupCode(email, cleanCode);
-    if (verifyError) {
+    } catch (err) {
+      setError('An unexpected error occurred. Please try again.');
+    } finally {
+      // ALWAYS reset the button state — never leave it stuck
       setLoading(false);
-      setResendMessage('Invalid or expired code. Check the latest email or resend the code.');
-      return;
-    }
-    const res = await login(email.trim(), password);
-    setLoading(false);
-    if (res.success) {
-      router.push(returnUrl);
-    } else {
-      setIsUnconfirmed(false);
-      setConfirmCodeSent(false);
-      setError('Email confirmed. Please sign in.');
     }
   };
 
@@ -120,33 +78,14 @@ function LoginContent() {
     }
 
     setForgotLoading(true);
-    const { error: sendError } = await requestPasswordReset(forgotEmail);
+    const result = await requestPasswordReset(forgotEmail);
     setForgotLoading(false);
-    if (sendError) {
-      setForgotError(sendError.message);
+    if (!result.success) {
+      setForgotError(result.error);
       return;
     }
-    setForgotCode('');
+    try { sessionStorage.setItem(RECOVERY_EMAIL_KEY, forgotEmail.trim()); } catch {}
     setForgotSuccess(true);
-  };
-
-  const handleVerifyResetCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setForgotError('');
-    const cleanCode = forgotCode.replace(/\D/g, '');
-    if (cleanCode.length < 6 || cleanCode.length > 10) {
-      setForgotError('Please enter the full code from your email.');
-      return;
-    }
-
-    setForgotLoading(true);
-    const { error: verifyError } = await verifyRecoveryCode(forgotEmail, cleanCode);
-    setForgotLoading(false);
-    if (verifyError) {
-      setForgotError('Invalid or expired code. Check the latest email or request a new code.');
-      return;
-    }
-    router.push('/auth/reset-password');
   };
 
   return (
@@ -186,54 +125,14 @@ function LoginContent() {
             </div>
             {isUnconfirmed && (
               <div className="pt-1">
-                {confirmCodeSent ? (
-                  <form onSubmit={handleConfirmAccount} className="flex gap-2">
-                    <input
-                      type="text"
-                      required
-                      autoFocus
-                      maxLength={10}
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      placeholder="Code"
-                      value={confirmCode}
-                      onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, ''))}
-                      className="flex-1 min-w-0 px-2 py-1 border border-stone-200 rounded bg-white text-stone-800 font-mono tracking-widest focus:outline-none focus:border-[#D97745]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={loading || confirmCode.length < 6}
-                      className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] disabled:opacity-50"
-                    >
-                      Confirm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleResendConfirmation}
-                      disabled={loading}
-                      className="px-2.5 py-1 rounded border border-stone-200 bg-white text-stone-600 font-bold text-[11px] hover:bg-stone-50 disabled:opacity-50"
-                    >
-                      Resend
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleResendConfirmation}
-                    disabled={loading}
-                    className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors disabled:opacity-50"
-                  >
-                    Send confirmation code
-                  </button>
-                )}
+                <Link
+                  href={`/auth/register?returnUrl=${encodeURIComponent(returnUrl)}`}
+                  className="inline-block px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
+                >
+                  Finish email verification
+                </Link>
               </div>
             )}
-          </div>
-        )}
-
-        {resendMessage && (
-          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
-            {resendMessage}
           </div>
         )}
 
@@ -319,9 +218,7 @@ function LoginContent() {
             <div className="space-y-1">
               <h3 className="font-bold text-base text-[#242B32]">Reset Password</h3>
               <p className="text-xs text-stone-500">
-                {forgotSuccess
-                  ? 'Enter the code we emailed you to choose a new password.'
-                  : 'Enter your email and we will send you a reset code.'}
+                Enter your email to receive recovery instructions and code.
               </p>
             </div>
 
@@ -330,48 +227,19 @@ function LoginContent() {
             )}
 
             {forgotSuccess ? (
-              <form onSubmit={handleVerifyResetCode} className="space-y-3 text-xs">
-                <div className="flex items-start gap-2 text-stone-600 leading-relaxed">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    If an account exists for <strong>{forgotEmail.trim()}</strong>, we sent a reset code. Check your inbox and spam folder.
-                  </span>
-                </div>
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Reset Code</label>
-                  <input
-                    type="text"
-                    required
-                    autoFocus
-                    maxLength={10}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    placeholder="123456"
-                    value={forgotCode}
-                    onChange={(e) => setForgotCode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full text-center text-lg font-mono font-bold tracking-widest p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"
-                  />
-                </div>
-                <div className="flex gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotSuccess(false);
-                      setForgotError('');
-                    }}
-                    className="flex-1 py-2 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={forgotLoading || forgotCode.length < 6}
-                    className="flex-1 py-2 rounded-lg bg-[#D97745] hover:bg-[#C26332] text-white font-bold disabled:opacity-50"
-                  >
-                    {forgotLoading ? 'Checking...' : 'Verify code'}
-                  </button>
-                </div>
-              </form>
+              <div className="space-y-3 text-center py-2">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
+                <h4 className="font-bold text-sm text-[#242B32]">Check your email</h4>
+                <p className="text-xs text-stone-600 leading-relaxed">
+                  If an account exists for <strong>{forgotEmail.trim()}</strong>, use the latest reset code in your inbox.
+                </p>
+                <Link
+                  href="/auth/reset-password"
+                  className="block w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2 rounded-lg text-xs"
+                >
+                  Enter reset code
+                </Link>
+              </div>
             ) : (
               <form onSubmit={handleForgotPassword} className="space-y-3 text-xs">
                 <div>

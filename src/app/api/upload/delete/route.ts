@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { DeleteObjectsCommand } from '@aws-sdk/client-s3';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 import { getR2Client, getR2Bucket } from '@/lib/r2/client';
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -17,44 +17,44 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const { keys } = body;
+    const body = await request.json().catch(() => null);
+    const keys: unknown = body?.keys;
 
-    if (!Array.isArray(keys) || keys.length === 0) {
+    if (!Array.isArray(keys) || keys.length === 0 || keys.length > 1000) {
       return NextResponse.json(
-        { error: 'Keys array is required.' },
+        { error: 'Provide between 1 and 1000 object keys.' },
         { status: 400 }
       );
     }
 
-    const userId = user.id;
-
-    // Verify ownership: keys must start with listings/{userId}/ or avatars/{userId}/
     const safeKeys = keys.filter(
-      (k: string) =>
-        typeof k === 'string' &&
-        (k.startsWith(`listings/${userId}/`) || k.startsWith(`avatars/${userId}/`))
+      (key): key is string =>
+        typeof key === 'string' &&
+        (key.startsWith(`listings/${user.id}/`) || key.startsWith(`avatars/${user.id}/`))
     );
 
     if (safeKeys.length === 0) {
       return NextResponse.json({ deleted: 0 });
     }
 
-    const r2 = getR2Client();
-    const bucket = getR2Bucket();
+    const { data, error } = await createAdminClient().rpc('find_unreferenced_r2_keys', { object_keys: safeKeys });
+    if (error || !Array.isArray(data)) throw new Error('Could not verify R2 references.');
+    const ownedKeys = new Set(safeKeys);
+    const orphans = data.filter((key): key is string => typeof key === 'string' && ownedKeys.has(key));
+    if (!orphans.length) return NextResponse.json({ deleted: 0 });
 
-    await r2.send(
+    const result = await getR2Client().send(
       new DeleteObjectsCommand({
-        Bucket: bucket,
+        Bucket: getR2Bucket(),
         Delete: {
-          Objects: safeKeys.map((Key: string) => ({ Key })),
-          Quiet: true,
+          Objects: orphans.map((Key) => ({ Key })),
         },
       })
     );
 
-    return NextResponse.json({ success: true, deleted: safeKeys.length });
-  } catch (error: any) {
+    if (result.Errors?.length) throw new Error('R2 did not delete every requested object.');
+    return NextResponse.json({ success: true, deleted: result.Deleted?.length ?? 0 });
+  } catch (error) {
     console.error('R2 deletion error:', error);
     return NextResponse.json(
       { error: 'Failed to delete objects.' },

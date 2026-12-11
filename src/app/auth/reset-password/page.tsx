@@ -4,10 +4,14 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lock, Eye, EyeOff, Check, AlertCircle, CheckCircle2 } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
+import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, RECOVERY_EMAIL_KEY, requestPasswordReset, setPasswordWithCode } from '@/lib/auth/actions';
 
 function ResetPasswordContent() {
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [sentCode, setSentCode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -16,15 +20,29 @@ function ResetPasswordContent() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const isPasswordValid = newPassword.length >= 8;
+  const isPasswordValid = newPassword.length >= MIN_PASSWORD_LENGTH;
   const doPasswordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
+
+  useEffect(() => {
+    try { setEmail(sessionStorage.getItem(RECOVERY_EMAIL_KEY) ?? ''); } catch {}
+  }, []);
+
+  async function handleRequestCode() {
+    setError('');
+    setSentCode(false);
+    setSendingCode(true);
+    const result = await requestPasswordReset(email);
+    setSendingCode(false);
+    if (result.success) setSentCode(true);
+    else setError(result.error);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
     if (!isPasswordValid) {
-      setError('Password must be at least 8 characters.');
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
 
@@ -33,25 +51,27 @@ function ResetPasswordContent() {
       return;
     }
 
+    if (!EMAIL_CODE_PATTERN.test(code.trim())) {
+      setError('Enter the full reset code from your email.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { error: updateErr } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-
-      setLoading(false);
-      if (updateErr) {
-        setError(updateErr.message || 'Failed to update password.');
+      const result = await setPasswordWithCode('recovery', email, code.trim(), newPassword);
+      if (!result.success) {
+        setError(result.error || 'Could not update your password.');
       } else {
+        try { sessionStorage.removeItem(RECOVERY_EMAIL_KEY); } catch {}
         setSuccess(true);
         setTimeout(() => {
           router.push('/dashboard');
         }, 2000);
       }
     } catch {
-      setLoading(false);
       setError('Network error. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -93,6 +113,33 @@ function ResetPasswordContent() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+            <label className="block font-semibold text-stone-700">
+              Account email
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(event) => { setEmail(event.target.value); setSentCode(false); }}
+                className="mt-1.5 w-full p-2.5 border border-stone-200 rounded-lg"
+              />
+            </label>
+            <label className="block font-semibold text-stone-700">
+              Email reset code
+              <input
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+                className="mt-1.5 w-full p-2.5 border border-stone-200 rounded-lg"
+              />
+            </label>
+            <button type="button" onClick={handleRequestCode} disabled={!email.trim() || sendingCode || loading} className="font-semibold text-[#A34B27] disabled:opacity-50">
+              {sendingCode ? 'Sending…' : 'Request a reset code'}
+            </button>
+            {sentCode && <p role="status">If this email has an account, check your inbox for the latest reset code.</p>}
             <div>
               <label className="block font-semibold text-stone-700 mb-1.5">
                 New Password *
@@ -101,7 +148,8 @@ function ResetPasswordContent() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="At least 8 characters"
+                  autoComplete="new-password"
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full text-xs p-2.5 pr-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
@@ -124,7 +172,7 @@ function ResetPasswordContent() {
                   <Check className="w-2.5 h-2.5 stroke-3" />
                 </div>
                 <span className={isPasswordValid ? 'text-emerald-700 font-medium' : 'text-stone-500'}>
-                  At least 8 characters
+                  At least {MIN_PASSWORD_LENGTH} characters
                 </span>
               </div>
             </div>
@@ -137,6 +185,7 @@ function ResetPasswordContent() {
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   required
+                  autoComplete="new-password"
                   placeholder="Re-type your new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -169,7 +218,7 @@ function ResetPasswordContent() {
 
             <button
               type="submit"
-              disabled={loading || !isPasswordValid || !doPasswordsMatch}
+              disabled={loading || sendingCode || !isPasswordValid || !doPasswordsMatch || !EMAIL_CODE_PATTERN.test(code)}
               className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <Lock className="w-4 h-4" />

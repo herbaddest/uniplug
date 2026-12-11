@@ -192,7 +192,10 @@ export default function ProductDetailView({
 
   const handleDeleteListing = async () => {
     if (!window.confirm('Permanently delete this listing? This cannot be undone.')) return;
-    await MarketplaceService.deleteProduct(product.id);
+    if (!(await MarketplaceService.deleteProduct(product.id))) {
+      alert('Could not remove this listing. Refresh and try again.');
+      return;
+    }
     router.push('/dashboard');
   };
 

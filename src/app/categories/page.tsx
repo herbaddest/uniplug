@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Smartphone,
@@ -20,9 +20,7 @@ import {
   ArrowLeft,
   ChevronRight,
 } from 'lucide-react';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
-import { MarketplaceService } from '@/lib/services/marketplace-service';
-import { Category } from '@/types';
+import { useCatalog } from '@/context/catalog-context';
 
 const iconMap: Record<string, React.ElementType> = {
   Smartphone,
@@ -43,15 +41,11 @@ const iconMap: Record<string, React.ElementType> = {
 
 export default function CategoriesPage() {
   const [filterType, setFilterType] = useState<'all' | 'product' | 'service'>('all');
-  const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
+  const { categories, loading, error } = useCatalog();
 
-  useEffect(() => {
-    async function load() {
-      const cats = await MarketplaceService.getCategories();
-      setCategories(cats);
-    }
-    load();
-  }, []);
+  if (loading || error) {
+    return <p className="p-8 text-center text-xs">{loading ? 'Loading categories…' : 'Could not load categories. Refresh and try again.'}</p>;
+  }
 
   const filteredCategories = categories.filter((cat) => {
     if (filterType === 'all') return true;

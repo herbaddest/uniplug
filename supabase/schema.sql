@@ -2,17 +2,16 @@
 -- UNIPLUG KENYA MARKETPLACE - SUPABASE POSTGRESQL SCHEMA
 -- ====================================================================
 
+-- Bootstrap an empty Supabase project only. Apply supabase/migrations next.
 BEGIN;
-
 SET LOCAL search_path = public, extensions;
 
 -- 1. EXTENSIONS
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-
 -- ====================================================================
--- 3. TABLES
+-- 2. TABLES
 -- ====================================================================
 
 -- PROFILES (Users)
@@ -22,8 +21,8 @@ CREATE TABLE profiles (
     email TEXT NOT NULL,
     phone_number TEXT,
     whatsapp_number TEXT,
-    allow_whatsapp BOOLEAN NOT NULL DEFAULT true,
-    allow_phone_calls BOOLEAN NOT NULL DEFAULT true,
+    allow_whatsapp BOOLEAN NOT NULL DEFAULT false,
+    allow_phone_calls BOOLEAN NOT NULL DEFAULT false,
     avatar_key TEXT,
     bio TEXT,
     terms_accepted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -241,8 +240,6 @@ BEGIN
         email,
         phone_number,
         whatsapp_number,
-        allow_whatsapp,
-        allow_phone_calls,
         terms_accepted_at,
         terms_version
     )
@@ -252,8 +249,6 @@ BEGIN
         NEW.email,
         NEW.raw_user_meta_data->>'phone_number',
         COALESCE(NEW.raw_user_meta_data->>'whatsapp_number', NEW.raw_user_meta_data->>'phone_number'),
-        COALESCE((NEW.raw_user_meta_data->>'allow_whatsapp')::boolean, true),
-        COALESCE((NEW.raw_user_meta_data->>'allow_phone_calls')::boolean, true),
         NOW(),
         COALESCE(NEW.raw_user_meta_data->>'terms_version', '1.0')
     )
@@ -504,62 +499,6 @@ WITH CHECK (
 );
 
 -- ====================================================================
--- 8. SEED CATEGORIES AND SUBCATEGORIES ONLY (No users, listings or chats)
--- ====================================================================
-INSERT INTO categories (id, name, slug, icon, description, display_order, type) VALUES
-('c1000000-0000-0000-0000-000000000001', 'Phones & Accessories', 'phones-accessories', 'Smartphone', 'Smartphones, cases, power banks, chargers & earbuds', 1, 'product'),
-('c1000000-0000-0000-0000-000000000002', 'Laptops & Technology', 'laptops-technology', 'Laptop', 'Laptops, keyboards, monitors, hard drives & accessories', 2, 'product'),
-('c1000000-0000-0000-0000-000000000003', 'Books & Stationery', 'books-stationery', 'BookOpen', 'Course textbooks, past papers, drawing sets & novels', 3, 'product'),
-('c1000000-0000-0000-0000-000000000004', 'Clothes & Shoes', 'clothes-shoes', 'Shirt', 'Hoodies, jackets, sneakers, casual wear, thrift & bags', 4, 'product'),
-('c1000000-0000-0000-0000-000000000005', 'Room Essentials', 'room-essentials', 'Home', 'Mattresses, kettles, hotplates, laundry baskets & bedding', 5, 'product'),
-('c1000000-0000-0000-0000-000000000006', 'Furniture', 'furniture', 'Armchair', 'Study desks, ergonomic study chairs, bookshelves & shoe racks', 6, 'product'),
-('c1000000-0000-0000-0000-000000000007', 'Electronics', 'electronics', 'Tv', 'Bluetooth speakers, small TVs, irons, extension cords & gaming', 7, 'product'),
-('c1000000-0000-0000-0000-000000000008', 'Other Items', 'other-items', 'Package', 'Bicycles, gym gear, lab coats, instruments & tools', 8, 'product'),
-('e1000000-0000-0000-0000-000000000001', 'Hair, Braids & Barber', 'hair-braids-barber', 'Scissors', 'Knotless braids, dreadlocks, hair cuts, styling & barber services', 9, 'service'),
-('e1000000-0000-0000-0000-000000000002', 'Makeup, Nails & Lashes', 'makeup-nails-lashes', 'Sparkles', 'Event makeup, gel nails, acrylics, lash extensions & manicures', 10, 'service'),
-('e1000000-0000-0000-0000-000000000003', 'Photography & Media', 'photography-media', 'Camera', 'Portraits, graduation shoots, event video & product photography', 11, 'service'),
-('e1000000-0000-0000-0000-000000000004', 'Tech & Device Repair', 'tech-repairs', 'Wrench', 'Laptop screens, OS installation, phone repairs & hardware servicing', 12, 'service'),
-('e1000000-0000-0000-0000-000000000005', 'Tutoring & Academic', 'tutoring-academic', 'GraduationCap', 'Math, calculus, programming, revision coaching & writing assistance', 13, 'service'),
-('e1000000-0000-0000-0000-000000000006', 'Graphic Design & Print', 'design-printing', 'Paintbrush', 'Logos, flyers, poster design, hoodie printing & custom merchandise', 14, 'service')
-ON CONFLICT (id) DO NOTHING;
-
-INSERT INTO subcategories (id, category_id, name, slug, display_order) VALUES
-('d1000000-0000-0000-0000-000001000001', 'c1000000-0000-0000-0000-000000000001', 'Smartphones', 'smartphones', 1),
-('d1000000-0000-0000-0000-000001000002', 'c1000000-0000-0000-0000-000000000001', 'Phone Cases & Covers', 'cases-covers', 2),
-('d1000000-0000-0000-0000-000001000003', 'c1000000-0000-0000-0000-000000000001', 'Chargers & Cables', 'chargers-cables', 3),
-('d1000000-0000-0000-0000-000001000004', 'c1000000-0000-0000-0000-000000000001', 'Earphones & Headsets', 'earphones-headsets', 4),
-('d1000000-0000-0000-0000-000001000005', 'c1000000-0000-0000-0000-000000000001', 'Power Banks', 'power-banks', 5),
-('d1000000-0000-0000-0000-000002000001', 'c1000000-0000-0000-0000-000000000002', 'Laptops & MacBooks', 'laptops-macbooks', 1),
-('d1000000-0000-0000-0000-000002000002', 'c1000000-0000-0000-0000-000000000002', 'Monitors & Displays', 'monitors-displays', 2),
-('d1000000-0000-0000-0000-000002000003', 'c1000000-0000-0000-0000-000000000002', 'Keyboards & Mice', 'keyboards-mice', 3),
-('d1000000-0000-0000-0000-000002000004', 'c1000000-0000-0000-0000-000000000002', 'Storage & Flash Drives', 'storage-drives', 4),
-('d1000000-0000-0000-0000-000002000005', 'c1000000-0000-0000-0000-000000000002', 'Laptop Bags & Sleeves', 'laptop-bags', 5),
-('d1000000-0000-0000-0000-000003000001', 'c1000000-0000-0000-0000-000000000003', 'Course Textbooks', 'course-textbooks', 1),
-('d1000000-0000-0000-0000-000003000002', 'c1000000-0000-0000-0000-000000000003', 'Past Papers & Notes', 'past-papers-notes', 2),
-('d1000000-0000-0000-0000-000003000003', 'c1000000-0000-0000-0000-000000000003', 'Novels & Literature', 'novels-literature', 3),
-('d1000000-0000-0000-0000-000003000004', 'c1000000-0000-0000-0000-000000000003', 'Scientific Calculators & Tools', 'calculators-tools', 4),
-('d1000000-0000-0000-0000-000004000001', 'c1000000-0000-0000-0000-000000000004', 'Hoodies & Jackets', 'hoodies-jackets', 1),
-('d1000000-0000-0000-0000-000004000002', 'c1000000-0000-0000-0000-000000000004', 'Sneakers & Casual Shoes', 'sneakers-shoes', 2),
-('d1000000-0000-0000-0000-000004000003', 'c1000000-0000-0000-0000-000000000004', 'T-Shirts & Tops', 'tshirts-tops', 3),
-('d1000000-0000-0000-0000-000004000004', 'c1000000-0000-0000-0000-000000000004', 'Backpacks & Bags', 'backpacks-bags', 4),
-('d1000000-0000-0000-0000-000005000001', 'c1000000-0000-0000-0000-000000000005', 'Bedding & Mattresses', 'bedding-mattresses', 1),
-('d1000000-0000-0000-0000-000005000002', 'c1000000-0000-0000-0000-000000000005', 'Electric Kettles & Hotplates', 'kettles-hotplates', 2),
-('d1000000-0000-0000-0000-000005000003', 'c1000000-0000-0000-0000-000000000005', 'Laundry & Storage Bins', 'laundry-bins', 3),
-('d1000000-0000-0000-0000-000005000004', 'c1000000-0000-0000-0000-000000000005', 'Curtains & Mirrors', 'curtains-mirrors', 4),
-('d1000000-0000-0000-0000-000006000001', 'c1000000-0000-0000-0000-000000000006', 'Study Tables & Desks', 'tables-desks', 1),
-('d1000000-0000-0000-0000-000006000002', 'c1000000-0000-0000-0000-000000000006', 'Desk Chairs', 'desk-chairs', 2),
-('d1000000-0000-0000-0000-000006000003', 'c1000000-0000-0000-0000-000000000006', 'Shoe Racks & Organizers', 'shoe-racks', 3),
-('d1000000-0000-0000-0000-000007000001', 'c1000000-0000-0000-0000-000000000007', 'Bluetooth Speakers & Audio', 'speakers-audio', 1),
-('d1000000-0000-0000-0000-000007000002', 'c1000000-0000-0000-0000-000000000007', 'Gaming Consoles & Controllers', 'gaming', 2),
-('d1000000-0000-0000-0000-000007000003', 'c1000000-0000-0000-0000-000000000007', 'Flat Irons & Hair Care', 'irons-hair', 3),
-('d1000000-0000-0000-0000-000007000004', 'c1000000-0000-0000-0000-000000000007', 'Extensions & Adapters', 'extensions', 4),
-('d1000000-0000-0000-0000-000008000001', 'c1000000-0000-0000-0000-000000000008', 'Bicycles & Skates', 'bicycles', 1),
-('d1000000-0000-0000-0000-000008000002', 'c1000000-0000-0000-0000-000000000008', 'Lab Coats & Medical Gear', 'lab-medical', 2),
-('d1000000-0000-0000-0000-000008000003', 'c1000000-0000-0000-0000-000000000008', 'Sports & Fitness Gear', 'sports-fitness', 3),
-('d1000000-0000-0000-0000-000008000004', 'c1000000-0000-0000-0000-000000000008', 'Musical Instruments', 'instruments', 4)
-ON CONFLICT (category_id, slug) DO NOTHING;
-
--- ====================================================================
 -- 9. GRANT TABLE PERMISSIONS (REQUIRED FOR RLS TO WORK)
 -- ====================================================================
 -- RLS policies control ROW-level access. GRANTs control TABLE-level access.
@@ -595,7 +534,7 @@ GRANT SELECT, INSERT, DELETE ON wishlist TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON notifications TO authenticated;
 
 -- Reports: users submit, admins view via RLS
-GRANT SELECT, INSERT, UPDATE ON reports TO authenticated;
+GRANT SELECT, INSERT ON reports TO authenticated;
 GRANT SELECT, UPDATE ON reports TO service_role;
 
 -- Blocked users: own items only via RLS

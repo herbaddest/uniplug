@@ -15,14 +15,13 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
-import { useAuth } from '@/context/auth-context';
+import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, requestSignupCode, setPasswordWithCode } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
 
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/');
-  const { register, verifyEmailCode, resendVerificationCode } = useAuth();
 
   // Step 1: Form details, Step 2: Verify 6-digit email code
   const [step, setStep] = useState<'form' | 'verify'>('form');
@@ -45,7 +44,6 @@ function RegisterContent() {
 
   // Status state
   const [error, setError] = useState('');
-  const [accountStatus, setAccountStatus] = useState<'none' | 'confirmed' | 'unconfirmed'>('none');
   const [resendSuccess, setResendSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -95,7 +93,6 @@ function RegisterContent() {
     if (step === 'verify') {
       setStep('form');
       setError('');
-      setAccountStatus('none');
       return;
     }
     if (typeof window !== 'undefined' && window.history.length > 2 && document.referrer && document.referrer.includes(window.location.host) && !document.referrer.includes('/auth/')) {
@@ -105,14 +102,13 @@ function RegisterContent() {
     }
   };
 
-  const isPasswordValid = password.length >= 8;
+  const isPasswordValid = password.length >= MIN_PASSWORD_LENGTH;
   const doPasswordsMatch = password.length > 0 && password === confirmPassword;
 
   // Step 1: Submit registration details & initiate email code dispatch
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setAccountStatus('none');
     setResendSuccess('');
 
     if (!fullName.trim() || fullName.trim().length < 2) {
@@ -131,7 +127,7 @@ function RegisterContent() {
     }
 
     if (!isPasswordValid) {
-      setError('Password must be at least 8 characters.');
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
 
@@ -147,46 +143,38 @@ function RegisterContent() {
 
     setLoading(true);
 
-    const res = await register({
-      full_name: fullName.trim(),
+    const res = await requestSignupCode({
+      fullName: fullName.trim(),
       email: email.trim(),
-      password,
-      phone_number: phone.trim(),
-      whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
+      phone: phone.trim(),
+      whatsapp: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
+      acceptedTerms: agreedToTerms,
     });
 
     setLoading(false);
 
     if (res.success) {
-      // Registration initiated, dispatch code and move to Step 2
-      setResendCooldown(60);
+      setResendCooldown(res.retryAfter ?? 60);
+      setEnteredCode('');
       setStep('verify');
     } else {
-      if (res.code === 'exists_confirmed') {
-        setError('An account with this email already exists. Please sign in or reset your password.');
-        setAccountStatus('confirmed');
-      } else if (res.code === 'exists_unconfirmed') {
-        setError('An account with this email is pending confirmation. Check your email or resend the code.');
-        setAccountStatus('unconfirmed');
-      } else {
-        setError(res.error || 'Registration failed. Please check your details.');
-      }
+      setError(res.error);
     }
   };
 
   // Resend 6-digit code
   const handleResend = async () => {
-    if (resendCooldown > 0) return;
+    if (resendCooldown > 0 || loading) return;
     setError('');
     setResendSuccess('');
     setLoading(true);
 
-    const res = await resendVerificationCode(email.trim(), fullName.trim());
+    const res = await requestSignupCode({ email: email.trim() });
     setLoading(false);
 
     if (res.success) {
-      setResendCooldown(60);
-      setResendSuccess('New 6-digit verification code sent to your email!');
+      setResendCooldown(res.retryAfter ?? 60);
+      setResendSuccess('Check your inbox for the latest confirmation code.');
     } else {
       setError(res.error || 'Failed to resend code. Please try again in a moment.');
     }
@@ -196,31 +184,27 @@ function RegisterContent() {
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setAccountStatus('none');
 
     const cleanCode = enteredCode.trim().replace(/\D/g, '');
-    if (cleanCode.length !== 6) {
-      setError('Please enter exactly 6 numeric digits.');
+    if (!EMAIL_CODE_PATTERN.test(cleanCode)) {
+      setError('Please enter the full numeric code from your email.');
       return;
     }
 
     setLoading(true);
 
-    const res = await verifyEmailCode(email.trim(), cleanCode, {
-      full_name: fullName.trim(),
-      phone_number: phone.trim(),
-      whatsapp_number: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
-      password,
-    });
-
-    setLoading(false);
-
-    if (res.success) {
-      sessionStorage.removeItem('uniplug_register_draft');
-      // Automatically logged in! Redirect straight into UniPlug
-      router.push(returnUrl);
-    } else {
-      setError(res.error || 'Invalid or expired 6-digit code. Please request a new code.');
+    try {
+      const result = await setPasswordWithCode('signup', email, cleanCode, password);
+      if (result.success) {
+        try { sessionStorage.removeItem('uniplug_register_draft'); } catch {}
+        router.replace(returnUrl);
+      } else {
+        setError(result.error || 'Could not verify your code. Try again.');
+      }
+    } catch {
+      setError('Could not complete signup. Check your connection and try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -250,7 +234,7 @@ function RegisterContent() {
           </h1>
           <p className="text-xs text-stone-500">
             {step === 'verify'
-              ? `Enter the 6-digit code sent to ${email.trim()}`
+              ? 'Check your inbox to finish signing up or sign in if you already have an account.'
               : 'Join UniPlug to buy, sell, message, and book services near you.'}
           </p>
         </div>
@@ -263,37 +247,6 @@ function RegisterContent() {
               <span className="leading-relaxed font-semibold">{error}</span>
             </div>
 
-            {/* If email exists and confirmed */}
-            {accountStatus === 'confirmed' && (
-              <div className="flex items-center gap-2 pt-1 border-t border-red-100">
-                <Link
-                  href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
-                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/auth/login"
-                  className="px-2.5 py-1 rounded border border-stone-200 bg-white text-stone-700 font-semibold text-[11px] hover:bg-stone-50"
-                >
-                  Forgot password
-                </Link>
-              </div>
-            )}
-
-            {/* If email exists but unconfirmed */}
-            {accountStatus === 'unconfirmed' && (
-              <div className="pt-1 border-t border-red-100">
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={resendCooldown > 0}
-                  className="px-2.5 py-1 rounded bg-[#D97745] text-white font-bold text-[11px] hover:bg-[#C26332] transition-colors disabled:opacity-50"
-                >
-                  {resendCooldown > 0 ? `Resend code (${resendCooldown}s)` : 'Resend confirmation code'}
-                </button>
-              </div>
-            )}
           </div>
         )}
 
@@ -341,6 +294,7 @@ function RegisterContent() {
                 }}
                 className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
               />
+              <p className="mt-1 text-stone-500">Private unless you enable contact sharing in settings.</p>
             </div>
 
             {/* Separate WhatsApp checkbox */}
@@ -405,7 +359,7 @@ function RegisterContent() {
                   type={showPassword ? 'text' : 'password'}
                   required
                   autoComplete="new-password"
-                  placeholder="At least 8 characters"
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full text-xs p-2.5 pr-10 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
@@ -430,7 +384,7 @@ function RegisterContent() {
                   <Check className="w-2.5 h-2.5 stroke-3" />
                 </div>
                 <span className={isPasswordValid ? 'text-emerald-700 font-medium' : 'text-stone-500'}>
-                  At least 8 characters
+                  At least {MIN_PASSWORD_LENGTH} characters
                 </span>
               </div>
             </div>
@@ -526,19 +480,20 @@ function RegisterContent() {
             <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200 text-center space-y-1">
               <Mail className="w-5 h-5 text-[#D97745] mx-auto mb-1" />
               <p className="text-stone-700 text-xs">
-                Enter the 6-digit confirmation code sent to:
+                Enter the confirmation code for:
               </p>
               <p className="font-bold text-[#242B32] text-xs">{email.trim()}</p>
             </div>
 
             <div>
               <label className="block font-semibold text-stone-700 mb-1.5 text-center">
-                6-Digit Verification Code
+                Verification Code
               </label>
               <input
                 type="text"
                 required
-                maxLength={6}
+                maxLength={10}
+                autoComplete="one-time-code"
                 autoFocus
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -554,7 +509,7 @@ function RegisterContent() {
 
             <button
               type="submit"
-              disabled={loading || enteredCode.trim().length !== 6}
+              disabled={loading || !EMAIL_CODE_PATTERN.test(enteredCode)}
               className="w-full bg-[#D97745] hover:bg-[#C26332] text-white font-bold py-2.5 rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <ShieldCheck className="w-4 h-4" />

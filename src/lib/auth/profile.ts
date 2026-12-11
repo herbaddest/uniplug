@@ -2,7 +2,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Profile } from '@/types';
 
 /**
- * In-memory profile built from a *verified* auth user, used only when the
+ * In-memory profile built from the current session, used only when the
  * profiles row is not readable yet (it is created by the handle_new_user
  * trigger). It never decides whether someone is signed in.
  */
@@ -15,8 +15,8 @@ export function profileFromUser(user: User): Profile {
     email: user.email || '',
     phone_number: phone,
     whatsapp_number: meta.whatsapp_number || phone,
-    allow_whatsapp: true,
-    allow_phone_calls: true,
+    allow_whatsapp: false,
+    allow_phone_calls: false,
     is_suspended: false,
     is_admin: false,
     created_at: user.created_at,

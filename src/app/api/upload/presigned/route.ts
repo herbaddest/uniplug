@@ -5,12 +5,11 @@ import { createClient } from '@/lib/supabase/server';
 import { getR2Client, getR2Bucket, getImageUrl } from '@/lib/r2/client';
 import crypto from 'crypto';
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: Request) {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
     // 1. Authenticate user from cookie or Authorization header
     let user = null;
@@ -37,20 +36,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
-    const { contentType, size, type = 'listing' } = body;
+    const body = await request.json().catch(() => null);
+    const { contentType, size, type = 'listing' } = body ?? {};
 
-    if (!contentType || !ALLOWED_MIME_TYPES.has(contentType)) {
+    if (contentType !== 'image/webp' || (type !== 'listing' && type !== 'avatar')) {
       return NextResponse.json(
-        { error: `Invalid image type (${contentType || 'unknown'}). Allowed formats: JPEG, PNG, WebP.` },
+        { error: 'Expected a WebP image for a listing or an avatar.' },
         { status: 400 }
       );
     }
 
-    if (typeof size === 'number' && size > MAX_FILE_SIZE) {
-      const sizeMB = (size / (1024 * 1024)).toFixed(1);
+    if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 1 || size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: `File too large (${sizeMB}MB). Maximum allowed size is 10MB.` },
+        { error: 'Image size must be between 1 byte and 10 MB.' },
         { status: 400 }
       );
     }
@@ -68,20 +66,24 @@ export async function POST(request: Request) {
     const command = new PutObjectCommand({
       Bucket: bucket,
       Key: key,
-      ContentType: 'image/webp',
+      ContentType: contentType,
+      ContentLength: size,
     });
 
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+    const uploadUrl = await getSignedUrl(r2, command, {
+      expiresIn: 300,
+      signableHeaders: new Set(['content-length', 'content-type']),
+    });
 
     return NextResponse.json({
       uploadUrl,
       key,
       publicUrl: getImageUrl(key),
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Presigned URL generation error:', error);
     return NextResponse.json(
-      { error: error.message || 'Storage error while preparing upload.' },
+      { error: 'Storage error while preparing upload.' },
       { status: 500 }
     );
   }

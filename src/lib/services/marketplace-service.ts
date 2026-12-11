@@ -11,7 +11,6 @@ import {
   Profile,
   PaginatedProducts,
 } from '@/types';
-import { INITIAL_CATEGORIES, INITIAL_SUBCATEGORIES } from '@/lib/data/categories';
 import { createClient } from '@/lib/supabase/client';
 
 export const MarketplaceService = {
@@ -57,6 +56,7 @@ export const MarketplaceService = {
     if (filters?.negotiable) {
       query = query.eq('is_negotiable', true);
     }
+
     if (filters?.condition && filters.condition.length > 0) {
       query = query.in('condition', filters.condition);
     }
@@ -135,6 +135,7 @@ export const MarketplaceService = {
     if (filters?.negotiable) {
       query = query.eq('is_negotiable', true);
     }
+
     if (filters?.condition && filters.condition.length > 0) {
       query = query.in('condition', filters.condition);
     }
@@ -180,8 +181,7 @@ export const MarketplaceService = {
     };
   },
 
-  async getProductById(id: string): Promise<Product | null> {
-    const supabase = createClient();
+  async getProductById(id: string, supabase = createClient()): Promise<Product | null> {
     const { data, error } = await supabase
       .from('products')
       .select(`
@@ -255,8 +255,7 @@ export const MarketplaceService = {
     return (data as Product[]) || [];
   },
 
-  async getSellerProducts(sellerId: string): Promise<Product[]> {
-    const supabase = createClient();
+  async getSellerProducts(sellerId: string, supabase = createClient()): Promise<Product[]> {
     const { data, error } = await supabase
       .from('products')
       .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
@@ -289,78 +288,29 @@ export const MarketplaceService = {
 
   async createProduct(
     productData: {
-      seller_id: string;
       category_id: string;
       subcategory_id?: string | null;
       title: string;
       description: string;
       price: number;
       condition?: string | null;
-      availability?: string;
       listing_type: 'product' | 'service';
       area?: string | null;
       county: string;
       brand?: string | null;
       keywords?: string[];
-      is_featured?: boolean;
       is_negotiable?: boolean;
       service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | 'quote' | null;
       working_hours?: string | null;
       coverage_area?: string | null;
-      images: { image_key: string; display_order: number; is_primary: boolean }[];
+      photoKeys: string[];
     }
-  ): Promise<Product | null> {
+  ): Promise<string> {
     const supabase = createClient();
-
-    const { data: newProd, error: prodErr } = await supabase
-      .from('products')
-      .insert({
-        seller_id: productData.seller_id,
-        category_id: productData.category_id,
-        subcategory_id: productData.subcategory_id || null,
-        title: productData.title,
-        description: productData.description,
-        price: productData.price,
-        condition: productData.condition || null,
-        availability: productData.availability || 'available',
-        listing_type: productData.listing_type,
-        area: productData.area || null,
-        county: productData.county,
-        brand: productData.brand || null,
-        keywords: productData.keywords || [],
-        is_featured: productData.is_featured || false,
-        is_negotiable: productData.is_negotiable || false,
-        service_pricing_type: productData.service_pricing_type || null,
-        working_hours: productData.working_hours || null,
-        coverage_area: productData.coverage_area || null,
-      })
-      .select()
-      .single();
-
-    if (prodErr || !newProd) {
-      console.error('Supabase product insert error:', prodErr?.message);
-      throw new Error(prodErr?.message || 'Failed to create listing.');
-    }
-
-    // Insert associated images
-    if (productData.images && productData.images.length > 0) {
-      const imageRecords = productData.images.map((img) => ({
-        product_id: newProd.id,
-        image_key: img.image_key,
-        display_order: img.display_order,
-        is_primary: img.is_primary,
-      }));
-
-      const { error: imgErr } = await supabase
-        .from('product_images')
-        .insert(imageRecords);
-
-      if (imgErr) {
-        console.error('Supabase product_images insert error:', imgErr.message);
-      }
-    }
-
-    return this.getProductById(newProd.id);
+    const { photoKeys, ...listing } = productData;
+    const { data, error } = await supabase.rpc('create_marketplace_listing', { listing, photo_keys: photoKeys });
+    if (error || typeof data !== 'string') throw new Error(error?.message || 'Failed to create listing.');
+    return data;
   },
 
   async updateProduct(id: string, updates: Partial<Product>): Promise<Product | null> {
@@ -372,7 +322,8 @@ export const MarketplaceService = {
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select('id').maybeSingle();
+      .select('id')
+      .maybeSingle();
 
     if (error) {
       console.error('Supabase updateProduct error:', error.message);
@@ -384,32 +335,25 @@ export const MarketplaceService = {
 
   async deleteProduct(id: string): Promise<boolean> {
     const supabase = createClient();
+
     const { data: images } = await supabase
       .from('product_images')
       .select('image_key')
       .eq('product_id', id);
-    const keys = (images || []).map((img) => img.image_key);
 
-    const { data, error } = await supabase
-      .from('products')
-      .delete()
-      .eq('id', id)
-      .select('id')
-      .maybeSingle();
-    if (error) {
-      console.error('Supabase product delete error:', error.message);
-      return false;
-    }
-    if (!data) return false;
+    const { data, error } = await supabase.from('products').delete().eq('id', id).select('id').maybeSingle();
+    if (error) console.error('Supabase product delete error:', error.message);
+    if (error || !data) return false;
 
-    if (keys.length > 0) {
+    if (images && images.length > 0) {
+      const keys = images.map((img) => img.image_key);
       try {
         const response = await fetch('/api/upload/delete', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ keys }),
         });
-        if (!response.ok) console.error('Failed to delete R2 objects for product.');
+        if (!response.ok) console.error('Could not remove listing photos; cleanup will retry.');
       } catch (err) {
         console.error('Failed to delete R2 objects for product:', err);
       }
@@ -421,39 +365,23 @@ export const MarketplaceService = {
   // 2. CATEGORIES
   async getCategories(): Promise<Category[]> {
     const supabase = createClient();
-    const { data: dbCategories } = await supabase
+    const { data, error } = await supabase
       .from('categories')
-      .select('*')
+      .select('*, products(count)')
+      .eq('products.availability', 'available')
       .order('display_order', { ascending: true });
+    if (error) throw new Error(error.message);
 
-    const baseList = (dbCategories && dbCategories.length > 0 ? dbCategories : INITIAL_CATEGORIES) as Category[];
-
-    try {
-      const { data: products } = await supabase
-        .from('products')
-        .select('category_id')
-        .eq('availability', 'available');
-
-      const counts: Record<string, number> = {};
-      (products || []).forEach((p) => {
-        if (p.category_id) {
-          counts[p.category_id] = (counts[p.category_id] || 0) + 1;
-        }
-      });
-
-      return baseList.map((cat) => ({
-        ...cat,
-        item_count: counts[cat.id] || counts[cat.slug] || 0,
-      }));
-    } catch {
-      return baseList.map((cat) => ({ ...cat, item_count: 0 }));
-    }
+    return (data ?? []).map(({ products, ...category }) => ({
+      ...category,
+      item_count: products?.[0]?.count ?? 0,
+    })) as Category[];
   },
 
-  getCategoryBySlug(slug: string): Category | undefined {
-    return INITIAL_CATEGORIES.find(
-      (c) => c.slug.toLowerCase() === slug.toLowerCase()
-    );
+  async getSubcategories(): Promise<Subcategory[]> {
+    const { data, error } = await createClient().from('subcategories').select('*').order('display_order');
+    if (error) throw new Error(error.message);
+    return data as Subcategory[];
   },
 
   // 3. CONVERSATIONS & MESSAGING
@@ -539,15 +467,6 @@ export const MarketplaceService = {
       console.error('Supabase message insert error:', msgErr?.message);
       throw new Error(msgErr?.message || 'Failed to send message.');
     }
-
-    // Update conversation timestamp & preview
-    await supabase
-      .from('conversations')
-      .update({
-        last_message_at: newMsg.created_at,
-        last_message_preview: content,
-      })
-      .eq('id', conversationId);
 
     return newMsg as Message;
   },
@@ -684,9 +603,9 @@ export const MarketplaceService = {
   async getRelatedProducts(
     productId: string,
     categoryId: string,
-    limit = 4
+    limit = 4,
+    supabase = createClient(),
   ): Promise<Product[]> {
-    const supabase = createClient();
     const { data, error } = await supabase
       .from('products')
       .select(`
@@ -849,16 +768,6 @@ export const MarketplaceService = {
     return (data as Profile[]) || [];
   },
 
-  async getAdminProducts(): Promise<Product[]> {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from('products')
-      .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
-      .order('created_at', { ascending: false });
-    if (error) console.error('Supabase getAdminProducts error:', error.message);
-    return (data as Product[] | null) ?? [];
-  },
-
   async getAdminReports(): Promise<Report[]> {
     const supabase = createClient();
     const { data, error } = await supabase
@@ -874,17 +783,23 @@ export const MarketplaceService = {
     return (data as Report[]) || [];
   },
 
-  async toggleUserSuspend(userId: string, isSuspended: boolean): Promise<boolean> {
+  async getAdminProducts(): Promise<Product[]> {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from('products')
+      .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
+      .order('created_at', { ascending: false });
+    if (error) console.error('Supabase getAdminProducts error:', error.message);
+    return (data as Product[] | null) ?? [];
+  },
+
+  async toggleUserSuspension(userId: string, isSuspended: boolean): Promise<boolean> {
     const supabase = createClient();
     const { data, error } = await supabase.rpc('set_marketplace_suspension', {
       target_id: userId,
       suspended: isSuspended,
     });
     return !error && data === true;
-  },
-
-  async toggleUserSuspension(userId: string, isSuspended: boolean): Promise<boolean> {
-    return this.toggleUserSuspend(userId, isSuspended);
   },
 
   async resolveReport(
@@ -901,7 +816,8 @@ export const MarketplaceService = {
         resolved_at: new Date().toISOString(),
       })
       .eq('id', reportId)
-      .select('id').maybeSingle();
+      .select('id')
+      .maybeSingle();
 
     return !error && Boolean(data);
   },

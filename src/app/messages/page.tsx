@@ -180,9 +180,8 @@ function MessagesContent() {
   const handleBlockUser = async () => {
     setIsOptionsOpen(false);
     if (!activeConv || !user) return;
-    const otherUserId = activeConv.buyer_id === user.id ? activeConv.seller_id : activeConv.buyer_id;
-    const blocked = await MarketplaceService.blockUser(user.id, otherUserId);
-    alert(blocked ? 'User has been blocked.' : 'Could not block this user. Please try again.');
+    const blocked = await MarketplaceService.blockUser(user.id, getOtherParticipant(activeConv, user.id).id);
+    alert(blocked ? 'User has been blocked.' : 'Could not block this user. Try again.');
   };
 
   const handleReportChat = async () => {
@@ -194,7 +193,7 @@ function MessagesContent() {
         target_id: activeConv.id,
         reason: 'Suspicious or non-compliant communication',
       });
-      alert(submitted ? 'Conversation reported to moderators.' : 'Could not submit this report. Please try again.');
+      alert(submitted ? 'Conversation reported to moderators.' : 'Could not submit this report. Try again.');
     }
   };
 

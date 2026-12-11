@@ -1,62 +1,33 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { sendCodeEmail } from '@/lib/email/resend';
-import {
-  findAuthUserByEmail,
-  isValidEmail,
-  markCodeSent,
-  normalizeEmail,
-  secondsUntilResend,
-} from '@/lib/auth/admin-users';
+import { CODE_COOLDOWN_SECONDS, findAuthUserByEmail, isValidEmail, normalizeEmail, reserveCodeRequest } from '@/lib/auth/admin-users';
 
-export const dynamic = 'force-dynamic';
-
-/**
- * Forgot password: emails a reset code through Resend. Supabase generates the
- * code (admin.generateLink type 'recovery') but sends nothing. The browser
- * confirms it with supabase.auth.verifyOtp({ type: 'recovery' }) and then sets
- * the new password with supabase.auth.updateUser.
- */
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => ({}));
-  const email = normalizeEmail(body.email);
-
+  const body = await request.json().catch(() => null);
+  const email = normalizeEmail(body?.email);
   if (!isValidEmail(email)) {
-    return NextResponse.json({ status: 'error', message: 'Please enter a valid email address.' }, { status: 400 });
+    return NextResponse.json({ message: 'Please enter a valid email address.' }, { status: 400 });
   }
 
   try {
     const admin = createAdminClient();
-    const user = await findAuthUserByEmail(admin, email);
-    if (!user) {
-      return NextResponse.json({ status: 'sent' });
+    if (!(await reserveCodeRequest(admin, email, 'recovery'))) {
+      return NextResponse.json({ success: true, retryAfter: CODE_COOLDOWN_SECONDS });
     }
-
-    const wait = secondsUntilResend(user, 'recovery');
-    if (wait > 0) {
-      return NextResponse.json({ status: 'cooldown', retryAfter: wait });
-    }
+    if (!(await findAuthUserByEmail(email))) return NextResponse.json({ success: true });
 
     const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email });
-    if (error || !data.properties?.email_otp) {
-      return NextResponse.json(
-        { status: 'error', message: 'Could not create a reset code. Please try again.' },
-        { status: 400 }
-      );
-    }
+    if (error || !data.properties?.email_otp) throw new Error('Supabase could not issue a recovery code.');
 
-    const sent = await sendCodeEmail('recovery', email, data.properties.email_otp, user.user_metadata?.full_name || 'there');
+    const sent = await sendCodeEmail('recovery', email, data.properties.email_otp);
     if (!sent.success) {
-      return NextResponse.json(
-        { status: 'error', message: "We couldn't email your code. Please try again." },
-        { status: 502 }
-      );
+      console.error('Recovery email delivery failed:', sent.error);
+      return NextResponse.json({ message: 'Could not email your code. Try again shortly.' }, { status: 502 });
     }
-
-    await markCodeSent(admin, user.id, 'recovery');
-    return NextResponse.json({ status: 'sent' });
-  } catch (err: any) {
-    console.error('Recovery route error:', err);
-    return NextResponse.json({ status: 'error', message: 'Something went wrong. Please try again.' }, { status: 500 });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Recovery route error:', error);
+    return NextResponse.json({ message: 'Could not send a reset code. Try again shortly.' }, { status: 503 });
   }
 }

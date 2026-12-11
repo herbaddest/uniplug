@@ -13,7 +13,7 @@ import {
   Tv,
   Package,
 } from 'lucide-react';
-import { INITIAL_CATEGORIES } from '@/lib/data/categories';
+import { useCatalog } from '@/context/catalog-context';
 
 const iconMap: Record<string, React.ElementType> = {
   Smartphone,
@@ -28,6 +28,7 @@ const iconMap: Record<string, React.ElementType> = {
 
 export default function CategoryNav() {
   const pathname = usePathname();
+  const { categories } = useCatalog();
 
   // Hide on Dashboard, Admin, Auth, and Homepage (where CategoryShowcase already exists)
   if (
@@ -50,7 +51,7 @@ export default function CategoryNav() {
           >
             All Categories
           </Link>
-          {INITIAL_CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const Icon = iconMap[cat.icon] || Package;
             const isActive = pathname.includes(cat.slug);
 
