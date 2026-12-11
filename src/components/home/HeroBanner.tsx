@@ -12,7 +12,7 @@ export default function HeroBanner() {
           <span className="text-white">Sell it.</span>
         </h1>
         <p className="mobile-secondary text-center text-xs text-stone-300 max-md:leading-4 md:text-sm">
-          Buy, sell and book around DeKUT
+          Buy, sell and book across Kenya
         </p>
       </div>
     </div>
