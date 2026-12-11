@@ -17,7 +17,6 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronRight,
-  Home,
   CheckCircle2,
   MoreHorizontal,
 } from 'lucide-react';
@@ -322,10 +321,14 @@ export default function ProductDetailView({
   ];
 
   const handleBack = () => {
-    if (window.history.length > 1) {
+    const { navigation } = window as Window & { navigation?: { canGoBack: boolean } };
+    const hasSameOriginReferrer = document.referrer.startsWith(`${window.location.origin}/`);
+    const canGoBack = navigation?.canGoBack ?? (window.history.length > 1 && hasSameOriginReferrer);
+
+    if (canGoBack) {
       router.back();
     } else {
-      router.push('/');
+      router.replace('/');
     }
   };
 
@@ -649,13 +652,6 @@ export default function ProductDetailView({
 
       {/* Slim sticky contact bar */}
       <div className={`mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 items-center gap-2 border-t border-stone-200 bg-white px-3 py-2 shadow-lg max-md:px-[var(--mobile-page-inset)] ${isContactOpen ? 'hidden' : 'flex'}`}>
-        <Link
-          href="/"
-          className="flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-stone-200 text-[11px] font-semibold leading-none text-brand-charcoal hover:bg-stone-50 md:hidden"
-        >
-          <Home className="h-[18px] w-[18px]" aria-hidden="true" />
-          <span>Home</span>
-        </Link>
         {isOwnListing ? (
           <>
             <Link
