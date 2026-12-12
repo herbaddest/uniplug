@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, message: 'Google sign-in failed. Please try again.' }, { status: 502 });
     }
 
-    const { data: profile, error: profileError } = await admin
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('phone_number')
       .eq('id', authData.session.user.id)
