@@ -181,7 +181,7 @@ CREATE TABLE reviews (
 -- ====================================================================
 -- 4. PUBLIC SELLER VIEW (Safe contact number exposure)
 -- ====================================================================
--- Phone and WhatsApp are exposed only if seller opted in (allow_phone_calls / allow_whatsapp).
+-- Contact numbers are never exposed here; /api/listings/[id]/contact serves them to signed-in buyers.
 -- Email is never publicly readable in the seller view.
 CREATE OR REPLACE VIEW public_profiles AS
 SELECT
@@ -192,11 +192,7 @@ SELECT
     rating,
     reviews_count,
     is_verified_seller,
-    created_at,
-    CASE WHEN allow_whatsapp = true THEN whatsapp_number ELSE NULL END AS whatsapp_number,
-    CASE WHEN allow_phone_calls = true THEN phone_number ELSE NULL END AS phone_number,
-    allow_whatsapp,
-    allow_phone_calls
+    created_at
 FROM profiles
 WHERE is_suspended = false;
 

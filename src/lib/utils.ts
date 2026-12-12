@@ -41,25 +41,3 @@ export function slugify(text: string): string {
     .replace(/[^\w ]+/g, '')
     .replace(/ +/g, '-');
 }
-
-export function generateWhatsAppLink(
-  phoneNumber: string,
-  productTitle: string,
-  price: number,
-  productUrl?: string
-): string {
-  const cleaned = phoneNumber.replace(/[^0-9]/g, '');
-  // Format for Kenya if starts with 07 or 01: replace leading 0 with 254
-  let normalized = cleaned;
-  if (normalized.startsWith('0')) {
-    normalized = '254' + normalized.slice(1);
-  } else if (!normalized.startsWith('254') && normalized.length === 9) {
-    normalized = '254' + normalized;
-  }
-
-  const message = `Hello! I saw your listing for "${productTitle}" on Campus Market for ${formatCurrency(
-    price
-  )}.${productUrl ? ` Link: ${productUrl}` : ''} Is this item still available for pickup on campus?`;
-
-  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
-}

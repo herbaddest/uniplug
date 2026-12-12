@@ -1,0 +1,41 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { consumeRateLimit } from '@/lib/rate-limit';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(_request: NextRequest, ctx: RouteContext<'/api/listings/[id]/contact'>) {
+  const { id } = await ctx.params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Sign in to see contact details.' }, { status: 401 });
+
+  try {
+    const admin = createAdminClient();
+    if (!(await consumeRateLimit(admin, 'listing-contact', user.id, 20, 10 * 60))) {
+      return NextResponse.json({ error: 'Too many requests. Try again in a few minutes.' }, { status: 429 });
+    }
+
+    const { data: listing } = await supabase.from('products').select('seller_id').eq('id', id).maybeSingle();
+    if (!listing || listing.seller_id === user.id) {
+      return NextResponse.json({ error: 'Contact not available.' }, { status: 404 });
+    }
+
+    const { data: seller } = await admin
+      .from('profiles')
+      .select('whatsapp_number, allow_whatsapp, is_suspended')
+      .eq('id', listing.seller_id)
+      .maybeSingle();
+    const phone = seller?.whatsapp_number?.trim();
+    if (!seller?.allow_whatsapp || seller.is_suspended || !phone) {
+      return NextResponse.json({ error: 'Contact not available.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ phone }, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    console.error('Listing contact error:', error);
+    return NextResponse.json({ error: 'Could not load contact details.' }, { status: 500 });
+  }
+}

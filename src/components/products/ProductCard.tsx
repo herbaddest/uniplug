@@ -10,9 +10,11 @@ import { getImageUrl } from '@/lib/r2/client';
 
 interface ProductCardProps {
   product: Product;
+  showMobileNegotiable?: boolean;
+  className?: string;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, showMobileNegotiable, className = '' }: ProductCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const saved = isInWishlist(product.id);
   const [imageError, setImageError] = useState(false);
@@ -29,7 +31,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       : product.county || product.area || 'Kenya';
 
   return (
-    <div className="group w-full min-w-0 text-left">
+    <div className={`group w-full min-w-0 text-left ${className}`}>
       <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-[#F6F1E8]">
         <Link href={`/listings/${product.id}`} className="block w-full h-full">
           {primaryImage ? (
@@ -92,6 +94,9 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className="text-[11px] font-normal text-stone-600 mr-1">From</span>
           )}
           {formatCurrency(product.price)}
+          {showMobileNegotiable && product.is_negotiable && (
+            <span className="ml-1.5 inline-block whitespace-nowrap text-[11px] font-medium text-brand-orange md:hidden">Negotiable</span>
+          )}
         </p>
 
         <div className="mobile-secondary flex items-baseline gap-1 text-xs leading-tight text-stone-600 md:block md:space-y-0.5 md:text-[11px]">

@@ -9,9 +9,12 @@ import {
   Report,
   Review,
   Profile,
+  PublicProfile,
   PaginatedProducts,
 } from '@/types';
 import { createClient } from '@/lib/supabase/client';
+
+const publicProfileFields = 'id, full_name, avatar_key, bio, rating, reviews_count, is_verified_seller, created_at';
 
 export const MarketplaceService = {
   // 1. PRODUCTS & SERVICES
@@ -25,7 +28,7 @@ export const MarketplaceService = {
       .from('products')
       .select(`
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -102,7 +105,7 @@ export const MarketplaceService = {
       .select(
         `
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -186,7 +189,7 @@ export const MarketplaceService = {
       .from('products')
       .select(`
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -214,7 +217,7 @@ export const MarketplaceService = {
       .from('products')
       .select(`
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -238,7 +241,7 @@ export const MarketplaceService = {
       .from('products')
       .select(`
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -258,7 +261,7 @@ export const MarketplaceService = {
   async getSellerProducts(sellerId: string, supabase = createClient()): Promise<Product[]> {
     const { data, error } = await supabase
       .from('products')
-      .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
+      .select(`*, seller:public_profiles(${publicProfileFields}), category:categories(*), images:product_images(*)`)
       .eq('seller_id', sellerId)
       .order('created_at', { ascending: false });
 
@@ -270,11 +273,11 @@ export const MarketplaceService = {
     return (data as Product[]) || [];
   },
 
-  async getSellerProfile(sellerId: string): Promise<Profile | null> {
+  async getSellerProfile(sellerId: string): Promise<PublicProfile | null> {
     const supabase = createClient();
     const { data, error } = await supabase
       .from('public_profiles')
-      .select('*')
+      .select(publicProfileFields)
       .eq('id', sellerId)
       .maybeSingle();
 
@@ -283,7 +286,7 @@ export const MarketplaceService = {
       return null;
     }
 
-    return data as Profile;
+    return data as PublicProfile;
   },
 
   async createProduct(
@@ -392,8 +395,8 @@ export const MarketplaceService = {
       .select(`
         *,
         product:products(*),
-        buyer:public_profiles!conversations_buyer_id_fkey(*),
-        seller:public_profiles!conversations_seller_id_fkey(*)
+        buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
+        seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
       .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
       .order('last_message_at', { ascending: false });
@@ -413,8 +416,8 @@ export const MarketplaceService = {
       .select(`
         *,
         product:products(*),
-        buyer:public_profiles!conversations_buyer_id_fkey(*),
-        seller:public_profiles!conversations_seller_id_fkey(*)
+        buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
+        seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
       .eq('id', id)
       .maybeSingle();
@@ -483,8 +486,8 @@ export const MarketplaceService = {
       .select(`
         *,
         product:products(*),
-        buyer:public_profiles!conversations_buyer_id_fkey(*),
-        seller:public_profiles!conversations_seller_id_fkey(*)
+        buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
+        seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
       .eq('product_id', productId)
       .eq('buyer_id', buyerId)
@@ -507,8 +510,8 @@ export const MarketplaceService = {
       .select(`
         *,
         product:products(*),
-        buyer:public_profiles!conversations_buyer_id_fkey(*),
-        seller:public_profiles!conversations_seller_id_fkey(*)
+        buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
+        seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
       .single();
 
@@ -525,7 +528,7 @@ export const MarketplaceService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from('reviews')
-      .select('*, reviewer:public_profiles(*)')
+      .select(`*, reviewer:public_profiles(${publicProfileFields})`)
       .eq('seller_id', sellerId)
       .order('created_at', { ascending: false });
 
@@ -557,7 +560,7 @@ export const MarketplaceService = {
         comment: reviewData.comment,
         product_id: reviewData.product_id || null,
       })
-      .select('*, reviewer:public_profiles(*)')
+      .select(`*, reviewer:public_profiles(${publicProfileFields})`)
       .single();
 
     if (error || !data) {
@@ -610,7 +613,7 @@ export const MarketplaceService = {
       .from('products')
       .select(`
         *,
-        seller:public_profiles(*),
+        seller:public_profiles(${publicProfileFields}),
         category:categories(*),
         subcategory:subcategories(*),
         images:product_images(*)
@@ -772,7 +775,7 @@ export const MarketplaceService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from('reports')
-      .select('*, reporter:public_profiles(*)')
+      .select(`*, reporter:public_profiles(${publicProfileFields})`)
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -787,7 +790,7 @@ export const MarketplaceService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from('products')
-      .select('*, seller:public_profiles(*), category:categories(*), images:product_images(*)')
+      .select(`*, seller:public_profiles(${publicProfileFields}), category:categories(*), images:product_images(*)`)
       .order('created_at', { ascending: false });
     if (error) console.error('Supabase getAdminProducts error:', error.message);
     return (data as Product[] | null) ?? [];

@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Pages that need a signed-in user. Everything else is public.
-const PROTECTED_PATHS = [/^\/sell(\/|$)/, /^\/messages(\/|$)/, /^\/listings\/[^/]+\/edit(\/|$)/];
+const PROTECTED_PATHS = [/^\/sell(\/|$)/, /^\/messages(\/|$)/, /^\/listings\/[^/]+\/edit(\/|$)/, /^\/admin(\/|$)/, /^\/dashboard(\/|$)/];
 
 /**
  * Runs on every request: validates the session with supabase.auth.getUser()

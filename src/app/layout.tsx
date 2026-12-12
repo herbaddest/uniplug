@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: 'UniPlug | Buy, Sell & Book Near You',
   description:
     'Kenya community marketplace for products and services. Discover textbooks, laptops, phones, clothes, furniture, and local services in your county.',
+  icons: { icon: '/brand/uniplug-mark.png' },
 };
 
 export const viewport: Viewport = {

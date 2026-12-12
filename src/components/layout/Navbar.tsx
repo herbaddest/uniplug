@@ -30,6 +30,7 @@ function NavbarContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const mobileLogo = <img src="/brand/uniplug-mark.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg md:hidden" />;
 
   // Close menu on outside click
   useEffect(() => {
@@ -57,7 +58,8 @@ function NavbarContent() {
       <header className="sticky top-0 z-40 w-full bg-[#242B32] text-white border-b border-stone-800 shadow-xs">
         <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between min-w-0">
           <Link href="/" className="flex items-center gap-2 group">
-            <div className="w-8 h-8 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-sm">
+            {mobileLogo}
+            <div className="hidden w-8 h-8 rounded-lg bg-[#D97745] items-center justify-center text-white font-black text-sm md:flex">
               UP
             </div>
             <span className="font-bold text-sm sm:text-base text-white tracking-tight">
@@ -110,7 +112,8 @@ function NavbarContent() {
         <div className="flex items-center justify-between gap-2 md:gap-6">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
-            <div className="w-9 h-9 rounded-lg bg-[#D97745] flex items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors max-md:h-8 max-md:w-8 max-md:text-[15px]">
+            {mobileLogo}
+            <div className="hidden w-9 h-9 rounded-lg bg-[#D97745] items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors md:flex">
               UP
             </div>
             <div className="flex flex-col">

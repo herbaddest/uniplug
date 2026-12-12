@@ -2,9 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MessageSquare, Phone, Send, X, AlertCircle } from 'lucide-react';
-import { Product, Profile } from '@/types';
-import { generateWhatsAppLink, formatCurrency } from '@/lib/utils';
+import { Send, X, AlertCircle } from 'lucide-react';
+import { Product } from '@/types';
+import { formatCurrency } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import UserAvatar from '@/components/ui/UserAvatar';
@@ -37,22 +37,9 @@ export default function ContactSellerModal({
 
   if (!isOpen) return null;
 
-  const seller: Profile = product.seller || {
-    id: product.seller_id,
-    full_name: 'Seller',
-    email: '',
-    allow_whatsapp: false,
-    allow_phone_calls: false,
-    phone_number: null,
-    whatsapp_number: null,
-    is_verified_seller: true,
-    rating: 5.0,
-    reviews_count: 0,
-    is_suspended: false,
-    is_admin: false,
-    created_at: '',
-    updated_at: '',
-  };
+  const seller = product.seller;
+  const sellerName = seller?.full_name || 'Seller';
+  const reviewCount = seller?.reviews_count || 0;
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +50,7 @@ export default function ContactSellerModal({
       return;
     }
 
-    if (user.id === seller.id) {
+    if (user.id === product.seller_id) {
       return;
     }
 
@@ -72,7 +59,7 @@ export default function ContactSellerModal({
       const conv = await MarketplaceService.getOrCreateConversation(
         product.id,
         user.id,
-        seller.id
+        product.seller_id
       );
       if (initialMessage.trim()) {
         await MarketplaceService.sendMessage(conv.id, user.id, initialMessage.trim());
@@ -85,16 +72,6 @@ export default function ContactSellerModal({
       setIsSending(false);
     }
   };
-
-  const whatsappLink =
-    seller.allow_whatsapp && seller.whatsapp_number
-      ? generateWhatsAppLink(
-          seller.whatsapp_number,
-          product.title,
-          product.price,
-          typeof window !== 'undefined' ? window.location.href : undefined
-        )
-      : null;
 
   return (
     <dialog
@@ -111,19 +88,19 @@ export default function ContactSellerModal({
         <div className="p-4 sm:p-5 bg-[#FAF8F5] border-b border-[#E3DAC9] flex items-center justify-between max-md:p-3">
           <div className="flex items-center gap-3">
             <UserAvatar
-              name={seller.full_name}
-              avatarKey={seller.avatar_key}
-              avatarUrl={seller.avatar_url}
+              name={sellerName}
+              avatarKey={seller?.avatar_key}
+              avatarUrl={seller?.avatar_url}
               size="w-10 h-10"
               textSize="text-xs"
             />
             <div>
               <h3 id="contact-seller-title" className="font-bold text-sm text-[#242B32]">
-                Contact {seller.full_name}
+                Contact {sellerName}
               </h3>
               <p className="text-[11px] text-stone-500">
-                {(seller.reviews_count || 0) > 0 ? (
-                  `★ ${seller.rating || 5.0} (${seller.reviews_count} reviews)`
+                {reviewCount > 0 ? (
+                  `★ ${seller?.rating || 5.0} (${reviewCount} reviews)`
                 ) : (
                   <span className="font-semibold text-emerald-700">New Seller</span>
                 )}
@@ -173,38 +150,6 @@ export default function ContactSellerModal({
             <span>{isSending ? 'Connecting...' : 'Send Message'}</span>
           </button>
         </form>
-
-        {/* Alternative Direct Channels (Respecting Seller Preferences) */}
-        {(whatsappLink || (seller.allow_phone_calls && seller.phone_number)) && (
-          <div className="px-5 pb-5 pt-1 border-t border-stone-100">
-            <p className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider mb-2.5 text-center">
-              Direct Contact Options
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2">
-              {whatsappLink && (
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mobile-action flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>WhatsApp Seller</span>
-                </a>
-              )}
-
-              {seller.allow_phone_calls && seller.phone_number && (
-                <a
-                  href={`tel:${seller.phone_number}`}
-                  className="mobile-action flex-1 bg-[#242B32] hover:bg-black text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>Call {seller.phone_number}</span>
-                </a>
-              )}
-            </div>
-          </div>
-        )}
 
         {/* Safety Note */}
         <div className="bg-[#FAF7F2] px-5 py-3 border-t border-[#E3DAC9] flex items-center gap-2 text-[11px] text-stone-600">

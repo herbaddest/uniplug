@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductDetailView from '@/components/products/ProductDetailView';
 import { getImageUrl } from '@/lib/r2/client';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -40,18 +40,30 @@ export default async function ProductDetailPage({ params }: Props) {
   }
 
   const supabase = await createClient();
-  const [related, sellerOther] = await Promise.all([
-    MarketplaceService.getRelatedProducts(product.id, product.category_id, 4, supabase),
-    MarketplaceService.getSellerProducts(product.seller_id, supabase).then((items) =>
-      items.filter((item) => item.id !== product.id).slice(0, 4)
-    ),
-  ]);
+  const relatedProducts = await MarketplaceService.getRelatedProducts(product.id, product.category_id, 4, supabase);
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  let canShowContact = false;
+  if (user?.id !== product.seller_id) {
+    try {
+      const { data: seller } = await createAdminClient()
+        .from('profiles')
+        .select('whatsapp_number, allow_whatsapp')
+        .eq('id', product.seller_id)
+        .maybeSingle();
+      canShowContact = Boolean(seller?.allow_whatsapp && seller.whatsapp_number?.trim());
+    } catch (error) {
+      console.error('Contact availability check failed:', error);
+    }
+  }
 
   return (
     <ProductDetailView
       product={product}
-      relatedProducts={related}
-      sellerOtherProducts={sellerOther}
+      relatedProducts={relatedProducts}
+      canShowContact={canShowContact}
     />
   );
 }

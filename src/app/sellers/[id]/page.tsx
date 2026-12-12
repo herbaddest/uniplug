@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { ArrowLeft, Star, MapPin } from 'lucide-react';
-import { Product, Profile, Review } from '@/types';
+import { Product, PublicProfile, Review } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import ProductCard from '@/components/products/ProductCard';
@@ -15,7 +15,7 @@ export default function SellerProfilePage() {
   const params = useParams();
   const sellerId = params?.id as string;
 
-  const [seller, setSeller] = useState<Profile | null>(null);
+  const [seller, setSeller] = useState<PublicProfile | null>(null);
   const [listings, setListings] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);

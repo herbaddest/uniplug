@@ -1,41 +1,27 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 
-// In-memory rate limit: 30 requests per IP per minute
-const rateMap = new Map<string, { count: number; resetAt: number }>();
-const MAX_REQ = 30;
-const WINDOW_MS = 60 * 1000;
+const MAX_QUERY_LENGTH = 80;
 
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateMap.get(ip);
-  if (entry && now < entry.resetAt) {
-    if (entry.count >= MAX_REQ) return false;
-    entry.count++;
-    return true;
-  }
-  rateMap.set(ip, { count: 1, resetAt: now + WINDOW_MS });
-  return true;
+function escapeLikePattern(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 export async function GET(request: Request) {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown';
-
-  if (!checkRateLimit(ip)) {
-    return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
-  }
-
   const url = new URL(request.url);
-  const q = url.searchParams.get('q')?.trim() || '';
+  const q = url.searchParams.get('q')?.trim().slice(0, MAX_QUERY_LENGTH) || '';
 
   if (q.length < 2) {
     return NextResponse.json({ suggestions: [] });
   }
 
   try {
+    if (!(await consumeRateLimit(createAdminClient(), 'search-suggest', getClientIp(request), 30, 60))) {
+      return NextResponse.json({ error: 'Rate limit exceeded' }, { status: 429 });
+    }
+
+    const pattern = `%${escapeLikePattern(q)}%`;
     const supabase = await createClient();
 
     // Trigram-based ILIKE matching on title and category names
@@ -44,13 +30,13 @@ export async function GET(request: Request) {
         .from('products')
         .select('id, title, price, listing_type')
         .eq('availability', 'available')
-        .ilike('title', `%${q}%`)
+        .ilike('title', pattern)
         .order('title')
         .limit(8),
       supabase
         .from('categories')
         .select('id, name, slug, icon')
-        .ilike('name', `%${q}%`)
+        .ilike('name', pattern)
         .limit(5),
     ]);
 

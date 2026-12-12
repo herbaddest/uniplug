@@ -24,6 +24,10 @@ export interface Profile {
   updated_at: string;
 }
 
+export type PublicProfile = Pick<Profile,
+  'id' | 'full_name' | 'avatar_key' | 'avatar_url' | 'bio' | 'is_verified_seller' | 'rating' | 'reviews_count' | 'created_at'
+>;
+
 export interface Review {
   id: string;
   seller_id: string;
@@ -35,7 +39,7 @@ export interface Review {
   product_id?: string | null;
   product_title?: string | null;
   created_at: string;
-  reviewer?: Profile;
+  reviewer?: PublicProfile;
 }
 
 export interface Category {
@@ -94,7 +98,7 @@ export interface Product {
   created_at: string;
   updated_at: string;
   // Joined fields
-  seller?: Profile;
+  seller?: PublicProfile;
   category?: Category;
   subcategory?: Subcategory;
   images: ProductImage[];
@@ -109,8 +113,8 @@ export interface Conversation {
   last_message_preview?: string | null;
   created_at: string;
   product?: Product;
-  buyer?: Profile;
-  seller?: Profile;
+  buyer?: PublicProfile;
+  seller?: PublicProfile;
   unread_count?: number;
 }
 
@@ -156,7 +160,7 @@ export interface Report {
   admin_notes?: string | null;
   created_at: string;
   resolved_at?: string | null;
-  reporter?: Profile;
+  reporter?: PublicProfile;
   product?: Product;
 }
 

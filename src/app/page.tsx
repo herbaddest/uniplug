@@ -5,12 +5,11 @@ import HeroBanner from '@/components/home/HeroBanner';
 import CategoryShowcase from '@/components/home/CategoryShowcase';
 import ProductGrid from '@/components/products/ProductGrid';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
-import { Product } from '@/types';
 
 export const revalidate = 0; // Dynamic to reflect realtime updates
 
 export default async function HomePage() {
-  const allListings = await MarketplaceService.getProducts();
+  const allListings = await MarketplaceService.getProducts({ availability: 'available', sort: 'newest' });
 
   // 1. Featured listings (Curated items with is_featured flag)
   const featuredListings = allListings
@@ -24,10 +23,10 @@ export default async function HomePage() {
     .slice(0, 4);
   const serviceIds = new Set(serviceListings.map((p) => p.id));
 
-  // 3. Recently listed (Newest items strictly distinct from above)
-  const recentListings = allListings
+  const desktopRecentListings = allListings
     .filter((p) => !featuredIds.has(p.id) && !serviceIds.has(p.id))
     .slice(0, 4);
+  const mobileRecentListings = allListings.slice(0, 8);
 
   return (
     <div className="mobile-page mobile-stack mobile-with-bottom-bar mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 pb-20 pt-3 md:space-y-6 md:px-6 md:pb-8 md:pt-6 lg:px-8">
@@ -59,28 +58,31 @@ export default async function HomePage() {
         </div>
       ) : (
         <>
-          {featuredListings.length > 0 && (
+          {featuredListings.length >= 2 && (
             <ProductGrid
               title="Featured listings"
               viewAllLink="/search"
               products={featuredListings}
+              mobileHomeProducts={featuredListings}
             />
           )}
 
-          {serviceListings.length > 0 && (
+          {serviceListings.length >= 2 && (
             <ProductGrid
-              title="Local services Local Services & Skills skills"
+              title="Local services"
               subtitle="Hairstylists, makeup artists, photographers, tech repairs & tutoring"
               viewAllLink="/search?type=service"
               products={serviceListings}
+              mobileHomeProducts={serviceListings}
             />
           )}
 
-          {recentListings.length > 0 && (
+          {(desktopRecentListings.length >= 2 || mobileRecentListings.length >= 2) && (
             <ProductGrid
               title="Recently listed"
               viewAllLink="/search?sort=newest"
-              products={recentListings}
+              products={desktopRecentListings}
+              mobileHomeProducts={mobileRecentListings}
             />
           )}
         </>

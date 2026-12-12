@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sendCodeEmail } from '@/lib/email/resend';
 import { CODE_COOLDOWN_SECONDS, findAuthUserByEmail, isValidEmail, normalizeEmail, reserveCodeRequest } from '@/lib/auth/admin-users';
 
@@ -12,6 +13,9 @@ export async function POST(request: Request) {
 
   try {
     const admin = createAdminClient();
+    if (!(await consumeRateLimit(admin, 'auth-code-recovery', getClientIp(request), 5, 15 * 60))) {
+      return NextResponse.json({ message: 'Too many requests. Try again in a few minutes.' }, { status: 429 });
+    }
     if (!(await reserveCodeRequest(admin, email, 'recovery'))) {
       return NextResponse.json({ success: true, retryAfter: CODE_COOLDOWN_SECONDS });
     }

@@ -8,20 +8,18 @@ import {
   Send,
   Share2,
   MessageSquare,
-  Phone,
   ArrowLeft,
   Star,
   Plus,
   X,
-  MessageCircle,
   ChevronDown,
   ChevronUp,
   ChevronRight,
   CheckCircle2,
   MoreHorizontal,
 } from 'lucide-react';
-import { Product, Profile, Review, Conversation } from '@/types';
-import { formatCurrency, formatDate, generateWhatsAppLink } from '@/lib/utils';
+import { Product, Review, Conversation } from '@/types';
+import { formatCurrency, formatDate } from '@/lib/utils';
 import { useWishlist } from '@/context/wishlist-context';
 import { useAuth } from '@/context/auth-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
@@ -29,12 +27,13 @@ import ProductGallery from './ProductGallery';
 import ContactSellerModal from './ContactSellerModal';
 import ReportListingModal from './ReportListingModal';
 import ProductGrid from './ProductGrid';
+import ShowContactButton from './ShowContactButton';
 import UserAvatar from '@/components/ui/UserAvatar';
 
 interface ProductDetailViewProps {
   product: Product;
   relatedProducts: Product[];
-  sellerOtherProducts: Product[];
+  canShowContact?: boolean;
 }
 
 const safetyNote = 'Inspect before you pay. Meet in a public spot.';
@@ -56,6 +55,7 @@ function formatRelativeTime(dateStr: string): string {
 export default function ProductDetailView({
   product,
   relatedProducts,
+  canShowContact = false,
 }: ProductDetailViewProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -248,39 +248,14 @@ export default function ProductDetailView({
     }
   };
 
-  const seller: Profile = product.seller || {
-    id: product.seller_id,
-    full_name: 'Seller',
-    email: '',
-    allow_whatsapp: true,
-    allow_phone_calls: true,
-    phone_number: null,
-    whatsapp_number: null,
-    is_verified_seller: true,
-    rating: 5.0,
-    reviews_count: 0,
-    is_suspended: false,
-    is_admin: false,
-    created_at: '',
-    updated_at: '',
-  };
-
-  const sellerRating = seller.rating || 5.0;
-  const sellerReviewsCount = reviews.length > 0 ? reviews.length : seller.reviews_count || 0;
-  const memberSince = seller.created_at ? `Member since ${new Date(seller.created_at).getFullYear()}` : '';
+  const seller = product.seller;
+  const sellerName = seller?.full_name || 'Seller';
+  const sellerRating = seller?.rating || 5.0;
+  const sellerReviewsCount = reviews.length || seller?.reviews_count || 0;
+  const memberSince = seller?.created_at ? `Member since ${new Date(seller.created_at).getFullYear()}` : '';
   const reviewSummary = sellerReviewsCount > 0
     ? `${sellerRating.toFixed(1)} ★ (${sellerReviewsCount} ${sellerReviewsCount === 1 ? 'review' : 'reviews'})`
     : 'No reviews yet';
-
-  const whatsappLink =
-    seller.allow_whatsapp && seller.whatsapp_number
-      ? generateWhatsAppLink(
-          seller.whatsapp_number,
-          product.title,
-          product.price,
-          typeof window !== 'undefined' ? window.location.href : undefined
-        )
-      : null;
 
   // Description preview (4 lines ≈ 180 chars)
   const isDescLong = product.description.length > 180;
@@ -458,21 +433,21 @@ export default function ProductDetailView({
           </header>
 
           <Link
-            href={`/sellers/${seller.id}`}
+            href={`/sellers/${product.seller_id}`}
             className="flex items-center justify-between gap-2 transition-colors hover:bg-stone-50 max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5 md:border-y md:border-stone-200 md:px-1 md:py-1.5"
           >
             <div className="flex min-w-0 items-center gap-2">
               <UserAvatar
-                name={seller.full_name}
-                avatarKey={seller.avatar_key}
-                avatarUrl={seller.avatar_url}
+                name={sellerName}
+                avatarKey={seller?.avatar_key}
+                avatarUrl={seller?.avatar_url}
                 size="w-8 h-8"
                 className="max-md:hidden"
                 textSize="text-xs"
               />
               <div className="min-w-0">
                 <p className="mb-1 text-[11px] font-semibold leading-tight text-stone-500 md:hidden">SELLER</p>
-                <p className="truncate text-[13px] font-medium leading-tight text-brand-charcoal md:text-sm md:font-semibold">{seller.full_name}</p>
+                <p className="truncate text-[13px] font-medium leading-tight text-brand-charcoal md:text-sm md:font-semibold">{sellerName}</p>
                 <p className="mt-0.5 text-[11px] leading-tight text-stone-500 md:hidden">{[memberSince, reviewSummary].filter(Boolean).join(' · ')}</p>
                 <div className="hidden flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-tight text-stone-500 md:flex">
                   {sellerReviewsCount > 0 ? (
@@ -547,7 +522,7 @@ export default function ProductDetailView({
 
           {showQuickMsg && (
             <section className="hidden space-y-1.5 rounded-xl bg-stone-50 p-2.5 md:block">
-              <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Message {seller.full_name}</h2>
+              <h2 className="text-lg font-semibold leading-tight text-[#242B32]">Message {sellerName}</h2>
               {quickSent ? (
                 <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg p-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -700,39 +675,18 @@ export default function ProductDetailView({
           </>
         ) : (
           <>
-            <button
-              ref={messageButtonRef}
-              type="button"
-              onClick={() => setIsContactOpen(true)}
-              aria-haspopup="dialog"
-              className="mobile-action flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-orange px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-orange-hover max-md:h-11"
-            >
-              <MessageSquare className="w-4 h-4" aria-hidden="true" />
-              <span className="md:hidden">Message Seller</span>
-              <span className="hidden md:inline">{isService ? 'Request service' : 'Message Seller'}</span>
-            </button>
-
-            {whatsappLink && (
-              <a
-                href={whatsappLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden shrink-0 items-center justify-center rounded-lg bg-emerald-600 p-2.5 text-white md:flex"
-                title="WhatsApp"
-              >
-                <MessageCircle className="w-4 h-4" />
-              </a>
-            )}
-
-            {seller.allow_phone_calls && seller.phone_number && (
-              <a
-                href={`tel:${seller.phone_number}`}
-                className="hidden shrink-0 items-center justify-center rounded-lg bg-brand-charcoal p-2.5 text-white md:flex"
-                title="Call"
-              >
-                <Phone className="w-4 h-4" />
-              </a>
-            )}
+          <button
+            ref={messageButtonRef}
+            type="button"
+            onClick={() => setIsContactOpen(true)}
+            aria-haspopup="dialog"
+            className="mobile-action flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-orange px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-orange-hover max-md:h-11"
+          >
+            <MessageSquare className="w-4 h-4" aria-hidden="true" />
+            <span className="md:hidden">Message Seller</span>
+            <span className="hidden md:inline">{isService ? 'Request service' : 'Message Seller'}</span>
+          </button>
+          {canShowContact && <ShowContactButton productId={product.id} productTitle={product.title} />}
           </>
         )}
       </div>
@@ -742,7 +696,7 @@ export default function ProductDetailView({
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="bg-white rounded-xl max-w-sm w-full overflow-hidden shadow-xl border border-stone-200">
             <div className="p-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-              <h4 className="font-bold text-xs text-[#242B32]">Review {seller.full_name}</h4>
+              <h4 className="font-bold text-xs text-[#242B32]">Review {sellerName}</h4>
               <button onClick={() => setIsReviewModalOpen(false)}>
                 <X className="w-4 h-4 text-stone-500" />
               </button>
