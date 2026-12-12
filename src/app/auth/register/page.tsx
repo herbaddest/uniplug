@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -47,6 +47,8 @@ function RegisterContent() {
   const [error, setError] = useState('');
   const [resendSuccess, setResendSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [codeVerified, setCodeVerified] = useState(false);
+  const verifyLockRef = useRef(false);
 
   // Cooldown timer
   useEffect(() => {
@@ -93,6 +95,7 @@ function RegisterContent() {
   const handleBack = () => {
     if (step === 'verify') {
       setStep('form');
+      setCodeVerified(false);
       setError('');
       return;
     }
@@ -157,6 +160,7 @@ function RegisterContent() {
     if (res.success) {
       setResendCooldown(res.retryAfter ?? 60);
       setEnteredCode('');
+      setCodeVerified(false);
       setStep('verify');
     } else {
       setError(res.error);
@@ -175,6 +179,8 @@ function RegisterContent() {
 
     if (res.success) {
       setResendCooldown(res.retryAfter ?? 60);
+      setEnteredCode('');
+      setCodeVerified(false);
       setResendSuccess('Check your inbox for the latest confirmation code.');
     } else {
       setError(res.error || 'Failed to resend code. Please try again in a moment.');
@@ -184,6 +190,7 @@ function RegisterContent() {
   // Step 2: Verify 6-digit code & complete registration
   const handleVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (verifyLockRef.current) return;
     setError('');
 
     const cleanCode = enteredCode.trim().replace(/\D/g, '');
@@ -192,19 +199,22 @@ function RegisterContent() {
       return;
     }
 
+    verifyLockRef.current = true;
     setLoading(true);
 
     try {
-      const result = await setPasswordWithCode('signup', email, cleanCode, password);
+      const result = await setPasswordWithCode('signup', email, cleanCode, password, codeVerified);
       if (result.success) {
         try { sessionStorage.removeItem('uniplug_register_draft'); } catch {}
         router.replace(returnUrl);
       } else {
+        if (result.verified) setCodeVerified(true);
         setError(result.error || 'Could not verify your code. Try again.');
       }
     } catch {
       setError('Could not complete signup. Check your connection and try again.');
     } finally {
+      verifyLockRef.current = false;
       setLoading(false);
     }
   };
@@ -505,7 +515,7 @@ function RegisterContent() {
                 pattern="[0-9]*"
                 placeholder="123456"
                 value={enteredCode}
-                onChange={(e) => setEnteredCode(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => { setEnteredCode(e.target.value.replace(/\D/g, '')); setCodeVerified(false); }}
                 className="w-full text-center text-2xl font-mono font-bold tracking-widest p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
               />
               <p className="text-[11px] text-stone-400 text-center mt-1">

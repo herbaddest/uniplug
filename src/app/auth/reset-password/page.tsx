@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lock, Eye, EyeOff, Check, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
@@ -19,6 +19,8 @@ function ResetPasswordContent() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [codeVerified, setCodeVerified] = useState(false);
+  const submitLockRef = useRef(false);
 
   const isPasswordValid = newPassword.length >= MIN_PASSWORD_LENGTH;
   const doPasswordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
@@ -39,6 +41,7 @@ function ResetPasswordContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
     setError('');
 
     if (!isPasswordValid) {
@@ -56,10 +59,12 @@ function ResetPasswordContent() {
       return;
     }
 
+    submitLockRef.current = true;
     setLoading(true);
     try {
-      const result = await setPasswordWithCode('recovery', email, code.trim(), newPassword);
+      const result = await setPasswordWithCode('recovery', email, code.trim(), newPassword, codeVerified);
       if (!result.success) {
+        if (result.verified) setCodeVerified(true);
         setError(result.error || 'Could not update your password.');
       } else {
         try { sessionStorage.removeItem(RECOVERY_EMAIL_KEY); } catch {}
@@ -71,6 +76,7 @@ function ResetPasswordContent() {
     } catch {
       setError('Network error. Please try again.');
     } finally {
+      submitLockRef.current = false;
       setLoading(false);
     }
   };
@@ -136,7 +142,7 @@ function ResetPasswordContent() {
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(event) => { setEmail(event.target.value); setSentCode(false); }}
+                onChange={(event) => { setEmail(event.target.value); setSentCode(false); setCode(''); setCodeVerified(false); }}
                 className="mt-1.5 w-full p-2.5 border border-stone-200 rounded-lg"
               />
             </label>
@@ -148,11 +154,20 @@ function ResetPasswordContent() {
                 autoComplete="one-time-code"
                 maxLength={10}
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+                onChange={(event) => { setCode(event.target.value.replace(/\D/g, '')); setCodeVerified(false); }}
                 className="mt-1.5 w-full p-2.5 border border-stone-200 rounded-lg"
               />
             </label>
-            <button type="button" onClick={handleRequestCode} disabled={!email.trim() || sendingCode || loading} className="font-semibold text-[#A34B27] disabled:opacity-50">
+            <button
+              type="button"
+              onClick={() => {
+                setCode('');
+                setCodeVerified(false);
+                handleRequestCode();
+              }}
+              disabled={!email.trim() || sendingCode || loading}
+              className="font-semibold text-[#A34B27] disabled:opacity-50"
+            >
               {sendingCode ? 'Sending…' : 'Request a reset code'}
             </button>
             {sentCode && <p role="status">If this email has an account, check your inbox for the latest reset code.</p>}

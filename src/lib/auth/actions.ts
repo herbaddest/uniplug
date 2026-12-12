@@ -7,6 +7,7 @@ export const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 export const RECOVERY_EMAIL_KEY = 'uniplug_recovery_email';
 
 type CodeRequestResult = { success: true; retryAfter?: number } | { success: false; error: string };
+type PasswordResult = { success: true } | { success: false; error: string; verified?: boolean };
 
 async function requestCode(path: string, input: Record<string, unknown>): Promise<CodeRequestResult> {
   try {
@@ -42,15 +43,45 @@ export async function setPasswordWithCode(
   email: string,
   token: string,
   password: string,
-) {
+  alreadyVerified = false,
+): Promise<PasswordResult> {
   const supabase = createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type });
-  if (error || !data.session) return { success: false, error: 'Invalid or expired code. Request a new one.' };
+
+  if (!alreadyVerified) {
+    // A stale session for another account must not be used to update this user.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type });
+    if (error || !data.session) return { success: false, error: 'Invalid or expired code. Request a new one.' };
+  }
 
   const { error: passwordError } = await supabase.auth.updateUser({ password });
   if (passwordError) {
-    await supabase.auth.signOut({ scope: 'local' });
-    return { success: false, error: 'Could not set your password. Request a password reset code to try again.' };
+    const code = passwordError.code ?? '';
+    const message = passwordError.message ?? '';
+
+    // The requested password is already in use for this account, so the update
+    // effectively succeeded. This commonly happens after a retried submission.
+    if (code === 'same_password' || /different from the old password/i.test(message)) {
+      return { success: true };
+    }
+
+    if (code === 'weak_password' || /password.*(weak|characters|characters long)/i.test(message)) {
+      return {
+        success: false,
+        verified: true,
+        error: message || `That password is too weak. Use at least ${MIN_PASSWORD_LENGTH} characters with a mix of letters, numbers, and symbols.`,
+      };
+    }
+
+    if (code === 'reauthentication_needed') {
+      return { success: false, error: 'For security, request a new code and try again.' };
+    }
+
+    return {
+      success: false,
+      verified: true,
+      error: message ? `Could not set your password: ${message}` : 'Could not set your password. Please try again.',
+    };
   }
   return { success: true };
 }
