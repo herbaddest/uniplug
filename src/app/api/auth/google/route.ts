@@ -70,12 +70,29 @@ export async function POST(request: NextRequest) {
     }
 
     const existingUser = await findAuthUserByEmail(email);
+    if (existingUser && !existingUser.email_confirmed_at) {
+      const { error: confirmError } = await admin.auth.admin.updateUserById(existingUser.id, { email_confirm: true });
+      if (confirmError) {
+        console.error('Could not confirm Google account email.');
+        return NextResponse.json({ ok: false, message: 'Google sign-in failed. Please try again.' }, { status: 502 });
+      }
+    }
+
+    if (!existingUser) {
+      const { error: createError } = await admin.auth.admin.createUser({
+        email,
+        email_confirm: true,
+        user_metadata: { full_name: email.split('@')[0] || 'User' },
+      });
+      if (createError && createError.code !== 'email_exists') {
+        console.error('Could not create Google account.');
+        return NextResponse.json({ ok: false, message: 'Google sign-in failed. Please try again.' }, { status: 502 });
+      }
+    }
+
     const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
       type: 'magiclink',
       email,
-      options: existingUser
-        ? undefined
-        : { data: { full_name: email.split('@')[0] || 'User' } },
     });
 
     if (linkError || !linkData.properties?.hashed_token) {
