@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 
 interface GoogleAuthButtonProps {
   returnUrl: string;
@@ -60,7 +59,6 @@ async function sha256Hex(value: string) {
 }
 
 export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
-  const router = useRouter();
   const buttonHostRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -123,10 +121,10 @@ export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
               }
 
               const next = typeof result.returnUrl === 'string' ? result.returnUrl : returnUrl;
-              router.replace(result.needsOnboarding
+              const destination = result.needsOnboarding
                 ? `/auth/complete-profile?returnUrl=${encodeURIComponent(next)}`
-                : next);
-              router.refresh();
+                : next;
+              window.location.replace(destination);
             } catch {
               setError('Network error. Please try again.');
             } finally {
@@ -154,7 +152,7 @@ export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
     return () => {
       cancelled = true;
     };
-  }, [returnUrl, router]);
+  }, [returnUrl]);
 
   return (
     <div className="space-y-3 text-xs">
