@@ -31,14 +31,20 @@ export async function POST(request: Request) {
     if (!(await consumeRateLimit(admin, 'auth-code-signup', getClientIp(request), 5, 15 * 60))) {
       return NextResponse.json({ message: 'Too many requests. Try again in a few minutes.' }, { status: 429 });
     }
+
+    const existing = await findAuthUserByEmail(email);
+    if (existing?.email_confirmed_at) {
+      return NextResponse.json({
+        code: 'account_exists',
+        message: 'This email already has a UniPlug account. Sign in or reset your password instead.',
+      }, { status: 409 });
+    }
+
     if (!(await reserveCodeRequest(admin, email, 'signup'))) {
       return NextResponse.json({ success: true, retryAfter: CODE_COOLDOWN_SECONDS });
     }
 
-    const existing = await findAuthUserByEmail(email);
-    if (existing?.email_confirmed_at || (isResend && !existing)) {
-      return NextResponse.json({ success: true });
-    }
+    if (isResend && !existing) return NextResponse.json({ success: true });
 
     const { data, error } = await admin.auth.admin.generateLink({
       type: 'signup',

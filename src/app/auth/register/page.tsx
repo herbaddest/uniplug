@@ -15,7 +15,7 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
-import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, requestSignupCode, setPasswordWithCode } from '@/lib/auth/actions';
+import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, RECOVERY_EMAIL_KEY, requestSignupCode, setPasswordWithCode } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
@@ -47,6 +47,7 @@ function RegisterContent() {
   const [error, setError] = useState('');
   const [resendSuccess, setResendSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [accountExists, setAccountExists] = useState(false);
   const [codeVerified, setCodeVerified] = useState(false);
   const verifyLockRef = useRef(false);
 
@@ -113,6 +114,7 @@ function RegisterContent() {
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setAccountExists(false);
     setResendSuccess('');
 
     if (!fullName.trim() || fullName.trim().length < 2) {
@@ -163,6 +165,7 @@ function RegisterContent() {
       setCodeVerified(false);
       setStep('verify');
     } else {
+      setAccountExists(res.code === 'account_exists');
       setError(res.error);
     }
   };
@@ -171,6 +174,7 @@ function RegisterContent() {
   const handleResend = async () => {
     if (resendCooldown > 0 || loading) return;
     setError('');
+    setAccountExists(false);
     setResendSuccess('');
     setLoading(true);
 
@@ -183,6 +187,7 @@ function RegisterContent() {
       setCodeVerified(false);
       setResendSuccess('Check your inbox for the latest confirmation code.');
     } else {
+      setAccountExists(res.code === 'account_exists');
       setError(res.error || 'Failed to resend code. Please try again in a moment.');
     }
   };
@@ -261,6 +266,25 @@ function RegisterContent() {
               <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
               <span className="leading-relaxed font-semibold">{error}</span>
             </div>
+            {accountExists && (
+              <div className="flex flex-wrap gap-2 pl-6">
+                <Link
+                  href={`/auth/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`}
+                  className="rounded-md border border-red-300 bg-white px-3 py-1.5 font-bold text-red-700 hover:bg-red-100"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/reset-password"
+                  onClick={() => {
+                    try { sessionStorage.setItem(RECOVERY_EMAIL_KEY, email.trim().toLowerCase()); } catch {}
+                  }}
+                  className="rounded-md border border-red-300 bg-white px-3 py-1.5 font-bold text-red-700 hover:bg-red-100"
+                >
+                  Reset password
+                </Link>
+              </div>
+            )}
 
           </div>
         )}
@@ -360,6 +384,7 @@ function RegisterContent() {
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
+                  setAccountExists(false);
                   saveDraft({ email: e.target.value });
                 }}
                 className="w-full text-xs p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"

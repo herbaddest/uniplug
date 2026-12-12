@@ -6,7 +6,9 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const EMAIL_CODE_PATTERN = /^\d{6,10}$/;
 export const RECOVERY_EMAIL_KEY = 'uniplug_recovery_email';
 
-type CodeRequestResult = { success: true; retryAfter?: number } | { success: false; error: string };
+type CodeRequestResult =
+  | { success: true; retryAfter?: number }
+  | { success: false; error: string; code?: string };
 type PasswordResult = { success: true } | { success: false; error: string; verified?: boolean };
 
 async function requestCode(path: string, input: Record<string, unknown>): Promise<CodeRequestResult> {
@@ -18,7 +20,11 @@ async function requestCode(path: string, input: Record<string, unknown>): Promis
     });
     const result = await response.json().catch(() => null);
     if (response.ok && result?.success === true) return { success: true, retryAfter: result.retryAfter };
-    return { success: false, error: result?.message || 'Could not send a code. Try again.' };
+    return {
+      success: false,
+      error: result?.message || 'Could not send a code. Try again.',
+      code: typeof result?.code === 'string' ? result.code : undefined,
+    };
   } catch {
     return { success: false, error: 'Network error. Check your connection and try again.' };
   }
