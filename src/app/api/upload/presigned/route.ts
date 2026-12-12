@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createClient } from '@/lib/supabase/server';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { consumeRateLimit } from '@/lib/rate-limit';
 import { getR2Client, getR2Bucket, getImageUrl } from '@/lib/r2/client';
 import crypto from 'crypto';
 
@@ -54,6 +55,19 @@ export async function POST(request: Request) {
     }
 
     const userId = user.id;
+    const admin = createAdminClient();
+    const { data: profile, error: profileError } = await admin.from('profiles')
+      .select('is_suspended').eq('id', userId).maybeSingle();
+    if (profileError) throw new Error('Could not verify upload permissions.');
+    if (!profile || profile.is_suspended) {
+      return NextResponse.json({ error: 'An active account is required to upload photos.' }, { status: 403 });
+    }
+    // Count signed URLs, not client-reported completion, so abandoned uploads
+    // and parallel requests consume the same allowance.
+    if (!(await consumeRateLimit(admin, 'upload-short', userId, 10, 10 * 60)) ||
+        !(await consumeRateLimit(admin, 'upload-daily', userId, 30, 24 * 60 * 60))) {
+      return NextResponse.json({ error: 'Upload limit reached. Please try again later.' }, { status: 429 });
+    }
     const fileId = crypto.randomUUID();
     const key =
       type === 'avatar'

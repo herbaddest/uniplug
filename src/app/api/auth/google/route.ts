@@ -69,6 +69,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, message: 'Google sign-in could not be verified. Please try again.' }, { status: 401 });
     }
 
+    // Google is authoritative for Gmail addresses. A verified third-party email
+    // may have changed owners since Google verified it, so never create or link
+    // a local account from that claim alone.
+    if (!email.endsWith('@gmail.com') && !email.endsWith('@googlemail.com')) {
+      return NextResponse.json({ ok: false, message: 'For a non-Gmail address, sign in with email and password or use password recovery.' }, { status: 403 });
+    }
+
     const existingUser = await findAuthUserByEmail(email);
     if (existingUser && !existingUser.email_confirmed_at) {
       const { error: confirmError } = await admin.auth.admin.updateUserById(existingUser.id, { email_confirm: true });

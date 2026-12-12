@@ -77,6 +77,16 @@ For Google sign-in, set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` from `.env.example`. In G
 
 Set `CRON_SECRET` for the scheduled R2 cleanup. Keep `R2_CLEANUP_DELETE_ENABLED=false` until a dry run on the intended bucket returns sensible counts.
 
+### Email verification troubleshooting
+
+- Signup and password recovery generate Supabase codes and send them through Resend. Set `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` in the deployed environment; the sender domain must be verified in Resend. Apply all database migrations, including the rate-limit migrations. Redeploy after changing environment variables.
+- Check the application's server logs for `Signup email delivery failed`, `Recovery email delivery failed`, or a rate-limit error, and check Resend delivery logs and spam folders. A successful Resend API response means the message was accepted, not necessarily delivered. Recovery responses intentionally do not disclose whether an account exists.
+- Use the newest email code; requesting another replaces the previous code. Supabase controls code expiry. A 403 on `/auth/v1/verify` can mean the code is expired, incorrect, or already consumed. If verification succeeded but password setup was interrupted, use password recovery rather than reusing the signup code.
+- A 409 from `/api/auth/signup` means the account is already confirmed: sign in or reset its password. A 422 from Supabase's `/auth/v1/user` can indicate a password-policy rejection; check the response and choose a stronger password. The registration screen now permits a password retry without reusing a consumed code.
+- Google Identity Services may log blocked Google telemetry requests when browser extensions block them; those messages do not by themselves establish an authentication failure. A stale Google sign-in page may need a refresh to obtain a new nonce.
+
+Run `npm test` for the local auth regression tests. They use mocks and do not verify live email delivery or hosted Supabase settings.
+
 ### 3. Database Setup (Supabase SQL)
 **New project:** Run `supabase/schema.sql` in the SQL Editor, then run every file in `supabase/migrations/` in filename order before starting the app. Categories and subcategories are seeded by the catalog migration.
 
@@ -146,3 +156,9 @@ campus-market/
 ├── tailwind.config.ts
 └── tsconfig.json
 ```
+
+### Marketplace security controls
+
+Apply migrations before deploying application changes, especially `202612120005_audit_fixes.sql`. Listing creation and image association now go through the validated database function; existing listings are retained. Reviews require a conversation about that specific listing and are limited to one per buyer per listing. Admin announcements are delivered to currently active accounts. Uploads are limited to 10 signed URLs per 10 minutes and 30 per 24 hours per active account (not a lifetime storage quota); monitor R2 usage and configure cleanup separately.
+
+Google sign-in currently accepts Gmail/Googlemail addresses only. Users with other Google account email addresses should use email/password or password recovery. This conservative restriction avoids trusting a potentially stale third-party email claim; it also applies to previously created accounts with non-Gmail addresses.

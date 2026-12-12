@@ -658,15 +658,9 @@ export const MarketplaceService = {
   },
 
   // 6. NOTIFICATIONS
-  async createNotification(notification: {
-    user_id: string;
-    title: string;
-    message: string;
-    link?: string;
-    type: 'message' | 'enquiry' | 'listing_status' | 'announcement' | 'moderation';
-  }): Promise<boolean> {
+  async postAnnouncement(message: string): Promise<boolean> {
     const supabase = createClient();
-    const { error } = await supabase.from('notifications').insert(notification);
+    const { error } = await supabase.rpc('post_marketplace_announcement', { announcement: message });
     return !error;
   },
 

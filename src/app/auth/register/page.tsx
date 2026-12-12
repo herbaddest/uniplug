@@ -151,6 +151,7 @@ function RegisterContent() {
 
     const res = await requestSignupCode({
       fullName: fullName.trim(),
+      password,
       email: email.trim(),
       phone: phone.trim(),
       whatsapp: useSeparateWhatsApp && whatsAppNumber.trim() ? whatsAppNumber.trim() : phone.trim(),
@@ -197,6 +198,11 @@ function RegisterContent() {
     e.preventDefault();
     if (verifyLockRef.current) return;
     setError('');
+
+    if (codeVerified && (!isPasswordValid || !doPasswordsMatch)) {
+      setError('Enter matching passwords with at least 8 characters.');
+      return;
+    }
 
     const cleanCode = enteredCode.trim().replace(/\D/g, '');
     if (!EMAIL_CODE_PATTERN.test(cleanCode)) {
@@ -544,10 +550,21 @@ function RegisterContent() {
                 className="w-full text-center text-2xl font-mono font-bold tracking-widest p-2.5 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] focus:ring-1 focus:ring-[#D97745]"
               />
               <p className="text-[11px] text-stone-400 text-center mt-1">
-                Code expires in 10 minutes
+                Use the most recent code sent to your email.
               </p>
             </div>
 
+            {codeVerified && (
+              <div className="space-y-2">
+                <p className="text-stone-700">Your email is verified. Choose a different password and try again; you do not need another code.</p>
+                <label className="block font-semibold text-stone-700">New password
+                  <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full p-2.5 border border-stone-200 rounded-lg" />
+                </label>
+                <label className="block font-semibold text-stone-700">Confirm password
+                  <input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="mt-1 w-full p-2.5 border border-stone-200 rounded-lg" />
+                </label>
+              </div>
+            )}
             <button
               type="submit"
               disabled={loading || !EMAIL_CODE_PATTERN.test(enteredCode)}

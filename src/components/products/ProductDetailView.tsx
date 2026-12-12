@@ -113,7 +113,7 @@ export default function ProductDetailView({
       try {
         const convs = await MarketplaceService.getConversations(user.id);
         const hasConv = convs.some(
-          (c: Conversation) => c.seller_id === product.seller_id && c.buyer_id === user.id
+          (c: Conversation) => c.product_id === product.id && c.seller_id === product.seller_id && c.buyer_id === user.id
         );
         setCanReview(hasConv);
       } catch {
@@ -222,7 +222,7 @@ export default function ProductDetailView({
       return;
     }
     if (!canReview) {
-      setReviewNotice('Message this seller first to unlock reviews.');
+      setReviewNotice('Start a conversation about this listing to unlock reviews.');
       return;
     }
     setReviewNotice('');
@@ -249,6 +249,7 @@ export default function ProductDetailView({
       setIsReviewModalOpen(false);
     } catch (err) {
       console.error(err);
+      setReviewNotice('Could not submit your review. You can review each listing once after contacting its seller.');
     } finally {
       setReviewSubmitting(false);
     }

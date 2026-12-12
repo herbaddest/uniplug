@@ -14,13 +14,16 @@ export async function GET(_request: NextRequest, ctx: RouteContext<'/api/listing
 
   const { data: buyerProfile, error: buyerProfileError } = await supabase
     .from('profiles')
-    .select('phone_number')
+    .select('phone_number, is_suspended')
     .eq('id', user.id)
     .maybeSingle();
   if (buyerProfileError) {
     return NextResponse.json({ error: 'Could not verify your profile.' }, { status: 500 });
   }
-  if (!buyerProfile?.phone_number?.trim()) {
+  if (!buyerProfile || buyerProfile.is_suspended) {
+    return NextResponse.json({ error: 'Contact not available.' }, { status: 403 });
+  }
+  if (!buyerProfile.phone_number?.trim()) {
     return NextResponse.json(
       { error: 'Complete your profile with a phone number first.', code: 'profile_incomplete' },
       { status: 403 }
@@ -36,6 +39,14 @@ export async function GET(_request: NextRequest, ctx: RouteContext<'/api/listing
     const { data: listing } = await supabase.from('products').select('seller_id').eq('id', id).maybeSingle();
     if (!listing || listing.seller_id === user.id) {
       return NextResponse.json({ error: 'Contact not available.' }, { status: 404 });
+    }
+
+    const { data: allowed, error: permissionError } = await supabase.rpc('can_marketplace_chat', {
+      buyer: user.id,
+      seller: listing.seller_id,
+    });
+    if (permissionError || allowed !== true) {
+      return NextResponse.json({ error: 'Contact not available.' }, { status: 403 });
     }
 
     const { data: seller } = await admin
