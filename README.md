@@ -73,6 +73,8 @@ cp .env.example .env.local
 
 Configure the Supabase URL and keys, a verified Resend sender, and the R2 bucket and credentials described in `.env.example`. Signup and recovery both use Supabase-issued email codes delivered through Resend. Keep service-role, Resend and R2 credentials server-only. Allow `PUT` with the `Content-Type` header from your app's origin in the R2 bucket's CORS configuration.
 
+For Google sign-in, set the server-only `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` variables from `.env.example`. In Google Cloud OAuth settings, add `${APP_ORIGIN}/api/auth/google/callback` as an authorized redirect URI for local and production origins. The app verifies the Google email, signs into the existing Supabase account with that email when one exists, and sends accounts without a phone number to `/auth/complete-profile` before they can post listings or reveal seller contact details.
+
 Set `CRON_SECRET` for the scheduled R2 cleanup. Keep `R2_CLEANUP_DELETE_ENABLED=false` until a dry run on the intended bucket returns sensible counts.
 
 ### 3. Database Setup (Supabase SQL)

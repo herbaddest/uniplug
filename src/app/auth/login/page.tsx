@@ -14,12 +14,14 @@ import {
 import { useAuth } from '@/context/auth-context';
 import { RECOVERY_EMAIL_KEY, requestPasswordReset } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
+import { getGoogleAuthErrorMessage } from '@/lib/auth/google-errors';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/');
+  const googleError = getGoogleAuthErrorMessage(searchParams.get('error'));
 
   const { login } = useAuth();
 
@@ -137,10 +139,12 @@ function LoginContent() {
           </div>
         )}
 
-        {searchParams.get('error') === 'google' && (
-          <p role="alert" className="mb-3 text-center text-xs text-red-600">Google sign-in failed. Try again.</p>
+        {googleError && (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-600">
+            {googleError}
+          </p>
         )}
-        <div className="mb-4"><GoogleAuthButton returnUrl={returnUrl} /></div>
+        <GoogleAuthButton returnUrl={returnUrl} source="login" />
 
         {/* Password Login Form */}
         <form onSubmit={handlePasswordSubmit} className="mobile-stack space-y-4 text-xs">

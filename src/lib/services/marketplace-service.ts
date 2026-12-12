@@ -310,6 +310,17 @@ export const MarketplaceService = {
     }
   ): Promise<string> {
     const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Sign in to post a listing.');
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('phone_number')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profileError) throw new Error('Could not verify your profile. Try again.');
+    if (!profile?.phone_number?.trim()) throw new Error('Complete your profile with a phone number before posting a listing.');
+
     const { photoKeys, ...listing } = productData;
     const { data, error } = await supabase.rpc('create_marketplace_listing', { listing, photo_keys: photoKeys });
     if (error || typeof data !== 'string') throw new Error(error?.message || 'Failed to create listing.');

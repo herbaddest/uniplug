@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
+import { hasRequiredProfilePhone } from '@/lib/auth/profile-completion';
 
 interface ShowContactButtonProps {
   productId: string;
@@ -11,14 +12,19 @@ interface ShowContactButtonProps {
 
 export default function ShowContactButton({ productId, productTitle }: ShowContactButtonProps) {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
   const [phone, setPhone] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleShowContact = async () => {
+    if (loading) return;
     if (!isAuthenticated) {
       router.push(`/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    if (!hasRequiredProfilePhone(user)) {
+      router.push(`/auth/complete-profile?returnUrl=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     setIsLoading(true);
@@ -28,6 +34,10 @@ export default function ShowContactButton({ productId, productTitle }: ShowConta
       const result = await response.json().catch(() => null);
       if (response.status === 401) {
         router.push(`/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      if (response.status === 403 && result?.code === 'profile_incomplete') {
+        router.push(`/auth/complete-profile?returnUrl=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
       if (!response.ok || typeof result?.phone !== 'string') {

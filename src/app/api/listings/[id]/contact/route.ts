@@ -12,6 +12,21 @@ export async function GET(_request: NextRequest, ctx: RouteContext<'/api/listing
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Sign in to see contact details.' }, { status: 401 });
 
+  const { data: buyerProfile, error: buyerProfileError } = await supabase
+    .from('profiles')
+    .select('phone_number')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (buyerProfileError) {
+    return NextResponse.json({ error: 'Could not verify your profile.' }, { status: 500 });
+  }
+  if (!buyerProfile?.phone_number?.trim()) {
+    return NextResponse.json(
+      { error: 'Complete your profile with a phone number first.', code: 'profile_incomplete' },
+      { status: 403 }
+    );
+  }
+
   try {
     const admin = createAdminClient();
     if (!(await consumeRateLimit(admin, 'listing-contact', user.id, 20, 10 * 60))) {

@@ -17,6 +17,7 @@ import { ProductCondition, ListingType } from '@/types';
 import { useAuth } from '@/context/auth-context';
 import { useCatalog } from '@/context/catalog-context';
 import { KENYAN_COUNTIES } from '@/lib/data/counties';
+import { hasRequiredProfilePhone } from '@/lib/auth/profile-completion';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
 import { processAndUploadImage } from '@/lib/utils/image-processor';
 
@@ -75,6 +76,11 @@ export default function SellPage() {
       router.replace('/auth/login?returnUrl=/sell');
     }
   }, [authLoading, session, isAuthenticated, router]);
+  useEffect(() => {
+    if (!authLoading && user && !hasRequiredProfilePhone(user)) {
+      router.replace(`/auth/complete-profile?returnUrl=${encodeURIComponent('/sell')}`);
+    }
+  }, [authLoading, router, user]);
 
   // Restore draft if session ended or refreshed
   useEffect(() => {
@@ -258,6 +264,12 @@ export default function SellPage() {
     const currentUserId = session?.user?.id || user?.id;
     if (!currentUserId) {
       router.push('/auth/login?returnUrl=/sell');
+      return;
+    }
+
+    if (!hasRequiredProfilePhone(user)) {
+      setFormError('Complete your profile with a phone number before posting a listing.');
+      router.push(`/auth/complete-profile?returnUrl=${encodeURIComponent('/sell')}`);
       return;
     }
 
