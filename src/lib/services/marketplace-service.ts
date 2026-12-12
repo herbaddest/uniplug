@@ -405,7 +405,7 @@ export const MarketplaceService = {
       .from('conversations')
       .select(`
         *,
-        product:products(*),
+        product:products(*, images:product_images(*)),
         buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
         seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
@@ -426,7 +426,7 @@ export const MarketplaceService = {
       .from('conversations')
       .select(`
         *,
-        product:products(*),
+        product:products(*, images:product_images(*)),
         buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
         seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
@@ -496,7 +496,7 @@ export const MarketplaceService = {
       .from('conversations')
       .select(`
         *,
-        product:products(*),
+        product:products(*, images:product_images(*)),
         buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
         seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)
@@ -520,7 +520,7 @@ export const MarketplaceService = {
       })
       .select(`
         *,
-        product:products(*),
+        product:products(*, images:product_images(*)),
         buyer:public_profiles!conversations_buyer_id_fkey(${publicProfileFields}),
         seller:public_profiles!conversations_seller_id_fkey(${publicProfileFields})
       `)

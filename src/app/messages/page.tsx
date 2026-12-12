@@ -299,6 +299,10 @@ function MessagesContent() {
                 <img
                   src={getImageUrl(activeConv.product.images?.[0])}
                   alt={activeConv.product.title}
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = '/brand/uniplug-icon.png';
+                  }}
                   className="w-7 h-7 rounded object-cover border border-stone-200 shrink-0"
                 />
                 <span className="font-medium text-[#242B32] truncate text-xs">

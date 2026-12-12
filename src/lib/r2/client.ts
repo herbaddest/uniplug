@@ -47,7 +47,7 @@ export function getR2PublicBaseUrl(): string {
  */
 export function getImageUrl(
   imageSource?: string | { image_key?: string | null; image_url?: string | null } | null,
-  fallback = '/placeholder-listing.png'
+  fallback = '/brand/uniplug-icon.png'
 ): string {
   if (!imageSource) return fallback;
 
