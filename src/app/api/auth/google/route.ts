@@ -55,8 +55,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const admin = createAdminClient();
-    if (!(await consumeRateLimit(admin, 'google-auth', getClientIp(request), 15, 10 * 60))) {
-      return NextResponse.json({ ok: false, message: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
+    try {
+      if (!(await consumeRateLimit(admin, 'google-auth', getClientIp(request), 15, 10 * 60))) {
+        return NextResponse.json({ ok: false, message: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
+      }
+    } catch (error) {
+      console.error('Google sign-in rate-limit check failed:', error instanceof Error ? error.message : 'unknown error');
     }
 
     const verified = await verifyGoogleIdToken(credential, clientId, nonce);
