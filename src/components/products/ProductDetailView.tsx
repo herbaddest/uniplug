@@ -34,6 +34,7 @@ interface ProductDetailViewProps {
   product: Product;
   relatedProducts: Product[];
   canShowContact?: boolean;
+  canShowWhatsapp?: boolean | null;
 }
 
 const safetyNote = 'Inspect before you pay. Meet in a public spot.';
@@ -56,6 +57,7 @@ export default function ProductDetailView({
   product,
   relatedProducts,
   canShowContact = false,
+  canShowWhatsapp = null,
 }: ProductDetailViewProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -638,6 +640,20 @@ export default function ProductDetailView({
         </Link>
         <p className="hidden text-[13px] text-stone-500 md:block">{safetyNote}</p>
       </div>
+
+      {isOwnListing && (
+        <div className="rounded-lg border border-stone-200 bg-white p-3 text-xs text-stone-700" role="status">
+          <p>{canShowWhatsapp === null
+            ? 'WhatsApp visibility could not be checked right now.'
+            : canShowWhatsapp
+              ? 'WhatsApp contact is enabled for eligible buyers. You see owner controls instead of the buyer contact button.'
+              : 'WhatsApp contact is not visible to buyers. Enable contact on this listing or in account settings, and add a valid number.'}</p>
+          <div className="mt-1 flex gap-3">
+            <Link href={`/listings/${product.id}/edit`} className="font-semibold text-[#A34B27] underline">Edit listing contact</Link>
+            <Link href="/dashboard?tab=settings" className="font-semibold text-[#A34B27] underline">Account settings</Link>
+          </div>
+        </div>
+      )}
 
       {/* Slim sticky contact bar */}
       <div className={`mobile-bottom-bar fixed bottom-0 left-0 right-0 z-30 items-center gap-2 border-t border-stone-200 bg-white px-3 py-2 shadow-lg max-md:px-[var(--mobile-page-inset)] ${isContactOpen ? 'hidden' : 'flex'}`}>

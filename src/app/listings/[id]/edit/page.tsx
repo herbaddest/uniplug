@@ -21,6 +21,7 @@ export default function EditListingPage() {
   const [price, setPrice] = useState('');
   const [condition, setCondition] = useState<ProductCondition>('Good');
   const [availability, setAvailability] = useState<ProductAvailability>('available');
+  const [showContactDirectly, setShowContactDirectly] = useState(false);
   const [county, setCounty] = useState('');
   const [areaTown, setAreaTown] = useState('');
   const [mapPin, setMapPin] = useState('');
@@ -41,6 +42,7 @@ export default function EditListingPage() {
           setCondition(p.condition);
         }
         setAvailability(p.availability);
+        setShowContactDirectly(Boolean(p.show_contact_directly));
 
         if (p.county) {
           setCounty(p.county);
@@ -78,6 +80,7 @@ export default function EditListingPage() {
         price: numPrice,
         condition: product?.listing_type === 'service' ? undefined : condition,
         availability,
+        show_contact_directly: showContactDirectly,
         area: areaTown.trim(),
         county,
       });
@@ -244,6 +247,14 @@ export default function EditListingPage() {
             onChange={(e) => setDescription(e.target.value)}
             className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745] resize-none"
           />
+        </div>
+
+        <div className="space-y-1 border-t border-stone-100 pt-3">
+          <label className="flex items-center gap-2 font-semibold text-stone-700">
+            <input type="checkbox" checked={showContactDirectly} onChange={(e) => setShowContactDirectly(e.target.checked)} />
+            Show my phone and WhatsApp contact on this listing
+          </label>
+          <p className="text-stone-500">Account-wide contact permissions also apply. Turning this off does not override an account-wide opt-in.</p>
         </div>
 
         {/* Buttons: Kept fully above bottom nav and Sell button */}

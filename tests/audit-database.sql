@@ -37,9 +37,16 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  result := public.create_marketplace_listing(
    jsonb_build_object('category_id', category, 'title', 'Valid listing', 'description', 'A valid description here',
-     'price', 100, 'county', 'Nyeri', 'area', 'Town', 'listing_type', 'product'),
+     'price', 100, 'county', 'Nyeri', 'area', 'Town', 'listing_type', 'product', 'show_contact_directly', true),
    ARRAY['listings/00000000-0000-4000-8000-000000000001/11111111-1111-4111-8111-111111111111.webp']);
  IF result IS NULL THEN RAISE EXCEPTION 'valid listing failed'; END IF;
+ IF NOT (SELECT show_contact_directly FROM public.products WHERE id = result) THEN
+   RAISE EXCEPTION 'listing contact opt-in was not saved';
+ END IF;
+ UPDATE public.products SET show_contact_directly = false WHERE id = result;
+ IF (SELECT show_contact_directly FROM public.products WHERE id = result) THEN
+   RAISE EXCEPTION 'seller could not turn contact opt-in off';
+ END IF;
  BEGIN
    UPDATE public.products SET views_count = 999 WHERE id = result;
    RAISE EXCEPTION 'metric tampering was allowed';
@@ -90,6 +97,12 @@ DO $$ BEGIN
 END $$;
 
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000003', true);
+DO $$ BEGIN
+ BEGIN
+   UPDATE public.products SET show_contact_directly = true WHERE id = '10000000-0000-4000-8000-000000000001';
+   RAISE EXCEPTION 'admin could change seller contact consent';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
 DO $$ BEGIN
  IF public.post_marketplace_announcement('Test broadcast') <> 4 THEN
    RAISE EXCEPTION 'announcement did not reach active accounts';

@@ -18,6 +18,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
+import { whatsappDigits } from '@/lib/contact/phone';
 import { useAuth } from '@/context/auth-context';
 import { useWishlist } from '@/context/wishlist-context';
 import { MarketplaceService } from '@/lib/services/marketplace-service';
@@ -108,6 +109,14 @@ function AccountContent() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (allowWhatsapp && !whatsappDigits(whatsappNumber)) {
+      alert('Enter a valid WhatsApp number, for example 0712345678 or +254712345678.');
+      return;
+    }
+    if (allowPhoneCalls && !phoneNumber.trim()) {
+      alert('Add a phone number before enabling calls.');
+      return;
+    }
     const saved = await updateProfile({
       full_name: fullName,
       phone_number: phoneNumber,
@@ -476,7 +485,7 @@ function AccountContent() {
 
               <div className="pt-2 border-t border-stone-100 space-y-2">
                 <span className="font-semibold text-stone-600 text-[11px] block">
-                  Buyer Contact Permissions
+                  Account-wide Buyer Contact Permissions
                 </span>
 
                 <label className="flex items-center justify-between p-2 rounded-lg border border-stone-200 cursor-pointer">
@@ -488,6 +497,8 @@ function AccountContent() {
                     className="w-3.5 h-3.5 rounded text-[#D97745]"
                   />
                 </label>
+                <p className="text-[11px] text-stone-500">These permissions apply to all your listings. You can also opt in separately on a listing; edit that listing to turn off its individual opt-in. Save settings to apply.</p>
+                <p className="text-[11px] text-stone-500">Sharing a WhatsApp number reveals that number to eligible buyers, who may also be able to call it.</p>
 
                 <label className="flex items-center justify-between p-2 rounded-lg border border-stone-200 cursor-pointer">
                   <span className="text-stone-700 text-xs">Enable Direct Phone Calls from Buyers</span>

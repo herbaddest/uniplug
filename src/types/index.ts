@@ -92,6 +92,7 @@ export interface Product {
   reviews_count?: number;
   is_featured: boolean;
   is_negotiable?: boolean;
+  show_contact_directly?: boolean;
   service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | 'quote' | null;
   working_hours?: string | null;
   coverage_area?: string | null;
