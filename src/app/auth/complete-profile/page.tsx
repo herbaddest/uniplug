@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Phone, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
 import { hasRequiredProfilePhone } from '@/lib/auth/profile-completion';
@@ -70,9 +70,13 @@ function CompleteProfileContent() {
     <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
       <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5 max-md:p-3">
         <div className="text-center space-y-2">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#D97745] text-white">
-            <Phone className="h-5 w-5" aria-hidden="true" />
-          </div>
+          <img
+            src="/brand/uniplug-mark.png"
+            alt="UniPlug"
+            width={40}
+            height={40}
+            className="mx-auto h-10 w-10 rounded-xl object-cover shadow-xs"
+          />
           <h1 className="text-xl font-bold tracking-tight text-[#242B32]">Complete your profile</h1>
           <p className="text-xs leading-relaxed text-stone-500">
             Add your phone number before posting a listing or showing seller contact details. Your number stays private unless you enable contact sharing in settings.

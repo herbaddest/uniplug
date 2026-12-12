@@ -79,9 +79,13 @@ function ResetPasswordContent() {
     <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
       <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-md:p-3">
         <div className="text-center space-y-1.5">
-          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs max-md:h-8 max-md:w-8">
-            UP
-          </div>
+          <img
+            src="/brand/uniplug-mark.png"
+            alt="UniPlug"
+            width={40}
+            height={40}
+            className="mx-auto h-10 w-10 rounded-xl object-cover shadow-xs max-md:h-8 max-md:w-8"
+          />
           <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
             Create new password
           </h1>

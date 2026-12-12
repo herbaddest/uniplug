@@ -14,14 +14,12 @@ import {
 import { useAuth } from '@/context/auth-context';
 import { RECOVERY_EMAIL_KEY, requestPasswordReset } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
-import { getGoogleAuthErrorMessage } from '@/lib/auth/google-errors';
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const returnUrl = getSafeReturnUrl(searchParams.get('returnUrl'), '/');
-  const googleError = getGoogleAuthErrorMessage(searchParams.get('error'));
 
   const { login } = useAuth();
 
@@ -109,9 +107,13 @@ function LoginContent() {
 
         {/* Brand & Title */}
         <div className="text-center space-y-1.5 pt-1">
-          <div className="w-10 h-10 rounded-xl bg-[#D97745] text-white font-black text-sm flex items-center justify-center mx-auto shadow-xs max-md:h-8 max-md:w-8">
-            UP
-          </div>
+          <img
+            src="/brand/uniplug-mark.png"
+            alt="UniPlug"
+            width={40}
+            height={40}
+            className="mx-auto h-10 w-10 rounded-xl object-cover shadow-xs max-md:h-8 max-md:w-8"
+          />
           <h1 className="text-xl font-bold text-[#242B32] tracking-tight">
             Sign in to UniPlug
           </h1>
@@ -139,12 +141,7 @@ function LoginContent() {
           </div>
         )}
 
-        {googleError && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-center text-xs font-semibold text-red-600">
-            {googleError}
-          </p>
-        )}
-        <GoogleAuthButton returnUrl={returnUrl} source="login" />
+        <GoogleAuthButton returnUrl={returnUrl} />
 
         {/* Password Login Form */}
         <form onSubmit={handlePasswordSubmit} className="mobile-stack space-y-4 text-xs">
