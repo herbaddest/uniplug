@@ -528,7 +528,7 @@ export const MarketplaceService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from('reviews')
-      .select(`*, reviewer:public_profiles(${publicProfileFields})`)
+      .select(`*, reviewer:public_profiles!reviews_reviewer_id_fkey(${publicProfileFields})`)
       .eq('seller_id', sellerId)
       .order('created_at', { ascending: false });
 
@@ -560,7 +560,7 @@ export const MarketplaceService = {
         comment: reviewData.comment,
         product_id: reviewData.product_id || null,
       })
-      .select(`*, reviewer:public_profiles(${publicProfileFields})`)
+      .select(`*, reviewer:public_profiles!reviews_reviewer_id_fkey(${publicProfileFields})`)
       .single();
 
     if (error || !data) {

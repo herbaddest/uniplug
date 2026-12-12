@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, requestSignupCode, setPasswordWithCode } from '@/lib/auth/actions';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton';
 
 function RegisterContent() {
   const router = useRouter();
@@ -258,6 +259,7 @@ function RegisterContent() {
         )}
 
         {/* STEP 1: REGISTRATION FORM */}
+        {step === 'form' && <div className="mb-4"><GoogleAuthButton returnUrl={returnUrl} /></div>}
         {step === 'form' && (
           <form onSubmit={handleRegisterSubmit} className="mobile-stack space-y-4 text-xs">
             <div>

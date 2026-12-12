@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import BrandName from '@/components/ui/BrandName';
 import { usePathname } from 'next/navigation';
 
 export default function Footer() {
@@ -30,10 +31,8 @@ export default function Footer() {
     <footer className="hidden md:block bg-[#242B32] text-stone-300 py-3.5 border-t border-stone-800 text-xs mt-auto">
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between text-xs min-w-0">
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-[#D97745] flex items-center justify-center text-white font-black text-[10px]">
-            UP
-          </div>
-          <span className="font-bold text-white">UniPlug</span>
+          <img src="/brand/uniplug-mark.png" alt="" width={20} height={20} className="h-5 w-5 rounded" />
+          <span className="font-bold text-white"><BrandName /></span>
           <span className="text-stone-400 text-[11px]">— The Campus Plug</span>
         </div>
 

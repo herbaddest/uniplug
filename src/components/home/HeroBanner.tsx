@@ -4,8 +4,8 @@ import React from 'react';
 
 export default function HeroBanner() {
   return (
-    <div className="w-full max-w-full rounded-2xl bg-brand-charcoal px-3 py-2.5 text-center text-white shadow-xs max-md:flex max-md:min-h-16 max-md:items-center max-md:gap-2 md:px-6 md:py-6">
-      <div className="mx-auto w-full min-w-0 max-w-md space-y-1 max-md:flex-1 max-md:text-left">
+    <div className="w-full max-w-full rounded-2xl bg-brand-charcoal px-3 py-2.5 text-center text-white shadow-xs flex items-center gap-2 max-md:min-h-16 md:max-h-[100px] md:gap-4 md:px-6 md:py-4">
+      <div className="mx-auto w-full min-w-0 max-w-md flex-1 space-y-1 max-md:text-left">
         <h1 className="mobile-custom-heading text-lg font-black tracking-tight max-md:text-[15px] max-md:font-bold max-md:leading-5 md:text-2xl md:leading-tight">
           <span className="text-white">Find it. </span>
           <span className="text-[#D97745]">Buy it. </span>
@@ -15,7 +15,7 @@ export default function HeroBanner() {
           Buy, sell and book near you, across Kenya.
         </p>
       </div>
-      <svg aria-hidden="true" className="h-11 w-[60px] shrink-0 md:hidden" viewBox="0 0 64 48" fill="none">
+      <svg aria-hidden="true" className="h-11 w-[60px] shrink-0 md:h-16 md:w-[86px]" viewBox="0 0 64 48" fill="none">
         <g stroke="var(--color-burnt-orange)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M35 12h14l2 19H33l2-19Z" fill="var(--color-charcoal)" />
           <path d="M38 12V8a4 4 0 0 1 8 0v4" />

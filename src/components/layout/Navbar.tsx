@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import BrandName from '@/components/ui/BrandName';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import SearchSuggest from '@/components/search/SearchSuggest';
 import {
@@ -30,7 +31,7 @@ function NavbarContent() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const mobileLogo = <img src="/brand/uniplug-mark.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg md:hidden" />;
+  const mobileLogo = <img src="/brand/uniplug-mark.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-lg" />;
 
   // Close menu on outside click
   useEffect(() => {
@@ -59,11 +60,8 @@ function NavbarContent() {
         <div className="w-full max-w-screen-sm md:max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between min-w-0">
           <Link href="/" className="flex items-center gap-2 group">
             {mobileLogo}
-            <div className="hidden w-8 h-8 rounded-lg bg-[#D97745] items-center justify-center text-white font-black text-sm md:flex">
-              UP
-            </div>
             <span className="font-bold text-sm sm:text-base text-white tracking-tight">
-              UniPlug <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin</span>
+              <BrandName /> <span className="text-[#E5B94B] font-semibold text-xs ml-1 px-2 py-0.5 rounded bg-stone-800 border border-stone-700">Admin</span>
             </span>
           </Link>
 
@@ -113,12 +111,9 @@ function NavbarContent() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 shrink-0 group">
             {mobileLogo}
-            <div className="hidden w-9 h-9 rounded-lg bg-[#D97745] items-center justify-center text-white font-black text-lg shadow-xs group-hover:bg-[#C26332] transition-colors md:flex">
-              UP
-            </div>
             <div className="flex flex-col">
               <span className="text-lg font-bold leading-none tracking-tight text-[#242B32] max-md:text-[16px] md:text-xl">
-                Uni<span className="text-[#D97745]">Plug</span>
+                <BrandName />
               </span>
               <span className="mobile-secondary mt-0.5 text-xs font-medium text-stone-500 md:text-[10px]">
                 The Campus Plug
