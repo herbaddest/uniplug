@@ -85,6 +85,7 @@ export default function ProductDetailView({
   const [commentInput, setCommentInput] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [canReview, setCanReview] = useState(false);
+  const [reviewNotice, setReviewNotice] = useState('');
 
   const isService = product.listing_type === 'service';
   const isOwnListing = Boolean(user && user.id === product.seller_id);
@@ -220,6 +221,11 @@ export default function ProductDetailView({
       }
       return;
     }
+    if (!canReview) {
+      setReviewNotice('Message this seller first to unlock reviews.');
+      return;
+    }
+    setReviewNotice('');
     setIsReviewModalOpen(true);
   };
 
@@ -557,14 +563,15 @@ export default function ProductDetailView({
       </div>
 
       {/* 10. Reviews */}
-      <section className={`max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5 md:border-t md:border-stone-200 md:pt-2.5 ${reviews.length === 0 && !canReview ? 'hidden md:block' : ''}`}>
+      <section className="max-md:bg-white max-md:px-[var(--mobile-page-inset)] max-md:py-2.5 md:border-t md:border-stone-200 md:pt-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold leading-tight text-[#242B32] md:text-lg">
             Reviews ({reviews.length})
           </h2>
 
-          {canReview && (
+          {!isOwnListing && (
             <button
+              type="button"
               onClick={handleOpenReview}
               className="text-xs font-semibold text-[#D97745] hover:underline flex items-center gap-1"
             >
@@ -573,6 +580,12 @@ export default function ProductDetailView({
             </button>
           )}
         </div>
+
+        {reviewNotice && (
+          <p role="status" className="mb-2 rounded-md bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+            {reviewNotice}
+          </p>
+        )}
 
         {reviews.length === 0 ? (
           <p className="text-sm text-stone-500">No reviews yet.</p>

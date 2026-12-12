@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 import { getSafeReturnUrl } from '@/lib/auth/return-url';
 import { hasRequiredProfilePhone } from '@/lib/auth/profile-completion';
@@ -69,6 +69,18 @@ function CompleteProfileContent() {
   return (
     <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
       <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5 max-md:p-3">
+        <div className="flex items-center pb-3 border-b border-stone-100 max-md:pb-2">
+          <button
+            type="button"
+            onClick={() => router.push(returnUrl)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] transition-colors"
+            title="Back"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+        </div>
+
         <div className="text-center space-y-2">
           <img
             src="/brand/uniplug-mark.png"

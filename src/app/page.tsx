@@ -22,9 +22,10 @@ export default async function HomePage() {
     .filter((p) => p.listing_type === 'service')
     .slice(0, 4);
   const serviceIds = new Set(serviceListings.map((p) => p.id));
+  const hasServiceSection = serviceListings.length >= 2;
 
   const desktopRecentListings = allListings
-    .filter((p) => !featuredIds.has(p.id) && !serviceIds.has(p.id))
+    .filter((p) => !featuredIds.has(p.id) && (!hasServiceSection || !serviceIds.has(p.id)))
     .slice(0, 4);
   const mobileRecentListings = allListings.slice(0, 8);
 

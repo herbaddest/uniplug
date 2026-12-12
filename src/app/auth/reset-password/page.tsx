@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Eye, EyeOff, Check, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Lock, Eye, EyeOff, Check, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { EMAIL_CODE_PATTERN, MIN_PASSWORD_LENGTH, RECOVERY_EMAIL_KEY, requestPasswordReset, setPasswordWithCode } from '@/lib/auth/actions';
 
 function ResetPasswordContent() {
@@ -78,6 +78,18 @@ function ResetPasswordContent() {
   return (
     <div className="mobile-page min-h-[85vh] flex items-center justify-center px-4 py-8 sm:py-12 max-md:min-h-0">
       <div className="mobile-stack w-full max-w-md bg-white border border-stone-200/90 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6 max-md:p-3">
+        <div className="flex items-center pb-3 border-b border-stone-100 max-md:pb-2">
+          <button
+            type="button"
+            onClick={() => router.push('/auth/login')}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#D97745] transition-colors"
+            title="Back to sign in"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to sign in</span>
+          </button>
+        </div>
+
         <div className="text-center space-y-1.5">
           <img
             src="/brand/uniplug-mark.png"
