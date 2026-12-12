@@ -13,7 +13,7 @@ interface ShowContactButtonProps {
 export default function ShowContactButton({ productId, productTitle }: ShowContactButtonProps) {
   const router = useRouter();
   const { isAuthenticated, user, loading } = useAuth();
-  const [phone, setPhone] = useState<string | null>(null);
+  const [contact, setContact] = useState<{ whatsapp: string | null; phone: string | null } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -40,11 +40,11 @@ export default function ShowContactButton({ productId, productTitle }: ShowConta
         router.push(`/auth/complete-profile?returnUrl=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      if (!response.ok || typeof result?.phone !== 'string') {
+      if (!response.ok || (typeof result?.phone !== 'string' && typeof result?.whatsapp !== 'string')) {
         setError(result?.error || 'Contact not available.');
         return;
       }
-      setPhone(result.phone);
+      setContact({ phone: typeof result.phone === 'string' ? result.phone : null, whatsapp: typeof result.whatsapp === 'string' ? result.whatsapp : null });
     } catch {
       setError('Network error. Try again.');
     } finally {
@@ -52,27 +52,26 @@ export default function ShowContactButton({ productId, productTitle }: ShowConta
     }
   };
 
-  if (phone) {
-    const digits = phone.replace(/\D/g, '');
+  if (contact) {
     const whatsappText = encodeURIComponent(`Hi, is the ${productTitle} still available?`);
     return (
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-center text-xs font-bold text-brand-charcoal">{phone}</span>
+        <span className="truncate text-center text-xs font-bold text-brand-charcoal">{contact.whatsapp ? `WhatsApp: +${contact.whatsapp}` : `Phone: ${contact.phone}`}</span>
         <div className="flex gap-1">
-          <a
-            href={`tel:${phone}`}
+          {contact.phone && <a
+            href={`tel:${contact.phone}`}
             className="flex flex-1 items-center justify-center rounded-lg border border-brand-orange py-2.5 text-xs max-md:h-11 font-bold text-brand-orange"
           >
             Call
-          </a>
-          <a
-            href={`https://wa.me/${digits}?text=${whatsappText}`}
+          </a>}
+          {contact.whatsapp && <a
+            href={`https://wa.me/${contact.whatsapp}?text=${whatsappText}`}
             target="_blank"
             rel="noopener noreferrer"
             className="flex flex-1 items-center justify-center rounded-lg border border-brand-orange py-2.5 text-xs max-md:h-11 font-bold text-brand-orange"
           >
             WhatsApp
-          </a>
+          </a>}
         </div>
       </div>
     );

@@ -303,6 +303,7 @@ export const MarketplaceService = {
       brand?: string | null;
       keywords?: string[];
       is_negotiable?: boolean;
+      show_contact_directly?: boolean;
       service_pricing_type?: 'starting_at' | 'fixed' | 'hourly' | 'quote' | null;
       working_hours?: string | null;
       coverage_area?: string | null;

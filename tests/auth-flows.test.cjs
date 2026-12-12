@@ -119,6 +119,7 @@ test('contact endpoint refuses suspended buyers and blocked pairs', async () => 
       'next/server': { NextResponse: { json: (body, options) => ({ body, status: options?.status ?? 200 }) } },
       '@/lib/supabase/server': { createClient: async () => supabase, createAdminClient: () => admin },
       '@/lib/rate-limit': { consumeRateLimit: async () => true },
+      '@/lib/contact/listing-contact': load('src/lib/contact/listing-contact.ts', { './phone': load('src/lib/contact/phone.ts', {}) }),
     });
     const result = await route.GET({}, { params: Promise.resolve({ id: 'listing' }) });
     assert.equal(result.status, 403);
@@ -144,4 +145,60 @@ test('upload signing rejects suspended accounts and enforces limits', async () =
     assert.equal(result.status, expected);
     assert.equal(signed, false);
   }
+});
+
+test('WhatsApp numbers use the international Kenyan format and reject malformed inputs', () => {
+  const { whatsappDigits } = load('src/lib/contact/phone.ts', {});
+  assert.equal(whatsappDigits('0712 345 678'), '254712345678');
+  assert.equal(whatsappDigits('+254 712 345678'), '254712345678');
+  assert.equal(whatsappDigits('00254712345678'), '254712345678');
+  assert.equal(whatsappDigits('078'), null);
+  assert.equal(whatsappDigits('+2540712345678'), null);
+  assert.equal(whatsappDigits('0712 345 678 ext 22'), null);
+});
+
+test('contact endpoint only reveals the numbers the seller opted into', async () => {
+  const numberTools = load('src/lib/contact/phone.ts', {});
+  const cases = [
+    { wa: true, calls: false, whatsapp: '254712345678', phone: null },
+    { wa: false, calls: true, whatsapp: null, phone: '0700000000' },
+    { wa: true, calls: true, whatsapp: '254712345678', phone: '0700000000' },
+    { wa: false, calls: false, status: 404 },
+    { wa: false, calls: false, listing: true, whatsapp: '254712345678', phone: '0700000000' },
+  ];
+  for (const c of cases) {
+    const buyer = { auth: { getUser: async () => ({ data: { user: { id: 'buyer' } } }) },
+      from: (table) => ({ select: () => ({ eq: () => ({ maybeSingle: async () => table === 'profiles'
+        ? { data: { phone_number: '0712345678', is_suspended: false }, error: null }
+        : { data: { seller_id: 'seller', show_contact_directly: c.listing }, error: null } }) }) }),
+      rpc: async () => ({ data: true, error: null }),
+    };
+    const seller = { whatsapp_number: '0712345678', allow_whatsapp: c.wa, phone_number: '0700000000', allow_phone_calls: c.calls, is_suspended: false };
+    const admin = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: seller, error: null }) }) }) }) };
+    const route = load('src/app/api/listings/[id]/contact/route.ts', {
+      'next/server': { NextResponse: { json: (body, options) => ({ body, status: options?.status ?? 200, headers: options?.headers }) } },
+      '@/lib/supabase/server': { createClient: async () => buyer, createAdminClient: () => admin },
+      '@/lib/rate-limit': { consumeRateLimit: async () => true },
+      '@/lib/contact/listing-contact': load('src/lib/contact/listing-contact.ts', { './phone': numberTools }),
+    });
+    const result = await route.GET({}, { params: Promise.resolve({ id: 'listing' }) });
+    assert.equal(result.status, c.status ?? 200);
+    if (!c.status) {
+      assert.equal(result.body.whatsapp, c.whatsapp);
+      assert.equal(result.body.phone, c.phone);
+      assert.equal(result.headers['Cache-Control'], 'no-store');
+    }
+  }
+});
+
+
+test('listing-specific sharing can use the profile phone for WhatsApp without changing account-wide settings', () => {
+  const util = load('src/lib/contact/listing-contact.ts', { './phone': load('src/lib/contact/phone.ts', {}) });
+  const seller = { phone_number: '0712345678', whatsapp_number: null, allow_whatsapp: false, allow_phone_calls: false };
+  const off = util.listingContact(seller, false);
+  assert.equal(off.whatsapp, null);
+  assert.equal(off.phone, null);
+  const on = util.listingContact(seller, true);
+  assert.equal(on.whatsapp, '254712345678');
+  assert.equal(on.phone, '0712345678');
 });

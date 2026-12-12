@@ -358,6 +358,7 @@ export default function SellPage() {
         listing_type: listingType || 'product',
         service_pricing_type: listingType === 'service' ? servicePriceType : null,
         is_negotiable: negotiable,
+        show_contact_directly: showContactDirectly,
         working_hours: listingType === 'service' ? workingHours.trim() : null,
         coverage_area: listingType === 'service' ? `${coverageArea.trim()} | ${visitType === 'come_to_you' ? 'I come to you' : visitType === 'visit_me' ? 'Visit me' : 'Both'} | ${areaTown.trim()}, ${county}` : null,
         photoKeys,
@@ -897,6 +898,7 @@ export default function SellPage() {
               />
               <span>Show my phone number and WhatsApp contact on this listing</span>
             </label>
+            <p className="mt-1 text-[11px] text-stone-500">Eligible buyers can reveal these details. You can change this later by editing the listing. Account-wide contact permissions also apply.</p>
           </div>
         </div>
 

@@ -162,3 +162,9 @@ campus-market/
 Apply migrations before deploying application changes, especially `202612120005_audit_fixes.sql`. Listing creation and image association now go through the validated database function; existing listings are retained. Reviews require a conversation about that specific listing and are limited to one per buyer per listing. Admin announcements are delivered to currently active accounts. Uploads are limited to 10 signed URLs per 10 minutes and 30 per 24 hours per active account (not a lifetime storage quota); monitor R2 usage and configure cleanup separately.
 
 Google sign-in currently accepts Gmail/Googlemail addresses only. Users with other Google account email addresses should use email/password or password recovery. This conservative restriction avoids trusting a potentially stale third-party email claim; it also applies to previously created accounts with non-Gmail addresses.
+
+### Listing-specific contact sharing
+
+Apply `202612120006_listing_contact_consent.sql` before deploying the listing-contact changes. The posting checkbox now saves consent for that listing, independently of account-wide contact settings. A listing-specific opt-in shares the profile phone and WhatsApp number with eligible buyers (using the profile phone for WhatsApp when no separate number is set). Account-wide opt-ins still apply to all listings; switching off the listing checkbox does not override them. Sellers can change the individual setting on the listing's Edit page.
+
+The old posting checkbox did not save its value, so previous choices cannot be recovered. Existing listings default to no listing-specific opt-in; sellers who intended to share contact on one of them must edit it and save the checkbox again. Existing account-wide opt-ins are unchanged.
