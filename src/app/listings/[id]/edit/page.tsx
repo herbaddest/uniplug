@@ -58,7 +58,7 @@ export default function EditListingPage() {
     e.preventDefault();
     setError('');
     const numPrice = parseInt(price, 10);
-    if (isNaN(numPrice) || numPrice < 0) {
+    if (isNaN(numPrice) || numPrice <= 0) {
       setError('Please enter a valid price in KSh.');
       return;
     }
@@ -71,17 +71,23 @@ export default function EditListingPage() {
     setSaving(true);
     const combinedLocation = `${areaTown.trim()}, ${county}${mapPin.trim() ? ` (${mapPin.trim()})` : ''}`;
 
-    await MarketplaceService.updateProduct(productId, {
-      title,
-      description,
-      price: numPrice,
-      condition: product?.listing_type === 'service' ? undefined : condition,
-      availability,
-      area: areaTown.trim(),
-      county,
-    });
-    setSaving(false);
-    router.push(`/listings/${productId}`);
+    try {
+      const updated = await MarketplaceService.updateProduct(productId, {
+        title,
+        description,
+        price: numPrice,
+        condition: product?.listing_type === 'service' ? undefined : condition,
+        availability,
+        area: areaTown.trim(),
+        county,
+      });
+      if (!updated) throw new Error('Could not update listing.');
+      router.push(`/listings/${productId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update listing.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) {
@@ -140,7 +146,7 @@ export default function EditListingPage() {
             <input
               type="number"
               required
-              min="0"
+              min="1"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="w-full text-xs p-2 border border-stone-200 rounded-lg focus:outline-none focus:border-[#D97745]"

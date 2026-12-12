@@ -33,6 +33,7 @@ async function requestCode(path: string, input: Record<string, unknown>): Promis
 export function requestSignupCode(input: {
   email: string;
   fullName?: string;
+  password?: string;
   phone?: string;
   whatsapp?: string;
   acceptedTerms?: boolean;
@@ -57,7 +58,17 @@ export async function setPasswordWithCode(
     // A stale session for another account must not be used to update this user.
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
     const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token, type });
-    if (error || !data.session) return { success: false, error: 'Invalid or expired code. Request a new one.' };
+    if (error || !data.session) {
+      if (error?.code === 'otp_expired') return { success: false, error: 'This code is invalid, expired, or already used. Request a new code and use the latest email.' };
+      if (error?.status === 429) return { success: false, error: 'Too many attempts. Please wait and try again.' };
+      return { success: false, error: 'Could not verify your code. Check your connection and try again.' };
+    }
+  } else {
+    // Never apply a retry to a different account if the session changed in another tab.
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || user.email?.trim().toLowerCase() !== email.trim().toLowerCase()) {
+      return { success: false, error: 'Your verification session ended. Request a new reset code to continue.' };
+    }
   }
 
   const { error: passwordError } = await supabase.auth.updateUser({ password });

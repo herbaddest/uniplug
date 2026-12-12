@@ -58,6 +58,34 @@ async function sha256Hex(value: string) {
     .join('');
 }
 
+// GIS is a page-wide singleton. Reuse the same nonce and callback when React
+// remounts the button or the user moves between login and registration.
+let googleInitialization: Promise<void> | null = null;
+let googleExpiresAt = 0;
+let credentialHandler: ((response: GoogleCredentialResponse) => void) | null = null;
+
+function initializeGoogleIdentity(clientId: string) {
+  if (googleInitialization && Date.now() < googleExpiresAt) return googleInitialization;
+  googleExpiresAt = Date.now() + 9 * 60 * 1000;
+  googleInitialization = (async () => {
+    const nonceResponse = await fetch('/api/auth/google', { cache: 'no-store' });
+    const nonceData = (await nonceResponse.json().catch(() => null)) as { nonce?: unknown; message?: string } | null;
+    if (!nonceResponse.ok || typeof nonceData?.nonce !== 'string') {
+      throw new Error(nonceData?.message || 'Google sign-in could not start. Try again.');
+    }
+    await loadGoogleIdentityServices();
+    const googleId = window.google?.accounts?.id;
+    if (!googleId) throw new Error('Google sign-in could not start. Try again.');
+    const nonce = await sha256Hex(nonceData.nonce);
+    googleId.initialize({ client_id: clientId, nonce, callback: (response) => credentialHandler?.(response) });
+  })().catch((error) => {
+    googleInitialization = null;
+    googleExpiresAt = 0;
+    throw error;
+  });
+  return googleInitialization;
+}
+
 export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
   const buttonHostRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
@@ -74,14 +102,7 @@ export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
       }
 
       try {
-        const nonceResponse = await fetch('/api/auth/google', { cache: 'no-store' });
-        const nonceData = (await nonceResponse.json().catch(() => null)) as { nonce?: unknown; message?: string } | null;
-        if (!nonceResponse.ok || typeof nonceData?.nonce !== 'string') {
-          setError(nonceData?.message || 'Google sign-in could not start. Try again.');
-          return;
-        }
-
-        await loadGoogleIdentityServices();
+        await initializeGoogleIdentity(clientId);
         if (cancelled) return;
 
         const googleId = window.google?.accounts?.id;
@@ -90,48 +111,43 @@ export default function GoogleAuthButton({ returnUrl }: GoogleAuthButtonProps) {
           return;
         }
 
-        const hashedNonce = await sha256Hex(nonceData.nonce);
-        googleId.initialize({
-          client_id: clientId,
-          nonce: hashedNonce,
-          callback: async ({ credential }) => {
-            if (!credential) {
-              setError('Google sign-in was cancelled.');
+        credentialHandler = async ({ credential }) => {
+          if (!credential) {
+            setError('Google sign-in was cancelled.');
+            return;
+          }
+
+          setBusy(true);
+          setError('');
+          try {
+            const response = await fetch('/api/auth/google', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ credential, returnUrl }),
+            });
+            const result = (await response.json().catch(() => null)) as {
+              ok?: boolean;
+              needsOnboarding?: boolean;
+              returnUrl?: string;
+              message?: string;
+            } | null;
+
+            if (!response.ok || result?.ok !== true) {
+              setError(result?.message || 'Google sign-in failed. Refresh the page and try again or use email.');
               return;
             }
 
-            setBusy(true);
-            setError('');
-            try {
-              const response = await fetch('/api/auth/google', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ credential, returnUrl }),
-              });
-              const result = (await response.json().catch(() => null)) as {
-                ok?: boolean;
-                needsOnboarding?: boolean;
-                returnUrl?: string;
-                message?: string;
-              } | null;
-
-              if (!response.ok || result?.ok !== true) {
-                setError(result?.message || 'Google sign-in failed. Try again or use email.');
-                return;
-              }
-
-              const next = typeof result.returnUrl === 'string' ? result.returnUrl : returnUrl;
-              const destination = result.needsOnboarding
-                ? `/auth/complete-profile?returnUrl=${encodeURIComponent(next)}`
-                : next;
-              window.location.replace(destination);
-            } catch {
-              setError('Network error. Please try again.');
-            } finally {
-              setBusy(false);
-            }
-          },
-        });
+            const next = typeof result.returnUrl === 'string' ? result.returnUrl : returnUrl;
+            const destination = result.needsOnboarding
+              ? `/auth/complete-profile?returnUrl=${encodeURIComponent(next)}`
+              : next;
+            window.location.replace(destination);
+          } catch {
+            setError('Network error. Please try again.');
+          } finally {
+            setBusy(false);
+          }
+        };
 
         buttonHostRef.current.innerHTML = '';
         googleId.renderButton(buttonHostRef.current, {

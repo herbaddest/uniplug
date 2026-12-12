@@ -118,12 +118,7 @@ export default function AdminPage() {
     e.preventDefault();
     if (!announcementText.trim()) return;
 
-    const created = await MarketplaceService.createNotification({
-      user_id: user?.id || 'all',
-      title: 'Official Campus Marketplace Announcement',
-      message: announcementText.trim(),
-      type: 'announcement',
-    });
+    const created = await MarketplaceService.postAnnouncement(announcementText.trim());
     if (!created) {
       alert('Could not post the announcement.');
       return;
